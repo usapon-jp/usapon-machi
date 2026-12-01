@@ -36,6 +36,36 @@ async function play() {
   player.rotation.y=Math.PI-.18;
   const angleWrap=angle=>Math.atan2(Math.sin(angle),Math.cos(angle));
   const horizontal=new T.Vector2(), velocity=new T.Vector2();
+  // Hand-driven pose from the Halloween village (same Meshy skeleton): bones turn about Piyo's own axes.
+  const bones={};
+  {
+    const bodyQ=new T.Quaternion(),parentQ=new T.Quaternion();
+    body.updateMatrixWorld(true);body.getWorldQuaternion(bodyQ);bodyQ.invert();
+    body.traverse(o=>{
+      if(!o.isBone)return;
+      o.parent.getWorldQuaternion(parentQ);
+      const pq=bodyQ.clone().multiply(parentQ);
+      bones[o.name.replace(/^mixamorig:?/,'')]={b:o,q:o.quaternion.clone(),pq,pqi:pq.clone().invert()};
+    });
+  }
+  const turn=new T.Quaternion(),axis=new T.Vector3();
+  function pose(name,ax,angle){
+    const o=bones[name];if(!o)return;
+    axis.set(ax===0?1:0,ax===1?1:0,ax===2?1:0);turn.setFromAxisAngle(axis,angle);
+    o.b.quaternion.copy(o.pqi).multiply(turn).multiply(o.pq).multiply(o.q);
+  }
+  let stride=0;
+  function walkPose(dt,mode,phase,t,wave){
+    stride+=((mode==='walk'?1:mode==='run'?1.35:0)-stride)*Math.min(1,dt*10);
+    const mv=stride,air=mode==='air',sp=Math.sin(phase),sp2=sp; // wings swing once per step pair (the step rhythm is quicker than in the Halloween village)
+    pose('Hips',2,sp*.07*mv);pose('Spine',2,-sp*.05*mv);pose('Head',2,sp*.06*mv);
+    // A cape amplifies wing motion. Keep its walking swing close to the body.
+    const wingStride=mv*.33;
+    const la=air?.95+Math.sin(t*14)*.25:.08+Math.sin(t*2.2)*.04+wingStride*(.35+.35*sp2);
+    const ra=air?.95+Math.sin(t*14+1)*.25:.08+Math.sin(t*2.2+1.5)*.04+wingStride*(.35-.35*sp2);
+    pose('LeftArm',2,la);pose('RightArm',2,-ra*(1-wave));
+    pose('LeftUpLeg',0,air?.5:sp*.62*mv);pose('RightUpLeg',0,air?-.3:-sp*.62*mv);
+  }
   const animations=[];
   body.traverse(o=>{ if(o.isBone && /LeftUpLeg|RightUpLeg/i.test(o.name)) animations.push([o,o.rotation.x]); });
   let arm=null;
@@ -166,13 +196,29 @@ async function play() {
     const still=step<dt*.4;
     if(rig.camMode&&rig.selfie&&still)player.rotation.y+=angleWrap(-rig.selfieYaw-player.rotation.y)*(1-Math.exp(-dt*10));
     wave+=((rig.camMode&&rig.selfie&&still&&jumpY===0?1:0)-wave)*(1-Math.exp(-dt*8));
-    if(arm){arm.bone.rotation.copy(arm.base);arm.bone.rotation[WAVE.axis]+=wave*(WAVE.amt+Math.sin(t*9)*.12);}
-    bob += step*5.1;
-    const motion=Math.min(1,step/(Math.max(dt,.001)*3.4));
-    body.rotation.z=Math.sin(bob)*.065*motion;
-    const air=jumpY>0?1:0;
-    for(const [i,[bone,base]] of animations.entries())bone.rotation.x=base+Math.sin(bob+i*Math.PI)*.30*motion*(1-air)-air*.55;
+    const dressed=outfit.wearing();
+    const speed=step/Math.max(dt,.001)/1.18;
+    if(dressed){
+      // Keep dressed Piyo's steps tied to the distance travelled.
+      body.rotation.z=0;
+      bob+=speed>.4?step*4.5:dt*1.5;
+      walkPose(dt,jumpY>0?'air':speed>5.5?'run':speed>.4?'walk':'idle',bob,t,wave);
+    }else{
+      if(arm)arm.bone.rotation.copy(arm.base);
+      bob += step*5.1;
+      const motion=Math.min(1,step/(Math.max(dt,.001)*3.4));
+      body.rotation.z=Math.sin(bob)*.065*motion;
+      const air=jumpY>0?1:0;
+      for(const [i,[bone,base]] of animations.entries())bone.rotation.x=base+Math.sin(bob+i*Math.PI)*.30*motion*(1-air)-air*.55;
+    }
+    if(arm)arm.bone.rotation[WAVE.axis]+=wave*(WAVE.amt+Math.sin(t*9)*.12);
+    body.position.y=0;
     p.y=groundedY(walkHeight)+jumpY+season.height();
+    if(dressed){
+      const hop=jumpY===0?Math.abs(Math.sin(bob))*Math.min(.06,speed*.01):0;
+      const idle=speed<.4?(1+Math.sin(t*2.4))*.015:0;
+      body.position.y=(hop+idle)*1.18;
+    }
   }
 
   rig.update(0,true);
