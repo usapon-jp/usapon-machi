@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 
 export function createHud({coarse}) {
   // joy: -1..1 stick; dash: held / latched; jump: one-shot (game.js clears it)
-  const input={joy:{x:0,y:0},dash:false,dashLatch:false,dashIdle:0,jump:false,keys:new Set()};
+  const input={joy:{x:0,y:0},dash:false,dashLatch:false,dashIdle:0,jump:false,down:false,keys:new Set()};
   let toastTimer=0;
   function toast(message,ms=2600){
     const t=$('toast');t.textContent=message;t.classList.add('on');
@@ -47,6 +47,10 @@ export function createHud({coarse}) {
     input.dash=input.dashLatch=true;input.dashIdle=0;dash.classList.add('hold');
   });
   jump.addEventListener('pointerdown',e=>{e.preventDefault();input.jump=true;});
+  // On the broom (as in the Halloween village): jump = up, this button = down. Shown only while flying.
+  const down=$('tbDown');
+  down.addEventListener('pointerdown',e=>{e.preventDefault();input.down=true;});
+  down.addEventListener('contextmenu',e=>e.preventDefault());
   for(const b of [dash,jump,$('photoBtn'),$('camShut')])b.addEventListener('contextmenu',e=>e.preventDefault());
 
   // A button pressed with the mouse or a finger lets go of the focus, so Space jumps instead of pressing it again.
@@ -56,6 +60,8 @@ export function createHud({coarse}) {
   addEventListener('keydown',e=>{
     if(anyModal())return;
     if(e.code==='Space'){if(!(e.target instanceof HTMLButtonElement)){e.preventDefault();if(!e.repeat)input.jump=true;}return;}
+    if(e.code==='KeyC'&&!e.repeat){input.down=true;return;}
+    if(e.code==='KeyQ'&&!e.repeat){const broom=$('winter-broom');if(broom&&!broom.hidden)broom.click();return;}
     if(!movement.has(e.code)||(e.target instanceof HTMLButtonElement&&e.code.startsWith('Arrow')))return;
     e.preventDefault();input.keys.add(e.code);
   });

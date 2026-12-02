@@ -68,9 +68,10 @@ export function createSantaOutfit(body){
   mesh(new T.TorusGeometry(.258,.033,10,30),cream,outfit,0,.82,0).rotation.x=Math.PI/2;
   const clasp=new T.MeshStandardMaterial({color:0xffd983,roughness:.42});
   mesh(new T.SphereGeometry(.037,12,8),clasp,outfit,0,.79,.247);
+  // The hand-made hat and cape above are only a fallback when a GLB cannot be loaded.
   const parts=[hat,outfit].map(object=>({object,scale:object.scale.clone()}));
-  const loader=new GLTFLoader(), capes=new Map();
-  let fittedHat=null, hatLoading=false;
+  const loader=new GLTFLoader(), capes=new Map(), failed=new Set();
+  let fittedHat=null, hatPop=null, hatLoading=false;
   let wearing=false;
   let active='santa', pending=false;
   let preferred=active;
@@ -81,11 +82,15 @@ export function createSantaOutfit(body){
   picker.type='button';
   picker.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.5h8l4.5 13.3c-2.4 1.6-5.1 2.1-8.5 2.1s-6.1-.5-8.5-2.1L8 4.5Zm0 0c.6 2.1 1.9 3.2 4 3.2s3.4-1.1 4-3.2M12 10.5h.01M12 14h.01"/></svg>';
   const otherCape=()=>active==='santa'?'reindeer':'santa';
+  // Nothing is worn until the hat and the first cape have both arrived (or failed), so the
+  // fallback shapes never flash on screen while the GLBs are still loading.
+  const ready=()=>(!!fittedHat||failed.has('hat'))&&(capes.has(active)||failed.has(active));
   function refresh(){
-    hat.visible=wearing&&!fittedHat;
-    if(fittedHat)fittedHat.visible=wearing;
-    outfit.visible=wearing&&!capes.has(active);
-    for(const [key,cape] of capes)cape.visible=wearing&&key===active;
+    const on=wearing&&ready();
+    hat.visible=on&&!fittedHat;
+    if(fittedHat)fittedHat.visible=on;
+    outfit.visible=on&&!capes.has(active);
+    for(const [key,cape] of capes)cape.visible=on&&key===active;
     const label=`${CAPES[otherCape()].label}に着替える`;
     picker.setAttribute('aria-label',label);
     picker.title=label;
@@ -95,7 +100,8 @@ export function createSantaOutfit(body){
   }
   async function loadHat(){
     const head=playerJoints.get('Head');
-    if(!head||fittedHat||hatLoading)return;
+    if(!head){failed.add('hat');refresh();return;}
+    if(fittedHat||hatLoading)return;
     hatLoading=true;
     try{
       const {scene}=await loader.loadAsync(HAT_URL.href);
@@ -110,52 +116,89 @@ export function createSantaOutfit(body){
       const brimHeight=.83;
       scene.scale.set(1.065,1.17,1.06);
       scene.position.y=brimHeight*(1-scene.scale.y)-.012;
-      mount.add(scene);
+      // The pop scales the hat about the middle of its brim, so it grows out of Piyo's head.
+      scene.updateMatrixWorld(true);
+      const box=new T.Box3().setFromObject(scene),center=box.getCenter(new T.Vector3());
+      hatPop=new T.Group();
+      hatPop.position.set(center.x,box.min.y,center.z);
+      const seat=new T.Group();
+      seat.position.copy(hatPop.position).negate();
+      seat.add(scene);hatPop.add(seat);mount.add(hatPop);
       head.bone.add(mount);
       fittedHat=mount;
-      refresh();
     }catch(error){
       console.warn('Could not load Piyo hat',error);
+      failed.add('hat');
     }finally{
-      hatLoading=false;
+      hatLoading=false;refresh();
     }
   }
-  async function wearCape(key){
+  async function wearCape(key,save=true){
     if(pending)return;
     pending=true;refresh();
     try{
       if(!capes.has(key)){
         const url=new URL(`./assets/piyo-outfit/${CAPES[key].file}`,import.meta.url);
         const {scene}=await loader.loadAsync(url.href);
-        capes.set(key,bindCape(scene,avatar,playerJoints,key));
+        const cape=bindCape(scene,avatar,playerJoints,key);
+        // A skinned cape ignores its own scale (attached bind mode), so the pop scales the
+        // cloth in the bind pose instead: about the middle of its neckline.
+        cape.userData.pop=[];
+        cape.traverse(mesh=>{
+          if(!mesh.isSkinnedMesh)return;
+          mesh.geometry.computeBoundingBox();
+          const box=mesh.geometry.boundingBox,center=box.getCenter(new T.Vector3());
+          cape.userData.pop.push({mesh,bind:mesh.bindMatrix.clone(),pivot:new T.Vector3(center.x,box.max.y,center.z)});
+        });
+        capes.set(key,cape);
       }
+      failed.delete(key);
       active=preferred=key;
-      try{localStorage.setItem(CAPE_KEY,key);}catch{}
+      if(save)try{localStorage.setItem(CAPE_KEY,key);}catch{}
     }catch(error){
       console.warn('Could not load Piyo cape',error);
+      failed.add(key);
+      // The first cape failed: fall back to the hand-made one rather than wearing nothing.
+      if(!capes.has(active))failed.add(active);
     }finally{
       pending=false;refresh();
     }
   }
   picker.addEventListener('click',()=>wearCape(otherCape()));
 
-  // A short pop when Piyo puts the clothes on.
-  let pop=1;
+  // A short pop when Piyo puts the clothes on: the clothes grow out of her with a little
+  // overshoot and Piyo herself bounces once. It waits until the clothes have loaded.
+  const avatarScale=avatar.scale.clone();
+  const popScale=new T.Matrix4();
+  let pop=1, popWaiting=false;
+  function setPop(s,b){
+    for(const {object,scale} of parts)object.scale.copy(scale).multiplyScalar(s);
+    hatPop?.scale.setScalar(s);
+    for(const cape of capes.values())for(const {mesh,bind,pivot} of cape.userData.pop){
+      // bind * translate(pivot) * scale(s) * translate(-pivot)
+      popScale.makeScale(s,s,s).setPosition(pivot.x*(1-s),pivot.y*(1-s),pivot.z*(1-s));
+      mesh.bindMatrix.multiplyMatrices(bind,popScale);
+    }
+    avatar.scale.set(avatarScale.x*(1-b*.5),avatarScale.y*(1+b),avatarScale.z*(1-b*.5));
+  }
   function show(on,animate=false){
     wearing=on;
-    if(on&&animate)pop=0;
+    if(!on){popWaiting=false;if(pop<1){pop=1;setPop(1,0);}}
+    else if(animate)popWaiting=true;
     refresh();
-    if(on){
-      loadHat();
-      if(!capes.has(preferred))wearCape(preferred);
-    }
   }
   function update(dt){
+    if(popWaiting&&ready()){popWaiting=false;pop=0;}
     if(pop>=1)return;
     pop=Math.min(1,pop+dt*2.2);
-    const s=pop<1?Math.max(.01,1+Math.sin(pop*Math.PI)*.18-(1-pop)**2*.6):1;
-    for(const {object,scale} of parts)object.scale.copy(scale).multiplyScalar(s);
+    if(pop>=1){setPop(1,0);return;}
+    const s=Math.max(.01,1+Math.sin(pop*Math.PI)*.18-(1-pop)**2*.6);
+    setPop(s,Math.sin(pop*Math.PI)*.07);
   }
+  // Load the hat and the cape Piyo will wear (hidden) right away, so they are ready for the
+  // "ぽんっ！" in the tree plaza. The reindeer cape still loads when she switches to it.
+  loadHat();
+  wearCape(preferred,false);
   show(false);
   return {show,update,wearing:()=>wearing};
 }

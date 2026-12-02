@@ -80,7 +80,9 @@
       usePose(fn){pose=fn;}
     };
   }
-  function encounter(T,camera,actor,title,lines){
+  // opts.last: label of the last button; opts.onLine(index): called as each line appears;
+  // opts.pair(): a second position (Piyo) to keep in the shot as well.
+  function encounter(T,camera,actor,title,lines,opts={}){
     const box=document.createElement('section');
     box.className='santa-meeting';box.hidden=true;
     box.setAttribute('aria-label',title);
@@ -92,7 +94,8 @@
     let active=false,index=0,elapsed=0,heading=0,swing=.22,done=null;
     function show(){
       text.textContent=lines[index];
-      button.textContent=index===lines.length-1?'ついていく':'つぎへ';
+      button.textContent=index===lines.length-1?(opts.last??'ついていく'):'つぎへ';
+      opts.onLine?.(index);
     }
     button.onclick=()=>{
       if(++index<lines.length){show();return;}
@@ -100,8 +103,9 @@
     };
     return {
       active:()=>active,
-      begin(player,onDone){
+      begin(player,onDone,newLines){
         if(active)return;
+        if(newLines)lines=newLines;
         active=true;index=0;elapsed=0;done=onDone;
         original.copy(camera.position);originalView.copy(camera.quaternion);
         heading=Math.atan2(player.x-actor.position.x,player.z-actor.position.z);
@@ -118,10 +122,29 @@
         elapsed+=dt;
         const blend=Math.min(1,elapsed/.66);
         const ease=blend*blend*(3-2*blend);
-        const position=actor.position;
-        const distance=camera.aspect<.8?2.6:2.15;
-        close.set(position.x+Math.sin(heading+swing)*distance,position.y+1.03,position.z+Math.cos(heading+swing)*distance);
-        target.set(position.x,position.y+.62,position.z);
+        const position=actor.position,pair=opts.pair?.();
+        if(pair){
+          // Both in the shot: look at the middle from the side of the line between them.
+          const mx=(position.x+pair.x)/2,mz=(position.z+pair.z)/2;
+          let side=Math.atan2(pair.x-position.x,pair.z-position.z)+Math.PI/2;
+          if(Math.sin(side)*(original.x-mx)+Math.cos(side)*(original.z-mz)<0)side+=Math.PI; // the side the camera is already on
+          const distance=(camera.aspect<.8?4.3:3.2)+Math.hypot(pair.x-position.x,pair.z-position.z)*.4;
+          close.set(mx+Math.sin(side)*distance,Math.max(position.y,pair.y)+.78,mz+Math.cos(side)*distance); // low enough to see under the Santa's hat brim
+          target.set(mx,(position.y+pair.y)/2+.6,mz);
+          // Face each other, turned part of the way toward the camera so both faces show.
+          const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=Math.min(1,dt*6);
+          const toPair=Math.atan2(pair.x-position.x,pair.z-position.z);
+          const santaYaw=toPair+wrap(Math.atan2(close.x-position.x,close.z-position.z)-toPair)*.7;
+          actor.rotation.y+=wrap(santaYaw-actor.rotation.y)*turn;
+          if(opts.facePair){
+            const toSanta=toPair+Math.PI;
+            opts.facePair(old=>old+wrap(toSanta+wrap(Math.atan2(close.x-pair.x,close.z-pair.z)-toSanta)*.5-old)*turn);
+          }
+        }else{
+          const distance=camera.aspect<.8?2.6:2.15;
+          close.set(position.x+Math.sin(heading+swing)*distance,position.y+1.03,position.z+Math.cos(heading+swing)*distance);
+          target.set(position.x,position.y+.62,position.z);
+        }
         camera.position.lerpVectors(original,close,ease);
         camera.lookAt(target);camera.quaternion.slerp(originalView,1-ease);
         camera.updateMatrixWorld();

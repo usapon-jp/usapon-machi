@@ -143,7 +143,9 @@ button.link { min-height:30px; background:none; border:0; color:var(--warm); tex
   color:#57323b; border:1px solid #dcb2a4; box-shadow:0 5px 20px #35223767; text-align:center; }
 #santa-speaker { margin:0; color:#854951; font-size:12px; font-weight:800; }
 #santa-line { margin:5px 0 9px; font-size:clamp(14px,3.8vw,17px); line-height:1.55; white-space:pre-line; line-break:strict; }
-#santa-next { padding-inline:17px; }
+#santa-next,#santa-later { padding-inline:17px; }
+.santa-choices { display:flex; gap:10px; justify-content:center; }
+#santa-later { background:#fff; color:#57323b; border-color:#dcb2a4; }
 #santa-next:focus-visible,#santa-talk:focus-visible { outline-color:#7b3e51; }
 #santa-skip { position:absolute; right:max(12px,env(safe-area-inset-right));
   bottom:max(12px,env(safe-area-inset-bottom)); }
@@ -188,3 +190,36 @@ body.cammode #mini-toggle{display:none}
 @media(pointer:coarse) and (orientation:landscape) and (max-height:540px){
   #winter-broom{width:46px;height:46px;right:calc(84px + env(safe-area-inset-right));bottom:max(76px,calc(env(safe-area-inset-bottom) + 70px))}
 }
+
+/* Broom: down button only while flying; the jump button shows an up arrow (as in the Halloween village). */
+#tbDown { width:48px; height:48px; right:calc(max(20px,env(safe-area-inset-right)) + 140px); bottom:max(18px,calc(env(safe-area-inset-bottom) + 12px)); }
+#tbDown svg { width:26px; height:26px; }
+body:not(.flying) #tbDown { display:none; }
+body.flying #tbJump .mk-ic { display:none; }
+body.flying #tbJump::after { content:''; width:26px; height:26px; background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V6M6 11l6-6 6 6'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V6M6 11l6-6 6 6'/%3E%3C/svg%3E") center/contain no-repeat; }
+/* Item card: what Piyo got and how to use it. */
+.item-card { text-align:center; background:#fff4e6; color:#57323b; border-color:#e5c3ae; }
+.item-card h2 { color:#7b3e51; }
+.item-card p { white-space:pre-line; font-size:14px; }
+#item-picture svg { width:100%; max-width:320px; height:auto; display:block; margin:4px auto; }
+
+/* ひかりのたね: the light button (by something that can be lit) and the seeds left. */
+#wand-light{position:absolute;left:50%;transform:translateX(-50%);bottom:max(118px,calc(env(safe-area-inset-bottom) + 112px));background:#fff0dc;color:#5b303b;padding:8px 16px;font-weight:800;border:1px solid #e6c9b5;border-radius:20px;white-space:nowrap;box-shadow:0 0 14px #ffd27a99}
+#seed-count{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 290px);margin:0;padding:6px 12px;border-radius:16px;background:#34293bd9;color:#fff3d6;font-size:12px;font-weight:800;pointer-events:none}
+@media(pointer:coarse){#seed-count{bottom:max(260px,calc(env(safe-area-inset-bottom) + 254px));right:calc(118px + env(safe-area-inset-right))}}
+#wand-light[hidden],#seed-count[hidden],body.cammode #wand-light,body.cammode #seed-count,.santa-meeting-open #wand-light,.santa-meeting-open #seed-count{display:none}
+
+/* Stick buttons, as in the Halloween village (2026/magic.js): plain round glass buttons; placed by dockMagic() in christmas-season.js. */
+.magic-button{position:fixed;z-index:24;width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:50%;border:1.5px solid rgba(255,255,255,.75);background:rgba(255,255,255,.16);color:#fff;box-shadow:0 0 0 1px #0002;backdrop-filter:blur(2px);touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;min-width:0;min-height:0}
+.magic-button svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.magic-button[aria-pressed=true]{background:rgba(255,255,255,.36);box-shadow:0 0 0 2px #ffffff70,0 0 12px #ffe2a880}
+.magic-button:active{transform:scale(.94)}
+.magic-button.ready{animation:wandglow 1.1s ease-in-out infinite}
+@keyframes wandglow{50%{box-shadow:0 0 0 3px #fff3c4aa,0 0 16px #ffd27a}}
+body.cammode .magic-button,.magic-button[hidden],.santa-meeting-open .magic-button,#game:has(#mSanta.on) ~ .magic-button{display:none!important}
+/* Broom on: orange, as in the Halloween village. */
+#winter-broom.on{background:linear-gradient(180deg,#ffa23d,#f06a14);border-color:#ffe2a8;box-shadow:0 3px 0 #a63f00,0 0 16px rgba(255,160,60,.7)}
+@media(pointer:coarse){#winter-broom.on{background:rgba(255,255,255,.34);border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.45),0 0 12px rgba(255,226,168,.7)}}
+#seed-count svg,#wand-light svg{width:14px;height:14px;vertical-align:-2px;margin-right:3px;fill:#ffd36b}

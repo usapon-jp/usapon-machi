@@ -3324,11 +3324,16 @@ const RIDE={len:2.6,seat:.85,stickY:.12,bodyY:.08,pitch:-.08}; // broom length, 
       m.material=P.mat.clone();TFADE.push({m,x:t[0],z:t[2],y:t[1]+t[3]*.58,r:t[3]*.52,o:1})});
     // カメラが 葉っぱの中に入ったり、葉っぱが ピヨちゃんの前に来たときは、その木を すける(目の前が まっ赤に ならないように)
     W.treeFade=dt=>{const C=W.camera.position,pl=window.__usapon&&window.__usapon.player;if(!pl)return;const Q=pl.pos,hy=Q.y+1.1;
-      const inE=(q,x,y,z)=>{const dx=x-q.x,dy=(y-q.y)/.58,dz=z-q.z;return dx*dx+dy*dy+dz*dz<q.r*q.r*1.1};
+      const inE=(q,x,y,z,pad=0)=>{const dx=x-q.x,dy=(y-q.y)/.58,dz=z-q.z,rr=q.r*1.05+pad;return dx*dx+dy*dy+dz*dz<rr*rr};
+      const fx=Q.x-C.x,fy=hy-C.y,fz=Q.z-C.z,fl=Math.hypot(fx,fy,fz)||1;
+      // 葉っぱが ピヨちゃんより 手前で、画面の 大きな部分を おおうか
+      const big=q=>{const vx=q.x-C.x,vy=q.y-C.y,vz=q.z-C.z,dep=(vx*fx+vy*fy+vz*fz)/fl;if(dep<-q.r*.3||dep>fl)return false;
+        const lat=Math.hypot(vx-fx/fl*dep,vy-fy/fl*dep,vz-fz/fl*dep),D=Math.max(dep,.3);return q.r*.8/D>.5&&lat-q.r*.8<D*.75};
       for(const q of TFADE){let w=1;
         if(Math.hypot(q.x-C.x,q.z-C.z)<q.r+9){
-          if(inE(q,C.x,C.y,C.z))w=.12; // カメラが 葉っぱの中
-          else if(!inE(q,Q.x,hy,Q.z))for(let i=1;i<6;i++){const u=i/6,x=C.x+(Q.x-C.x)*u,y=C.y+(hy-C.y)*u,z=C.z+(Q.z-C.z)*u;if(inE(q,x,y,z)){w=.12;break}}} // 葉っぱが ピヨちゃんを かくす
+          if(inE(q,C.x,C.y,C.z,1.6)&&(q.x-C.x)*fx+(q.z-C.z)*fz>-q.r*.5)w=.12; // カメラが 葉っぱの中か すぐそば(目の前が 葉っぱで うまる)
+          else if(big(q))w=.12;
+          else if(!inE(q,Q.x,hy,Q.z))for(let i=1;i<12;i++){const u=i/12,x=C.x+(Q.x-C.x)*u,y=C.y+(hy-C.y)*u,z=C.z+(Q.z-C.z)*u;if(inE(q,x,y,z,.6)){w=.12;break}}} // 葉っぱが ピヨちゃんを かくす(フミオさん 11/28: よく 木で 画面が うまる)
         if(Math.abs(q.o-w)<.001)continue;q.o+=Math.max(-dt*4,Math.min(dt*4,w-q.o));if(Math.abs(q.o-w)<.02)q.o=w;
         const M=q.m.material,tr=q.o<.999;if(M.transparent!==tr){M.transparent=tr;M.depthWrite=!tr;M.needsUpdate=true}M.opacity=q.o}};
     (W.firs||[]).forEach(t=>{const k=t[3]/TF.h;const m=put(TF,t[0],t[1]-sink(t[0],t[2]),t[2],t[4],k,k,k);TD.push({m,x:t[0],z:t[2],r:100})});

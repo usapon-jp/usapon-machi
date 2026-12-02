@@ -13,10 +13,20 @@ const selfieFov=aspect=>aspect<.84?52:45;
 const selfieMinDistance=aspect=>Math.min(SELFIE_MAX_DISTANCE,Math.max(2.15,
   .35+.65/(aspect*Math.tan(T.MathUtils.degToRad(selfieFov(aspect)/2)))));
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+// Follow camera matched to the Halloween village (dist 7.6 / 8.4 on touch, pitch .36, aim 1.35 above the feet, fov 58 / 66),
+// scaled by Piyo's size here against the Halloween Piyo (eye height to feet; her witch hat is not counted),
+// so crossing the gate feels the same.
+const HALLOWEEN_SCALE=1.18;
+const followDistance=coarse=>(coarse?8.4:7.6)*HALLOWEEN_SCALE;
+const FOLLOW_PITCH=.36, FOLLOW_AIM=1.35*HALLOWEEN_SCALE;
+// The higher follow camera keeps clear of overhanging eaves and roof edges, not only the walls.
+const FOLLOW_EAVES=.9;
+const FOLLOW_MIN=3.6*HALLOWEEN_SCALE, FOLLOW_MAX=13*HALLOWEEN_SCALE;
+const FLIGHT_MIN=2.4*HALLOWEEN_SCALE;
 
-export function createCameraRig({camera,canvas,player,body,isBlocked,groundHeight,walkHeight,blocked=()=>false}) {
+export function createCameraRig({camera,canvas,player,body,isBlocked,groundHeight,walkHeight,blocked=()=>false,coarse=false}) {
   const rig={
-    yaw:.23,pitch:.09,dist:4.5,           // follow camera (same numbers as before)
+    yaw:.23,pitch:FOLLOW_PITCH,dist:followDistance(coarse),   // follow camera (Halloween village numbers)
     camMode:false,selfie:false,fp:.05,zoom:1,   // camera mode: Piyo's eyes, fp = look down(+)/up(-)
     sAng:0,sd:3.6,sp:.12,selfieYaw:0,            // selfie orbit, distance, height and actual camera yaw
     eyeView:null,eyeYaw:0,eyePitch:0,     // "景色を見る" viewpoints
@@ -30,8 +40,8 @@ export function createCameraRig({camera,canvas,player,body,isBlocked,groundHeigh
     const tall=aspect<.84;
     if(rig.eyeView)return tall?88:68;
     if(rig.camMode&&rig.selfie)return selfieFov(aspect);
-    if(rig.camMode)return (tall?72:64)*rig.zoom;
-    return tall?72:64;
+    if(rig.camMode)return (tall?66:58)*rig.zoom;
+    return tall?66:58;
   };
 
   // ---- pointer: drag = look, pinch / wheel = distance (or zoom in camera mode) ----
@@ -52,14 +62,14 @@ export function createCameraRig({camera,canvas,player,body,isBlocked,groundHeigh
         if(rig.eyeView){}
         else if(rig.camMode&&rig.selfie)rig.sd=clamp(rig.sd-g*.008,selfieMinDistance(camera.aspect),SELFIE_MAX_DISTANCE);
         else if(rig.camMode)rig.zoom=clamp(rig.zoom-g*.004,.3,1.25);
-        else rig.dist=clamp(rig.dist-g*.024,2.5,9);
+        else rig.dist=clamp(rig.dist-g*.03,FOLLOW_MIN,FOLLOW_MAX);
       }
       pinch=d;return;
     }
     if(rig.eyeView){rig.eyeYaw=wrap(rig.eyeYaw+TURN*dx*.0063);rig.eyePitch=clamp(rig.eyePitch-dy*.0044,-.72,.74);}
     else if(rig.camMode&&rig.selfie){rig.sAng=wrap(rig.sAng+TURN*dx*.0068);rig.sp=clamp(rig.sp+dy*.003,-.12,.45);}
     else if(rig.camMode){const z=Math.max(.4,rig.zoom);rig.yaw=wrap(rig.yaw+TURN*dx*.0063*z);rig.fp=clamp(rig.fp+dy*.0048*z,-1.1,1.25);}
-    else{rig.yaw=wrap(rig.yaw+TURN*dx*.0063);rig.pitch=clamp(rig.pitch+dy*.0044,-.36,.83);}
+    else{rig.yaw=wrap(rig.yaw+TURN*dx*.0068);rig.pitch=clamp(rig.pitch+dy*.0052,.04,1.45);}
   });
   for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{drags.delete(e.pointerId);pinch=grip();});
   const release=()=>{drags.clear();pinch=0;};
@@ -68,7 +78,7 @@ export function createCameraRig({camera,canvas,player,body,isBlocked,groundHeigh
     e.preventDefault();if(blocked()||rig.eyeView)return;
     if(rig.camMode&&rig.selfie)rig.sd=clamp(rig.sd+e.deltaY*.003,selfieMinDistance(camera.aspect),SELFIE_MAX_DISTANCE);
     else if(rig.camMode)rig.zoom=clamp(rig.zoom+e.deltaY*.001,.3,1.25);
-    else rig.dist=clamp(rig.dist+e.deltaY*.005,2.5,9);
+    else rig.dist=clamp(rig.dist+e.deltaY*.008,FOLLOW_MIN,FOLLOW_MAX);
   },{passive:false});
 
   // ---- modes ----
@@ -89,7 +99,7 @@ export function createCameraRig({camera,canvas,player,body,isBlocked,groundHeigh
     rig.selfie=on;
   };
   rig.moveYaw=()=>rig.camMode&&rig.selfie?rig.selfieYaw:rig.yaw;  // stick directions follow the camera in use
-  rig.reset=()=>{rig.yaw=.23;rig.pitch=.09;rig.dist=4.5;pivot.ok=false;cur=1;hold=0;};
+  rig.reset=()=>{rig.yaw=.23;rig.pitch=FOLLOW_PITCH;rig.dist=followDistance(coarse);pivot.ok=false;cur=1;hold=0;};
 
   // ---- per frame ----
   rig.update=(dt,snap=false,companion=null)=>{
@@ -149,29 +159,39 @@ export function createCameraRig({camera,canvas,player,body,isBlocked,groundHeigh
       pivot.ok=false;return;
     }
     // follow: the pivot trails Piyo a little (it catches up at once after a jump of more than 4 m)
-    if(!pivot.ok||Math.hypot(p.x-pivot.x,p.z-pivot.z)>4||snap){pivot.x=p.x;pivot.y=p.y;pivot.z=p.z;pivot.ok=true;snap=true;}
+    // Follow the ground under Piyo, not her feet: her height rises and falls a little with every step
+    // (the lower foot is kept on the paving), and following that made the view shake while walking.
+    // Jumps and the broom (well above the ground) are still followed.
+    const ground=walkHeight(p.x,p.z),lift=p.y-ground;
+    const followY=ground+Math.max(0,lift-.15);
+    if(!pivot.ok||Math.hypot(p.x-pivot.x,p.z-pivot.z)>4||snap){pivot.x=p.x;pivot.y=followY;pivot.z=p.z;pivot.ok=true;snap=true;}
     const kf=Math.min(1,dt*10);
     pivot.x+=(p.x-pivot.x)*kf;pivot.z+=(p.z-pivot.z)*kf;
-    pivot.y+=(p.y-pivot.y)*Math.min(1,dt*(p.y>pivot.y?7:5));
+    pivot.y+=(followY-pivot.y)*Math.min(1,dt*(followY>pivot.y?7:5));
     const s=Math.sin(rig.yaw),c=Math.cos(rig.yaw),d=rig.dist;
-    const h=2.12+rig.pitch*d;
-    const ahead=companion ? .38 : 2.7;
-    const aimHeight=companion?1.44:2.98;
-    const side=companion?clamp(((companion.x-p.x)*c+(companion.z-p.z)*s)*.44,-.65,.65):0;
-    target.set(pivot.x+s*ahead+c*side,pivot.y+aimHeight-rig.pitch*3.35,pivot.z-c*ahead+s*side);
-    desired.set(pivot.x-s*d,pivot.y+h,pivot.z+c*d);
-    head.set(pivot.x,pivot.y+1.65,pivot.z);
+    // As in the Halloween village: look at Piyo herself and sit on a sphere around her (also while a Santa follows).
+    const cp=Math.cos(rig.pitch),sp=Math.sin(rig.pitch);
+    target.set(pivot.x,pivot.y+FOLLOW_AIM,pivot.z);
+    desired.set(pivot.x-s*cp*d,pivot.y+FOLLOW_AIM+sp*d,pivot.z+c*cp*d);
+    desired.y=Math.max(desired.y,groundHeight(desired.x,desired.z)+.5);
+    head.set(pivot.x,pivot.y+FOLLOW_AIM,pivot.z);
     // How far out the camera may go before walls, buildings or banks get in the way.
+    // On the broom the camera keeps at least the Halloween village's 2.4 (scaled) from Piyo: pulled in closer
+    // past the tree or the roofs, it cut off her face and hat at the top of the screen.
+    const nearest=lift>1?Math.min(1,FLIGHT_MIN/d):.16;
     let free=1;
     for(let t=.1;t<=1.01;t+=.075){
       probe.copy(head).lerp(desired,t);
-      if(isBlocked(probe.x,probe.y,probe.z)){free=Math.max(.16,t-.095);break;}
+      if(isBlocked(probe.x,probe.y,probe.z,FOLLOW_EAVES)){free=Math.max(nearest,t-.095);break;}
     }
     // In at once; out again only after a short wait, and slowly (no pumping past every pillar and corner).
     let jump=snap;
-    if(free<cur-.01){cur=free;hold=.6;jump=true;}
+    // Pull in quickly but smoothly (as in the Halloween village): snapping in at once made the view jolt while walking.
+    if(free<cur-.01){cur+=(free-cur)*Math.min(1,dt*7);hold=.6;}
     else if(hold>0)hold-=dt;
     else cur+=(free-cur)*Math.min(1,dt*1.1);
+    // Taking off from a spot where the walking camera was pulled in: back out to that distance without the wait.
+    if(cur<nearest)cur=snap?nearest:cur+(nearest-cur)*Math.min(1,dt*7);
     desired.lerpVectors(head,desired,cur);
     const alpha=jump?1:1-Math.exp(-dt*22);
     camera.position.lerp(desired,alpha);
