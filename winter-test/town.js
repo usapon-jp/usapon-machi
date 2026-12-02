@@ -767,6 +767,7 @@ function buildHouses(scene,batch,winter,tex,G,M) {
       const drop=Math.min(shortAwning?.245:.31,awningTop-2.37);
       const slopingY=t=>awningTop-drop*t-.036*Math.sin(t*Math.PI);
       const frontEdge=slopingY(1);
+      townAwnings.push({houseId:h.id,local,yaw,center,width:aw,y:frontEdge,depth,face});
       const points=[],colors=[],indices=[];
       const canvasMat=matte(0xffffff,{vertexColors:true,side:T.DoubleSide});
       const fold=[0,.19,.38,.57,.76,1], along=[0,.18,.36,.54,.72,.86,1], down=[.20,.44,.76,.91,1];
@@ -1296,6 +1297,12 @@ function snowyRiverBanks(batch,G,M){
   }
 }
 
+// Firs near the streets, for the stick's lights (lights.js).
+export const townFirs=[];
+// Where the big plaza tree stands (its model's foot), also for lights.js.
+export const plazaTreeBase={y:0};
+// Shop awnings (front edge), for lights.js.
+export const townAwnings=[];
 function leaves(scene,batch,winter,G,M,props) {
   const rand=rng(8731);
   const palette=[0x4f6b57,0x62795d,0x68886b,0x526e60,0x799176];
@@ -1318,6 +1325,7 @@ function leaves(scene,batch,winter,G,M,props) {
     if(close){
       const sink=Math.min(.36,.04+Math.abs(groundHeight(x+.5,z)-groundHeight(x-.5,z))*.68);
       batch.add(props.fir.geometry,props.fir.material,0xffffff,x,y-sink,z,h,h,h,rot);
+      townFirs.push({x,z,y:y-sink,h});
     }else{
       // Simplified crowns fill the distant forest beyond the streets.
       for(let j=0;j<3;j++){
@@ -1379,6 +1387,7 @@ function leaves(scene,batch,winter,G,M,props) {
   }
 
   const {x,z,height,sink}=tree,soilY=treeSoilHeight(),y=soilY-sink,width=height*.935;
+  plazaTreeBase.y=y;
   batch.add(props.fir.geometry,props.fir.material,0xf3fff6,x,y,z,width,height,width,.36);
   for(let j=0;j<5;j++){
     const yy=y+height*(.26+j*.126),r=width*(.230-j*.031);

@@ -95,29 +95,29 @@ export function buildLetterHouse(h,groundHeight,scene,winter,tex,roses){
     hole.setFromPoints(shape.getPoints(10).map(v=>new T.Vector2(v.x+x,v.y+y0)));
     wall.holes.push(hole);
   }
-  const eave=4.02, ze=2.43, xe=2.99;
+  const eave=4.02, ze=2.43, xe=2.99, ridgeX=.04;
+  const sideX=2.43, wallDepth=.235;
   function roof(side,u,v){
-    const drift=.095*Math.sin(v*tau*.69+.13);
-    return [side*(u*(xe-(side===1?.09:0)))+drift+.08,
-      eave+2.08*(1-u)-.34*Math.sin(Math.PI*u)+.13*u*u*Math.cos(v*tau)+.067*Math.sin(v*tau*.65),
-      (v-.5)*2*ze+(.075*Math.sin(Math.PI*u)*(v<.5?-1:1))];
+    return [ridgeX+side*u*xe,eave+2.08*(1-u)-.19*Math.sin(Math.PI*u),(v-.5)*2*ze];
   }
-  function wall(width,height,angle,offset,openings,gabled=false){
-    const cy=-.04;
-    const top=gabled
-      ? [[width*.48,height-.04],[width*.35,height+.59],[width*.22,height+1.15],[.06,height+1.98],
-        [-width*.22,height+1.14],[-width*.36,height+.55],[-width*.48,height-.07]]
-      : [[width*.49,height+.14],[width*.28,height+.09],[-width*.47,height+.12]];
-    const s=polygon([[-width*.49,cy],[width*.49,cy],[width*.50,height-.72],...top,[-width*.5,height-.58]]);
+  function wall(width,angle,offset,openings,gabled=false){
+    const half=width/2,side=Math.sign(Math.sin(angle));
+    const peak=ridgeX*Math.cos(angle);
+    const topAt=x=>{
+      const distance=gabled?Math.abs(x-peak):Math.abs(side*(offset+wallDepth)-ridgeX);
+      return roof(side||1,distance/xe,.5)[1]-.026;
+    };
+    const xs=gabled?[
+      ...Array.from({length:9},(_,i)=>mix(half,peak,i/8)),
+      ...Array.from({length:8},(_,i)=>mix(peak,-half,(i+1)/8))
+    ]:[half,-half];
+    const s=polygon([[-half,-.04],[half,-.04],...xs.map(x=>[x,topAt(x)])]);
     for(const o of openings)carve(s,o.shape,o.x,o.y);
-    const g=new T.ExtrudeGeometry(s,{depth:.235,bevelEnabled:true,bevelSize:.028,bevelThickness:.025,curveSegments:10,bevelSegments:1});
+    const g=new T.ExtrudeGeometry(s,{depth:wallDepth,bevelEnabled:true,bevelSize:.028,bevelThickness:.025,curveSegments:10,bevelSegments:1});
     const xyz=g.getAttribute('position'),uv=g.getAttribute('uv');
     for(let i=0;i<xyz.count;i++){
-      const x=xyz.getX(i), y=xyz.getY(i), z=xyz.getZ(i);
-      const lift=.026*Math.sin(x*3.8+y*3.0)+.018*Math.cos(x*6.1-y*3.2);
-      xyz.setZ(i,z+lift);uv.setXY(i,x*.47,y*.49);
+      uv.setXY(i,xyz.getX(i)*.47,xyz.getY(i)*.49);
     }
-    g.computeVertexNormals();
     place(g,plaster,Math.sin(angle)*offset,0,Math.cos(angle)*offset,1,1,1,angle);
   }
 
@@ -128,17 +128,18 @@ export function buildLetterHouse(h,groundHeight,scene,winter,tex,roses){
     {x:-1.24,y:2.69,w:.82,h:1.02,angle:0,z:frontZ},
     {x:1.18,y:2.65,w:.96,h:1.07,angle:0,z:frontZ},
     {x:.07,y:4.21,w:.60,h:.71,angle:0,z:frontZ},
-    {x:-.58,y:1.14,w:.71,h:1.04,angle:Math.PI/2,z:2.43},
-    {x:.59,y:2.66,w:.83,h:1.08,angle:Math.PI/2,z:2.43},
-    {x:-.40,y:1.10,w:.69,h:1.05,angle:-Math.PI/2,z:2.44},
-    {x:.63,y:2.64,w:.76,h:1.00,angle:-Math.PI/2,z:2.44},
+    {x:-.58,y:1.14,w:.71,h:1.04,angle:Math.PI/2,z:sideX},
+    {x:.59,y:2.66,w:.83,h:1.08,angle:Math.PI/2,z:sideX},
+    {x:-.40,y:1.10,w:.69,h:1.05,angle:-Math.PI/2,z:sideX},
+    {x:.63,y:2.64,w:.76,h:1.00,angle:-Math.PI/2,z:sideX},
     {x:-.74,y:2.64,w:.82,h:1.01,angle:Math.PI,z:frontZ}
   ].map(w=>({...w,shape:arch(w.w,w.h)}));
   const door={x:entry.x,y:entry.threshold,w:1.02,h:1.84};
   door.shape=arch(door.w,door.h);
-  wall(5.44,eave,0,frontZ,[door,...windows.filter(w=>w.angle===0)],true);
-  wall(5.38,eave,Math.PI,frontZ,windows.filter(w=>w.angle===Math.PI),true);
-  for(const a of [-Math.PI/2,Math.PI/2])wall(3.90,eave,a,2.43,windows.filter(w=>w.angle===a));
+  const width=2*(sideX+wallDepth);
+  wall(width,0,frontZ,[door,...windows.filter(w=>w.angle===0)],true);
+  wall(width,Math.PI,frontZ,windows.filter(w=>w.angle===Math.PI),true);
+  for(const a of [-Math.PI/2,Math.PI/2])wall(2*(frontZ+.06),a,sideX,windows.filter(w=>w.angle===a));
 
   const stoneTints=[0xb8a28b,0xad9781,0xd2bca3,0xb9aa95,0xcab098].map(color=>matte(color,{map:tex.plaster}));
   const rand=(()=>{let n=76043;return ()=>{n=(Math.imul(n,48271)>>>0);return n/4294967296;};})();
@@ -158,16 +159,13 @@ export function buildLetterHouse(h,groundHeight,scene,winter,tex,roses){
       }
     }
   }
-  for(const sign of [-1,1]){
-    const x=sign*2.60;
-    pipe([[x,.49,frontZ+.28],[x-sign*.073,1.8,frontZ+.31],[x-sign*.095,2.8,frontZ+.28],[x-sign*.13,4.04,frontZ+.24]],.086,wood);
-  }
-  pipe([[-2.61,2.41,frontZ+.27],[-1.2,2.39,frontZ+.30],[.05,2.43,frontZ+.30],[1.46,2.40,frontZ+.30],[2.55,2.37,frontZ+.26]],.068,wood);
-  pipe([[-2.59,4.04,frontZ+.27],[-1.2,4.07,frontZ+.27],[.36,4.04,frontZ+.29],[2.47,3.98,frontZ+.25]],.082,wood);
+  const trimZ=frontZ+wallDepth+.027,trimX=sideX+wallDepth+.028;
+  box(wood,0,4.04,trimZ,width+.015,.145,.126);
   for(const side of [-1,1]){
-    pipe([[side*2.63,2.40,-1.96],[side*2.68,2.41,-.72],[side*2.68,2.42,.81],[side*2.60,2.41,frontZ+.27]],.065,wood);
-    for(const z of [-1.48,-.49,.50,1.53]){
-      box(woodEdge,side*2.61,2.31,z,.18,.098,.109,0,side*.13);
+    box(wood,0,2.40,side*trimZ,width+.10,.117,.108);
+    box(wood,side*trimX,2.40,0,.108,.117,trimZ*2+.05);
+    for(const end of [-1,1]){
+      box(wood,side*(sideX+wallDepth-.006),2.27,end*(frontZ+wallDepth-.004),.170,3.58,.168);
     }
   }
 
@@ -249,15 +247,16 @@ export function buildLetterHouse(h,groundHeight,scene,winter,tex,roses){
   for(const side of [-1,1]){
     place(meshGrid(16,17,(u,v)=>roof(side,u,v)),clay,0,0,0);
     for(let row=0;row<10;row++)for(let col=0;col<15;col++){
-      const u=(row+.5)/10,v=Math.min(.994,Math.max(.006,(col+.51+((row%2)-.5)*.30)/15));
+      const u=(row+.5)/10,v=(col+.5)/15;
       const p=new T.Vector3(...roof(side,u,v));
       const down=new T.Vector3(...roof(side,u+.007,v)).sub(p).normalize();
       const temp=new T.Vector3(...roof(side,u,v+.007)).sub(p).normalize().multiplyScalar(-side);
       const normal=new T.Vector3().crossVectors(down,temp).normalize();
       const cross=new T.Vector3().crossVectors(normal,down).normalize();
-      dummy.position.copy(p).addScaledVector(normal,.035);
+      dummy.position.copy(p).addScaledVector(normal,.022);
       dummy.quaternion.setFromRotationMatrix(matrix.makeBasis(cross,normal,down));
-      dummy.scale.set(.329+rand()*.012,.91+rand()*.13,.369+Math.abs(down.y)*.113);
+      const tileRun=new T.Vector3(...roof(side,u+.05,v)).distanceTo(new T.Vector3(...roof(side,u-.05,v)));
+      dummy.scale.set(2*ze/15*(1.025+rand()*.015),.72+rand()*.07,tileRun*1.075);
       dummy.updateMatrix();
       tiled.setMatrixAt(index,dummy.matrix);tiled.setColorAt(index++,new T.Color(palette[(row+col*3+Math.floor(rand()*4))%6]));
     }
@@ -271,27 +270,33 @@ export function buildLetterHouse(h,groundHeight,scene,winter,tex,roses){
     for(let k=0;k<9;k++){
       const v=mix(.095,.905,(k+.5)/9);
       const [edgeX,edgeY,z]=roof(side,1,v);
-      const [ridgeX]=roof(side,0,v);
-      const innerX=side*2.55,outerX=edgeX-side*.064;
+      const innerX=side*(sideX+.10),outerX=edgeX-side*.064;
       const [,wallRoofY]=roof(side,(innerX-ridgeX)/(edgeX-ridgeX),v);
       const innerY=Math.min(eave+.04,wallRoofY-.079),outerY=edgeY-.075;
       const dx=outerX-innerX,dy=outerY-innerY;
       box(woodEdge,(outerX+innerX)*.5,(outerY+innerY)*.5,z,
         Math.hypot(dx,dy),.074,.084,0,Math.atan(dy/dx));
     }
-    // Irregular snow caps leave the rows of terracotta along the eave visible.
-    for(const [a,b,reach] of [[.035,.41,.53],[.45,.691,.60],[.716,.964,.48]]){
-      const cap=meshGrid(9,14,(s,t)=>{
-        const v=mix(a,b,t),fade=Math.sin(t*Math.PI)**.54;
-        const u=.008+s*fade*(reach+.062*Math.sin(v*41)+.052*Math.cos(v*28.5));
-        const [x,y,z]=roof(side,u,v);
-        return [x,y+.09+.054*fade*(1-s*.91),z];
+    // Keep the cap above the tile crests, with exposed clay at the ridge and eaves.
+    const snowPoint=(s,t)=>{
+      const v=mix(.025,.975,t),taper=Math.min(1,t*6,(1-t)*6);
+      const fade=taper*taper*(3-2*taper);
+      const reach=.57+.046*Math.sin(v*18)+.019*Math.cos(v*36+side);
+      const start=.052+.14*(1-fade)+.009*Math.sin(v*27);
+      const [x,y,z]=roof(side,start+s*fade*reach,v);
+      return [x,y+.155+.028*fade*(1-s),z];
+    };
+    place(meshGrid(28,12,snowPoint),white,0,0,0,1,1,1,0,0,snow);
+    for(const end of [0,1]){
+      const edge=meshGrid(28,1,(u,v)=>{
+        const [x,y,z]=snowPoint(end,v);
+        return [x-side*(end===1?1:-1)*u*.016,y-u*.055,z];
       });
-      place(cap,white,0,0,0,1,1,1,0,0,snow);
+      place(edge,white,0,0,0,1,1,1,0,0,snow);
     }
   }
   tiled.computeBoundingSphere();house.add(tiled);
-  const ridge=new T.CylinderGeometry(.102,.122,.325,9).rotateX(Math.PI/2);
+  const ridge=new T.CylinderGeometry(.102,.122,2*ze/16*1.03,9).rotateX(Math.PI/2);
   const ridgeShade=matte(0xb46c53);
   for(let j=0;j<16;j++){
     const [x,y0,z]=roof(1,0,(j+.5)/16);

@@ -17,6 +17,9 @@ import {
 const $ = selector => document.querySelector(selector);
 const canvas=$('#view'), status=$('#status'), place=$('#place'), help=$('#help');
 const coarse=matchMedia('(pointer: coarse)').matches;
+// Piyo here against the Halloween village Piyo, measured eye height to feet (the witch hat makes hers look taller,
+// but her body is smaller): walking speeds and the hop are scaled by this so both villages look the same on screen.
+const HALLOWEEN_SCALE=1.18;
 
 async function play() {
   const renderer=new T.WebGLRenderer({canvas,antialias:!coarse,powerPreference:'high-performance'});
@@ -54,23 +57,32 @@ async function play() {
     axis.set(ax===0?1:0,ax===1?1:0,ax===2?1:0);turn.setFromAxisAngle(axis,angle);
     o.b.quaternion.copy(o.pqi).multiply(turn).multiply(o.pq).multiply(o.q);
   }
+  // Several axes at once (x, then y, then z about Piyo's own axes), for the broom pose.
+  const euler=new T.Euler();
+  function poseXYZ(name,x,y,z){
+    const o=bones[name];if(!o)return;
+    turn.setFromEuler(euler.set(x,y,z));
+    o.b.quaternion.copy(o.pqi).multiply(turn).multiply(o.pq).multiply(o.q);
+  }
+  // On the broom: lean forward and hold the stick in front with both wings (ride = 0..1 blends it in).
+  // Her wings are short, so they reach down beside her to the stick rather than in front of her chest.
+  const BROOM_POSE={hips:.2,lean:.5,head:-.3,armX:-.35,armY:-.6,armZ:-.6,leg:-.9};
   let stride=0;
-  function walkPose(dt,mode,phase,t,wave){
+  function walkPose(dt,mode,phase,t,wave,ride=0){
     stride+=((mode==='walk'?1:mode==='run'?1.35:0)-stride)*Math.min(1,dt*10);
-    const mv=stride,air=mode==='air',sp=Math.sin(phase),sp2=sp; // wings swing once per step pair (the step rhythm is quicker than in the Halloween village)
-    pose('Hips',2,sp*.07*mv);pose('Spine',2,-sp*.05*mv);pose('Head',2,sp*.06*mv);
+    const mv=stride*(1-ride),air=mode==='air',sp=Math.sin(phase),sp2=sp; // wings swing once per step pair (the step rhythm is quicker than in the Halloween village)
+    const B=BROOM_POSE,r=ride,w=1-ride;
+    poseXYZ('Hips',r*B.hips,0,sp*.07*mv);poseXYZ('Spine',r*B.lean,0,-sp*.05*mv);poseXYZ('Head',r*B.head,0,sp*.06*mv);
     // A cape amplifies wing motion. Keep its walking swing close to the body.
-    const wingStride=mv*.33;
+    const wingStride=mv*(outfit.wearing()?.33:1);
     const la=air?.95+Math.sin(t*14)*.25:.08+Math.sin(t*2.2)*.04+wingStride*(.35+.35*sp2);
     const ra=air?.95+Math.sin(t*14+1)*.25:.08+Math.sin(t*2.2+1.5)*.04+wingStride*(.35-.35*sp2);
-    pose('LeftArm',2,la);pose('RightArm',2,-ra*(1-wave));
-    pose('LeftUpLeg',0,air?.5:sp*.62*mv);pose('RightUpLeg',0,air?-.3:-sp*.62*mv);
+    poseXYZ('LeftArm',r*B.armX,r*B.armY,la*w+r*B.armZ);
+    poseXYZ('RightArm',r*B.armX,-r*B.armY*(1-wave),-ra*(1-wave)*w-r*B.armZ*(1-wave));
+    poseXYZ('LeftUpLeg',(air?.5:sp*.62*mv)*w+r*B.leg,0,0);poseXYZ('RightUpLeg',(air?-.3:-sp*.62*mv)*w+r*B.leg,0,0);
   }
-  const animations=[];
-  body.traverse(o=>{ if(o.isBone && /LeftUpLeg|RightUpLeg/i.test(o.name)) animations.push([o,o.rotation.x]); });
-  let arm=null;
-  body.traverse(o=>{ if(o.isBone && /RightArm/i.test(o.name)) arm={bone:o,base:o.rotation.clone()}; });
-  let bob=0,jumpY=0,jumpV=0,wave=0;
+  const arm=bones.RightArm?{bone:bones.RightArm.b}:null;
+  let bob=0,jumpY=0,jumpV=0,wave=0,ride=0;
   const WAVE={axis:'z',amt:-1.25}; // RightArm: z- lifts it outwards (checked by eye)
 
   // camera: the town's own blockers (ground and banks, the big tree, houses, the north wall)
@@ -78,13 +90,14 @@ async function play() {
     (Math.hypot(x-tree.x,z-tree.z)<tree.radius+.28&&y<groundHeight(tree.x,tree.z)+tree.planterHeight+tree.height-tree.sink)||
     houses.some(a=>inHouse(x,z,a,housePad)&&y<groundHeight(a.x,a.z)+a.h+1.8)||
     (z>-42.1&&z<-40.1&& (Math.abs(x)>1.85 || y>8.0))||
-    firBlocks(x,y,z);
-  // the big fir by the north gate (a cone of branches over a short trunk): keeps the selfie camera out of it
-  function firBlocks(x,y,z){
-    const h=y-groundHeight(northFir.x,northFir.z),d=Math.hypot(x-northFir.x,z-northFir.z);
-    return h<6&&d<(h<1?.5:2.7*(1-(h-1)/5.2))+.3;
+    firBlocks(x,y,z,housePad);
+  // the big fir by the north gate (a cone of branches over a short trunk): keeps the cameras out of it.
+  // The follow camera passes a bigger pad (its branches reach past the simple cone).
+  function firBlocks(x,y,z,pad=.16){
+    const h=y-groundHeight(northFir.x,northFir.z),d=Math.hypot(x-northFir.x,z-northFir.z),extra=Math.max(0,pad-.16)*1.3;
+    return h<6+extra&&d<(h<1?.5:2.7*Math.max(0,1-(h-1)/5.2))+.3+extra;
   }
-  const rig=createCameraRig({camera,canvas,player,body,isBlocked,groundHeight,walkHeight,blocked:hud.anyModal});
+  const rig=createCameraRig({camera,canvas,player,body,isBlocked,groundHeight,walkHeight,blocked:hud.anyModal,coarse});
 
   function size(){
     const w=canvas.clientWidth,h=canvas.clientHeight;
@@ -118,18 +131,26 @@ async function play() {
   const fx=createCamEffects({scene,camera,rig,player,toast:hud.toast,shoot:photo.shoot,live:()=>!hud.anyModal()});
   photo.setFx(fx);
   const outfit=createSantaOutfit(body);
-  const season=createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,letterDoor:town.letterDoor,
+  // ひかりのたね: 3 at first, 2 more for each strawberry Santa taken home.
+  const seedTotal=()=>3+2*santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id)&&
+    (definition.id==='letter'?window.VillageSeasons.owns('letter-found'):window.VillageSeasons.owns('santa-letter-'+definition.id))).length;
+  const season=createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,letterDoor:town.letterDoor,seedTotal,
     canInteract:()=>!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!santa.busy()});
+  const santaList=santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id));
+  const santaHome=id=>id==='letter'?season.delivered():window.VillageSeasons.owns('santa-letter-'+id);
+  // When every Santa is home, the last one gives Piyo the broom (christmas-season.js).
+  const checkAllHome=()=>{if(santaList.every(definition=>santaHome(definition.id)))season.allSantasHome();};
   const santa=createSantaParty({scene,camera,player,walkHeight,doors:town.letterDoors,hud,
-    definitions:santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id)),
+    definitions:santaList,
     canInteract:()=>!rig.camMode&&!rig.eyeView&&!season.meeting.active(),
-    completed:id=>id==='letter'?season.delivered():window.VillageSeasons.owns('santa-letter-'+id),
+    completed:santaHome,
     canMeet:season.canMeet,
     onDelivered:(id,farewell)=>{
-      if(id==='letter'){season.deliver(farewell);return;}
+      if(id==='letter'){season.deliver(farewell);checkAllHome();return;}
       const saved=window.VillageSeasons.grant('santa-letter-'+id);
       if(farewell)hud.toast(farewell,3200);
       if(!saved)setTimeout(()=>hud.toast('このブラウザでは進み具合を保存できませんでした'),3300);
+      checkAllHome();
     },
     refreshCamera:yaw=>{
       if(yaw!==undefined){rig.reset();rig.yaw=yaw;}
@@ -137,6 +158,7 @@ async function play() {
       camera.fov=rig.wantedFov(camera.aspect);
       camera.updateProjectionMatrix();
     }});
+  checkAllHome(); // saves from before the broom moved to the last Santa
 
 
   const mapButton=$('#map-button'),miniToggle=$('#mini-toggle'),mapPanel=$('#map-panel');
@@ -174,51 +196,49 @@ async function play() {
     if(horizontal.lengthSq()>0)leaveView();
     const yaw=rig.moveYaw();
     const s=Math.sin(yaw),c=Math.cos(yaw),p=player.position,lastX=p.x,lastZ=p.z;
-    // walk 5.05 m/s as before; dash = Halloween's dash/walk ratio (7.6 / 4.3)
-    const stride=running?8.9:5.05, easing=1-Math.exp(-dt*(horizontal.lengthSq()>0?21:14));
+    // Same as the Halloween village (walk 4.3, dash 7.6, gentle start and stop), scaled to Piyo's height here.
+    // The winter broom flies a little slower than the Halloween one (8.5 / 11), but higher (christmas-season.js).
+    const flyingNow=season.flying();
+    const stride=(flyingNow?(running?8.5:6.5):(running?7.6:4.3))*HALLOWEEN_SCALE, easing=Math.min(1,dt*(horizontal.lengthSq()>0?7:9));
     velocity.x+=(stride*(horizontal.x*c+horizontal.y*s)-velocity.x)*easing;
     velocity.y+=(stride*(horizontal.x*s-horizontal.y*c)-velocity.y)*easing;
     const x=p.x+velocity.x*dt, z=p.z+velocity.y*dt;
-    if(canWalk(x,z)){p.x=x;p.z=z;}
+    // High on the broom she passes over roofs and the river; only the edge of the town stops her.
+    const free=(x,z)=>season.overRoofs()?x>bounds.west+1&&x<bounds.east-1&&z>bounds.north+1&&z<bounds.south-1:canWalk(x,z);
+    if(free(x,z)){p.x=x;p.z=z;}
     else {
-      if(canWalk(x,p.z))p.x=x;
-      if(canWalk(p.x,z))p.z=z;
+      if(free(x,p.z))p.x=x;
+      if(free(p.x,z))p.z=z;
     }
     const step=Math.hypot(p.x-lastX,p.z-lastZ);
     // jump: a small hop on top of the walking height (no new ground rules)
-    if(hud.input.jump){hud.input.jump=false;if(jumpY===0&&!frozen&&!rig.eyeView){jumpV=5.4;jumpY=.0001;}}
+    // On the broom: jump = up, down = down (as in the Halloween village).
+    if(hud.input.down){hud.input.down=false;if(!frozen)season.down();}
+    if(hud.input.jump){hud.input.jump=false;if(season.flying()){if(!frozen)season.up();}
+      else if(jumpY===0&&!frozen&&!rig.eyeView){jumpV=5.4;jumpY=.0001;}}
     if(jumpY>0){jumpV-=19*dt;jumpY=Math.max(0,jumpY+jumpV*dt);if(jumpY===0)jumpV=0;}
     if(step>.0002) {
       const facing=Math.atan2(p.x-lastX,p.z-lastZ);
-      player.rotation.y+=angleWrap(facing-player.rotation.y)*(1-Math.exp(-dt*15));
+      player.rotation.y+=angleWrap(facing-player.rotation.y)*Math.min(1,dt*13);
     }
     // selfie: while standing still Piyo turns to the camera and waves
     const still=step<dt*.4;
     if(rig.camMode&&rig.selfie&&still)player.rotation.y+=angleWrap(-rig.selfieYaw-player.rotation.y)*(1-Math.exp(-dt*10));
     wave+=((rig.camMode&&rig.selfie&&still&&jumpY===0?1:0)-wave)*(1-Math.exp(-dt*8));
-    const dressed=outfit.wearing();
-    const speed=step/Math.max(dt,.001)/1.18;
-    if(dressed){
-      // Keep dressed Piyo's steps tied to the distance travelled.
-      body.rotation.z=0;
-      bob+=speed>.4?step*4.5:dt*1.5;
-      walkPose(dt,jumpY>0?'air':speed>5.5?'run':speed>.4?'walk':'idle',bob,t,wave);
-    }else{
-      if(arm)arm.bone.rotation.copy(arm.base);
-      bob += step*5.1;
-      const motion=Math.min(1,step/(Math.max(dt,.001)*3.4));
-      body.rotation.z=Math.sin(bob)*.065*motion;
-      const air=jumpY>0?1:0;
-      for(const [i,[bone,base]] of animations.entries())bone.rotation.x=base+Math.sin(bob+i*Math.PI)*.30*motion*(1-air)-air*.55;
-    }
+    // Step rhythm and the little hop of the Halloween village (speed in Halloween units).
+    const speed=step/Math.max(dt,.001)/HALLOWEEN_SCALE;
+    // Steps follow the distance walked (about .7 m a step), so her feet keep up with the ground instead of
+    // sliding; without the Halloween cape the slower Halloween cadence read as skating.
+    bob+=speed>.4?step*4.5:dt*1.5;
+    ride+=((season.height()>.07?1:0)-ride)*Math.min(1,dt*5);
+    walkPose(dt,jumpY>0?'air':speed>5.5?'run':speed>.4?'walk':'idle',bob,t,wave,ride);
     if(arm)arm.bone.rotation[WAVE.axis]+=wave*(WAVE.amt+Math.sin(t*9)*.12);
+    // Feet are placed first with the body at rest, then the hop only lifts her (never into the paving).
     body.position.y=0;
     p.y=groundedY(walkHeight)+jumpY+season.height();
-    if(dressed){
-      const hop=jumpY===0?Math.abs(Math.sin(bob))*Math.min(.06,speed*.01):0;
-      const idle=speed<.4?(1+Math.sin(t*2.4))*.015:0;
-      body.position.y=(hop+idle)*1.18;
-    }
+    const hop=jumpY===0?Math.abs(Math.sin(bob))*Math.min(.06,speed*.01):0; // half of Halloween's: without her cape the lifted feet read as floating
+    const idle=speed<.4?(1+Math.sin(t*2.4))*.015:0;
+    body.position.y=(hop+idle)*HALLOWEEN_SCALE;
   }
 
   rig.update(0,true);
@@ -234,7 +254,7 @@ async function play() {
       santa.update(dt);
       if(santa.active())santa.frameCamera();
       else{
-        rig.update(dt,false,santa.companion());
+        if(!window.__shotCamera)rig.update(dt,false,santa.companion());
         const wf=rig.wantedFov(camera.aspect);
         if(Math.abs(camera.fov-wf)>.05){camera.fov+=(wf-camera.fov)*Math.min(1,dt*8);camera.updateProjectionMatrix();}
       }
@@ -273,9 +293,12 @@ async function play() {
       camera:camera.position.toArray().map(v=>+v.toFixed(2)),fov:+camera.fov.toFixed(1),
       rig:{yaw:rig.yaw,pitch:rig.pitch,dist:rig.dist,camMode:rig.camMode,selfie:rig.selfie,zoom:rig.zoom},fx:fx.inspect(),photo:photo.inspect()
     });
-    window.townTest={WAVE,rig,photo,fx,hud,player,santa:santa.inspect,teleport:(x,z,yaw)=>{player.position.set(x,walkHeight(x,z),z);if(yaw!==undefined)rig.yaw=yaw;rig.update(0,true);}};
+    window.townTest={WAVE,BROOM_POSE,rig,photo,fx,hud,player,season,santa:santa.inspect,
+      // inspect only: hold the camera at a spot to check something (pass null to let it follow again)
+      shot:(from,to)=>{window.__shotCamera=!!from;if(from){camera.position.set(...from);camera.lookAt(...to);}},teleport:(x,z,yaw)=>{player.position.set(x,walkHeight(x,z),z);if(yaw!==undefined)rig.yaw=yaw;rig.update(0,true);}};
   }
-  requestAnimationFrame(update);
+  // The loading screen stays until the first frame of the town has been drawn.
+  requestAnimationFrame(now=>{update(now);document.getElementById('village-loading')?.remove();});
 }
 
 function makeMap(){
@@ -346,5 +369,7 @@ function makeMap(){
 
 play().catch(error=>{
   console.error(error);
+  const loading=document.getElementById('village-loading');
+  if(loading)loading.innerHTML='うさぽん村を開けませんでした<small>ページを読み込み直してください</small>';
   status.textContent='城下町を開けませんでした。WebGLに対応したブラウザで、もう一度読み込んでください。';
 });

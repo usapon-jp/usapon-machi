@@ -307,7 +307,7 @@ export function canWalk(x,z,r=.29) {
   if(benches.some(h=>inHouse(x,z,{...h,w:1.72,d:.56},r)))return false;
   if(Math.abs(z-hillGate.z)<hillGate.depth/2+r && Math.abs(x-hillGate.x)<hillGate.width/2+r &&
     Math.abs(x-hillGate.x)>hillGate.halfOpening-r)return false;
-  if(squaredDistanceToPath(x,z,squareBank)<(.22+r)**2 || squaredDistanceToPath(x,z,terraceRail)<(.22+r)**2 || terraceWalls.some(line=>{
+  if(squaredDistanceToPath(x,z,squareBank)<(.22+r)**2 || squaredDistanceToPath(x,z,terraceRail)<(.22+r)**2 || builtTerraceWalls.some(line=>{
     const [a,b]=nearestPoint(x,z,line);
     return Math.hypot(x-a,z-b)<.235+r;
   }))return false;
@@ -390,3 +390,19 @@ export function pavedAt(x,z,pad=0,ignorePath=null) {
 
 const treeSquareEdge=[...treeSquare.outline,treeSquare.outline[0]];
 const upperTerraceEdge=[...upperTerrace.outline,upperTerrace.outline[0]];
+
+// town.js skips the wall stones wherever paving covers the line (pavedAt(...,.07)), so only the parts
+// that are actually built may block walking. Otherwise the road north of the tea house had an invisible wall.
+const builtTerraceWalls=terraceWalls.flatMap(line=>{
+  const runs=[];let run=[];
+  const close=()=>{if(run.length>1)runs.push(run);run=[];};
+  for(let j=1;j<line.length;j++){
+    const [ax,az]=line[j-1],[bx,bz]=line[j],count=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/.1));
+    for(let k=j===1?0:1;k<=count;k++){
+      const x=mix(ax,bx,k/count),z=mix(az,bz,k/count);
+      if(pavedAt(x,z,.07))close();else run.push([x,z]);
+    }
+  }
+  close();
+  return runs;
+});

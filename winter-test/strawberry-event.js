@@ -103,12 +103,13 @@ function makeParticles(scene,heart,count) {
 
 function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,canInteract,refreshCamera,completed,onDelivered,canMeet,definition,onJoin}) {
   const talk=$('santa-talk'),speech=$('santa-speech');
-  const next=$('santa-next'),skip=$('santa-skip'),speaker=$('santa-speaker'),line=$('santa-line');
+  const next=$('santa-next'),later=$('santa-later'),skip=$('santa-skip'),speaker=$('santa-speaker'),line=$('santa-line');
   const modal=$('mSanta');
   const meeting=new T.Vector2(...definition.meeting);
   const destination=definition.name;
+  const firstSanta=definition.id==='letter';
   const requestLines=[
-    definition.id==='letter'?'ツリー広場まで 来てくれて\nありがとう！':'こんにちは！\nいちごサンタだよ。',
+    firstSanta?'ツリー広場まで 来てくれて\nありがとう！':'こんにちは！\nいちごサンタだよ。',
     `わたしは、${destination}に\nお手紙をとりに行くかかりなの。`,
     'そこまで 連れていってくれる？'
   ];
@@ -116,7 +117,7 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
   const actor=new T.Group();scene.add(actor);
   actor.position.set(meeting.x,walkHeight(meeting.x,meeting.y),meeting.y);
   let state=completed?'done':'waiting',mixer,envelope,hearts,stars,doorStars,loading=false,failed=false;
-  let lineIndex=0,saidFarewell=false,bubbleTime=0;
+  let lineIndex=0,saidFound=false,saidFarewell=false,bubbleTime=0;
   const sparkleSpot=new T.Vector3();
   const question=makeQuestion();actor.add(question);actor.visible=!completed;
   let phaseTime=0,hopTime=0,playerYaw=0,detourCooldown=0;
@@ -126,9 +127,10 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
 
   const front=entry.end+.29;
   const arrivalX=entry.x+.025;
-  const active=()=>state==='request'||state==='reply'||state==='arrival';
+  const active=()=>state==='request'||state==='reply'||state==='declined'||state==='arrival';
   const gap=()=>Math.hypot(player.position.x-actor.position.x,player.position.z-actor.position.z);
   const local=(x,y,z,out=new T.Vector3())=>house.localToWorld(out.set(x,y,z));
+  const doorCenter=local(entry.x,0,letterDoor.frontZ);
   const yawOfHouse=house.rotation.y;
   const canStart=()=>canInteract()&&!hud.anyModal();
 
@@ -165,10 +167,11 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
   function face(direction,dt) {
     actor.rotation.y+=wrap(direction-actor.rotation.y)*(1-Math.exp(-12*dt));
   }
-  function showLine(name,text,button) {
+  function showLine(name,text,button,laterLabel='') {
     modal.removeAttribute('aria-label');
     modal.setAttribute('aria-labelledby','santa-speaker');
     speech.hidden=false;skip.hidden=true;
+    later.hidden=!laterLabel;later.textContent=laterLabel;
     speaker.textContent=name;line.textContent=text;next.textContent=button;
     next.focus();
   }
@@ -187,16 +190,25 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
     refreshCamera();
   }
   function advance(){
-    if(state==='request'&&lineIndex<requestLines.length-1){
+    if(state==='request'&&lineIndex<requestLines.length-2){
       lineIndex++;showLine('いちごサンタ',requestLines[lineIndex],'つぎへ');
+    }else if(state==='request'&&lineIndex===requestLines.length-2){
+      // The question itself: Piyo can say yes or later.
+      lineIndex++;showLine('いちごサンタ',requestLines[lineIndex],'いいよ','あとでね');
     }else if(state==='request'){
-      state='reply';showLine('ピヨちゃん','いいよ','しゅっぱつ');
+      state='reply';showLine('ピヨちゃん','いいよ！','しゅっぱつ');
+    }else if(state==='declined'){
+      player.rotation.y=playerYaw;state='waiting';closeScene();
     }else if(state==='reply'){
       state='escort';player.rotation.y=playerYaw;
       trailPosition.set(actor.position.x,actor.position.z);
       trail=[];hopTime=0;detourCooldown=0;
       onJoin();closeScene();
     }
+  }
+  function decline(){
+    if(state!=='request')return;
+    state='declined';showLine('いちごサンタ','わかった！\nここで まってるね。','またね');
   }
   function cancel(){
     if(state==='arrival')finish();
@@ -243,7 +255,7 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
   }
 
   function startArrival() {
-    state='arrival';phaseTime=0;saidFarewell=false;
+    state='arrival';phaseTime=0;saidFound=saidFarewell=false;
     for(const sprite of doorStars)sprite.visible=false;
     savedPlayer={position:player.position.clone(),yaw:player.rotation.y};
     arrivalStart=actor.position.clone();
@@ -289,7 +301,20 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
     const z=t<4.70?blend(front,inside,into):blend(inside,front,emerge);
     sitAt(arrivalX,z);
     if(t<.48)actor.position.lerp(arrivalStart,1-approach);
-    actor.rotation.y=yawOfHouse+(t<1.52?-.40:t<1.98?blend(-.40,-Math.PI,phase(t,1.52,1.98)):t<4.50?-Math.PI:-.26);
+    if(firstSanta){
+      if(t<.62||t>=5.65){
+        face(facing(player.position.x-actor.position.x,player.position.z-actor.position.z),dt);
+      }else if(t<1.78){
+        face(facing(doorCenter.x-actor.position.x,doorCenter.z-actor.position.z),dt);
+      }else{
+        actor.rotation.y=yawOfHouse+(t<4.50?Math.PI:0);
+      }
+      if(t>=1.05&&!saidFound){
+        saidFound=true;hud.toast(`「あっ、ここだ！\n${destination}だよ」`,1050);
+      }
+    }else{
+      actor.rotation.y=yawOfHouse+(t<1.52?-.40:t<1.98?blend(-.40,-Math.PI,phase(t,1.52,1.98)):t<4.50?-Math.PI:-.26);
+    }
     actor.visible=t<3.88||t>=4.61;
     if(t>=6.05&&!saidFarewell){saidFarewell=true;hud.toast(farewell,2900);}
     const vanish=phase(t,8.02,8.34);
@@ -373,7 +398,7 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
       const towardPlayer=facing(dx,dz);
       const santaToCamera=facing(point.x-actor.position.x,point.z-actor.position.z);
       const piyoToCamera=facing(point.x-player.position.x,point.z-player.position.z);
-      actor.rotation.y=towardPlayer+wrap(santaToCamera-towardPlayer)*.74;
+      actor.rotation.y=firstSanta?towardPlayer:towardPlayer+wrap(santaToCamera-towardPlayer)*.74;
       const towardSanta=towardPlayer+Math.PI;
       player.rotation.y=towardSanta+wrap(piyoToCamera-towardSanta)*.54;
       camera.fov=narrow?72:37;
@@ -393,7 +418,7 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
     letterDoor.setOpen(0);
     hud.closeModal('mSanta');
   }
-  return {update,active,frameCamera,reset,begin,advance,cancel,finish,destination,
+  return {update,active,frameCamera,reset,begin,advance,decline,cancel,finish,destination,
     hint:definition.hint,gap,ready:()=>state==='waiting'&&actor.visible&&gap()<=2.22&&canStart()&&(mixer||failed),
     companion:()=>state==='escort'?actor.position:null,
     arrivalActive:()=>state==='arrival',
@@ -457,6 +482,7 @@ export function createSantaParty({definitions,doors,completed,canMeet,onDelivere
   let candidate;
   talk.addEventListener('click',()=>candidate?.begin());
   $('santa-next').addEventListener('click',()=>active()?.advance());
+  $('santa-later').addEventListener('click',()=>active()?.decline());
   $('santa-skip').addEventListener('click',()=>active()?.finish());
   addEventListener('keydown',event=>{
     if(event.code==='Escape'&&active()){
@@ -470,7 +496,8 @@ export function createSantaParty({definitions,doors,completed,canMeet,onDelivere
       [...party].forEach((event,index)=>event.update(dt,slotFor(index,point)));
       const showingArrival=party.some(event=>event.arrivalActive());
       for(const event of party)event.showEscort(!showingArrival);
-      candidate=events.filter(event=>event.ready()).sort((a,b)=>a.gap()-b.gap())[0];
+      // One Santa at a time: the next one can be asked after the one following Piyo has been taken home.
+      candidate=party.length?null:events.filter(event=>event.ready()).sort((a,b)=>a.gap()-b.gap())[0];
       talk.hidden=!candidate;
       const canShowRoute=party.length>0&&options.canInteract()&&!options.hud.anyModal();
       hint.hidden=!canShowRoute;
