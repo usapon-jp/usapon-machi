@@ -89,7 +89,7 @@
     const button=document.createElement('button');button.type='button';
     box.append(speaker,text,button);document.body.append(box);
     const original=new T.Vector3(),target=new T.Vector3(),close=new T.Vector3(),originalView=new T.Quaternion();
-    let active=false,index=0,elapsed=0,heading=0,done=null;
+    let active=false,index=0,elapsed=0,heading=0,swing=.22,done=null;
     function show(){
       text.textContent=lines[index];
       button.textContent=index===lines.length-1?'ついていく':'つぎへ';
@@ -105,6 +105,12 @@
         active=true;index=0;elapsed=0;done=onDone;
         original.copy(camera.position);originalView.copy(camera.quaternion);
         heading=Math.atan2(player.x-actor.position.x,player.z-actor.position.z);
+        // The close-up spot sits almost on the Santa->Piyo line: turn it aside until Piyo is off the line of sight
+        // (at least ~1 m to the side) and the camera is well clear of Piyo's body.
+        const distance=camera.aspect<.8?2.6:2.15,gap=Math.hypot(player.x-actor.position.x,player.z-actor.position.z);
+        swing=.22;
+        const blocked=()=>(gap*Math.cos(swing)<distance+.6&&gap*Math.sin(swing)<1.05)||Math.hypot(Math.sin(heading+swing)*distance-Math.sin(heading)*gap,Math.cos(heading+swing)*distance-Math.cos(heading)*gap)<1.4;
+        while(swing<1.4&&blocked())swing+=.04;
         document.body.classList.add('santa-meeting-open');show();box.hidden=false;button.focus();
       },
       frame(dt){
@@ -114,7 +120,7 @@
         const ease=blend*blend*(3-2*blend);
         const position=actor.position;
         const distance=camera.aspect<.8?2.6:2.15;
-        close.set(position.x+Math.sin(heading+.22)*distance,position.y+1.03,position.z+Math.cos(heading+.22)*distance);
+        close.set(position.x+Math.sin(heading+swing)*distance,position.y+1.03,position.z+Math.cos(heading+swing)*distance);
         target.set(position.x,position.y+.62,position.z);
         camera.position.lerpVectors(original,close,ease);
         camera.lookAt(target);camera.quaternion.slerp(originalView,1-ease);
