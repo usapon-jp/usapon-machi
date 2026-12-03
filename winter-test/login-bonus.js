@@ -82,8 +82,9 @@ export function createLoginBonus({hud,calm}){
     const y=new Date(now);y.setDate(y.getDate()-1);
     v.streak=v.last===dayKey(y)?v.streak+1:1;
     v.days++;v.last=today;
-    if(!save(v))return false;
-    window.WinterCoins.add(PER_DAY);
+    // Coins first, then the day: if either write fails, nothing is used up and it can be tried again.
+    if(!window.WinterCoins.add(PER_DAY))return false;
+    if(!save(v)){window.WinterCoins.add(-PER_DAY);return false;}
     show(v.days,v.streak,window.WinterCoins.total());
     return true;
   }
