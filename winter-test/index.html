@@ -138,7 +138,7 @@
       </div>
       <p class="small">ツリー広場で、いちごサンタに話しかけられます。</p>
       <p class="small">「景色を見る」が出たら、その場所のながめを ゆっくり見られます。写真は「アルバム」に のこります。</p>
-      <div class="actions"><button class="btn sub" id="btnTourReplay" type="button">カメラのせつめいを見る</button><button class="btn" id="btnHelpClose" type="button">とじる</button></div>
+      <div class="actions"><button class="btn sub" id="btnWinterReset" type="button">はじめからやり直す</button><button class="btn sub" id="btnTourReplay" type="button">カメラのせつめいを見る</button><button class="btn" id="btnHelpClose" type="button">とじる</button></div>
     </div>
   </div>
 </main>
@@ -146,5 +146,21 @@
 <script src="./santa-guide.js"></script>
 <script src="./season-tools.js"></script>
 <script type="module" src="./game.js"></script>
+<script>
+(()=>{
+  // Two taps so a stray tap does not erase the progress. Photos stay.
+  const button=document.querySelector('#btnWinterReset');
+  let armed=false,timer=0;
+  button.addEventListener('click',()=>{
+    if(!armed){
+      armed=true;button.textContent='もう一度おすと はじめから';
+      clearTimeout(timer);timer=setTimeout(()=>{armed=false;button.textContent='はじめからやり直す';},3000);
+      return;
+    }
+    window.VillageSeasons.resetWinter();
+    location.reload();
+  });
+})();
+</script>
 </body>
 </html>
