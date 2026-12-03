@@ -92,7 +92,8 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     guide.rotation.y=Math.atan2(player.position.x-guide.position.x,player.position.z-guide.position.z);
     giftAfter=onDone;
     giftScene=window.SantaGuide.encounter(T,camera,guide,'いちごサンタ',lines,{
-      last,clear:(x,z,room=.4)=>canWalk(x,z,room),pair:()=>player.position,facePair:yaw=>{player.rotation.y=yaw(player.rotation.y);},
+      last,clear:(x,z,room=.4)=>canWalk(x,z,room)&&walkHeight(x,z)<player.position.y+.35, // open ground, not a raised terrace behind a wall
+      pair:()=>player.position,facePair:yaw=>{player.rotation.y=yaw(player.rotation.y);},
       onLine:index=>{if(index===handAt&&item)handOver.start(item(),guide.position,player.position,()=>sparkle.start(player.position));}
     });
     giftScene.begin(player.position,()=>{
