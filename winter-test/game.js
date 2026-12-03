@@ -10,6 +10,7 @@ import {createChristmasSeason} from './christmas-season.js';
 import {createSantaParty} from './strawberry-event.js';
 import {santaDestinations} from './santa-destinations.js';
 import {createChristmasPictures} from './christmas-pictures.js';
+import {createLoginBonus} from './login-bonus.js';
 import {
   bounds, bridge, canWalk, castle, clamp, court, groundHeight, houses, inHouse, northFir,
   paths, riverZ, spawn, squares, tree, upperTerrace, viewpoints
@@ -161,6 +162,8 @@ async function play() {
     }});
   checkAllHome(); // saves from before the broom moved to the last Santa
   createChristmasPictures({scene,definitions:santaList,walkHeight});
+  // ログインボーナス（login-bonus.js）: shown only while Piyo is free, never during a talk or a scene.
+  const loginBonus=createLoginBonus({hud,calm:()=>!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!santa.busy()&&!season.meeting.active()});
 
 
   const mapButton=$('#map-button'),miniToggle=$('#mini-toggle'),mapPanel=$('#map-panel');
@@ -254,6 +257,7 @@ async function play() {
       else move(dt,t);
       season.update(dt,t);
       santa.update(dt);
+      loginBonus.update(dt);
       if(santa.active())santa.frameCamera();
       else{
         if(!window.__shotCamera)rig.update(dt,false,santa.companion());
