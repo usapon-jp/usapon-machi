@@ -144,7 +144,7 @@ async function play() {
   const checkAllHome=()=>{if(santaList.every(definition=>santaHome(definition.id)))season.allSantasHome();};
   const santa=createSantaParty({scene,camera,player,walkHeight,doors:town.letterDoors,hud,
     definitions:santaList,
-    canInteract:()=>!rig.camMode&&!rig.eyeView&&!season.meeting.active(),
+    canInteract:()=>!rig.camMode&&!rig.eyeView&&!season.meeting.active()&&!season.teaching(), // no other Santa during the stick lesson
     completed:santaHome,
     canMeet:season.canMeet,
     onDelivered:(id,farewell)=>{

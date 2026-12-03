@@ -128,7 +128,8 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     if(!lesson)return;
     lesson.index++;
     const step=lesson.steps[lesson.index];
-    if(!step){const then=lesson.then;lesson.steps=[];lesson.waiting=false;coach.hide();then();return;}
+    // The next scene waits in update() until nothing else (a card, another Santa) is open.
+    if(!step){lesson.ready=lesson.then;lesson.then=null;lesson.waiting=false;coach.hide();return;}
     if(step.skip?.()){nextStep();return;}
     lesson.waiting=true;coach.show(step.say);
   }
@@ -412,8 +413,9 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       else startDressing(guiding);
     }
     outfit.update(dt);sparkle.update(dt);handOver.update(dt);
-    const calm=interactive&&!hud.anyModal()&&!meeting.active()&&!dressing.active()&&!giftScene&&!lesson&&guideReady&&!busy();
-    if(calm&&pendingStick){pendingStick=false;giveStick();}
+    const calm=interactive&&!hud.anyModal()&&!meeting.active()&&!dressing.active()&&!giftScene&&(!lesson||lesson.ready)&&guideReady&&!busy();
+    if(calm&&lesson?.ready){const next=lesson.ready;lesson.ready=null;next();}
+    else if(calm&&pendingStick){pendingStick=false;giveStick();}
     else if(calm&&pendingBroom&&!pendingStick){pendingBroom=false;giveBroom();}
     guideButton.hidden=!interactive||!nearGuide||guiding||guideDone||retired;
     if(interactive&&nearGuide&&!guideCalled&&!guideDone){
@@ -470,7 +472,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   }
   const scenes={active:()=>meeting.active()||dressing.active()||!!giftScene,
     frame:dt=>{meeting.frame(dt);dressing.frame(dt);giftScene?.frame(dt);}};
-  return {update,deliver,allSantasHome,up,down,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,
+  return {update,deliver,allSantasHome,up,down,teaching:()=>!!lesson,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,
     land:()=>{flying=false;flightHeight=0;document.body.classList.remove('flying');}};
 }
 
