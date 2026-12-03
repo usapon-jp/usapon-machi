@@ -92,6 +92,16 @@
     box.append(speaker,text,button);document.body.append(box);
     const original=new T.Vector3(),target=new T.Vector3(),close=new T.Vector3(),originalView=new T.Quaternion();
     let active=false,index=0,elapsed=0,heading=0,swing=.22,done=null;
+    // In a scene a drag on the town turns the camera around the two (a little) and up or down.
+    let orbit=0,lift=0,dragging=null;
+    const canvas=document.querySelector('#view');
+    canvas?.addEventListener('pointerdown',event=>{if(active)dragging={x:event.clientX,y:event.clientY,orbit,lift};});
+    addEventListener('pointermove',event=>{
+      if(!active||!dragging)return;
+      orbit=Math.max(-1.1,Math.min(1.1,dragging.orbit-(event.clientX-dragging.x)*.006));
+      lift=Math.max(-.35,Math.min(1.6,dragging.lift+(event.clientY-dragging.y)*.006));
+    });
+    addEventListener('pointerup',()=>{dragging=null;});
     function show(){
       text.textContent=lines[index];
       button.textContent=index===lines.length-1?(opts.last??'ついていく'):'つぎへ';
@@ -106,7 +116,7 @@
       begin(player,onDone,newLines){
         if(active)return;
         if(newLines)lines=newLines;
-        active=true;index=0;elapsed=0;done=onDone;
+        active=true;index=0;elapsed=0;done=onDone;orbit=0;lift=0;dragging=null;
         original.copy(camera.position);originalView.copy(camera.quaternion);
         heading=Math.atan2(player.x-actor.position.x,player.z-actor.position.z);
         // The close-up spot sits almost on the Santa->Piyo line: turn it aside until Piyo is off the line of sight
@@ -128,6 +138,7 @@
           const mx=(position.x+pair.x)/2,mz=(position.z+pair.z)/2;
           let side=Math.atan2(pair.x-position.x,pair.z-position.z)+Math.PI/2;
           if(Math.sin(side)*(original.x-mx)+Math.cos(side)*(original.z-mz)<0)side+=Math.PI; // the side the camera is already on
+          side+=orbit;
           const distance=(camera.aspect<.8?4.3:3.2)+Math.hypot(pair.x-position.x,pair.z-position.z)*.4;
           // opts.clear(x,z): false where the camera would end up in a wall, a tree or a planter; then turn to the nearest clear side.
           let reach=distance;
@@ -147,8 +158,9 @@
             if(turn===undefined)reach=distance;else side+=turn;
           }
           const [cx,cz]=spot(side);
-          close.set(cx,Math.max(position.y,pair.y)+.78,cz); // low enough to see under the Santa's hat brim
-          target.set(mx,(position.y+pair.y)/2+.6,mz);
+          // Nearly level with their faces (under the Santa's hat brim), raised or lowered by a vertical drag.
+          close.set(cx,Math.max(position.y,pair.y)+.6+lift,cz);
+          target.set(mx,(position.y+pair.y)/2+.55,mz);
           // Face each other, turned part of the way toward the camera so both faces show.
           const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=Math.min(1,dt*6);
           const toPair=Math.atan2(pair.x-position.x,pair.z-position.z);
@@ -160,8 +172,8 @@
           }
         }else{
           const distance=camera.aspect<.8?2.6:2.15;
-          close.set(position.x+Math.sin(heading+swing)*distance,position.y+1.03,position.z+Math.cos(heading+swing)*distance);
-          target.set(position.x,position.y+.62,position.z);
+          close.set(position.x+Math.sin(heading+swing+orbit)*distance,position.y+.8+lift,position.z+Math.cos(heading+swing+orbit)*distance);
+          target.set(position.x,position.y+.6,position.z);
         }
         camera.position.lerpVectors(original,close,ease);
         camera.lookAt(target);camera.quaternion.slerp(originalView,1-ease);

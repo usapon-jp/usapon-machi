@@ -207,9 +207,14 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   }
   const card=document.querySelector('#mItem');
   let afterCard=null;
-  document.querySelector('#item-close').addEventListener('click',()=>{
+  // The card closes with わかった, the × in its corner, or a tap outside it.
+  function closeCard(){
+    if(!card.classList.contains('on'))return;
     hud.closeModal('mItem');const next=afterCard;afterCard=null;next?.();
-  });
+  }
+  document.querySelector('#item-close').addEventListener('click',closeCard);
+  document.querySelector('#item-x').addEventListener('click',closeCard);
+  card.addEventListener('click',event=>{if(event.target===card)closeCard();});
   function showCard(kind,then=null){
     afterCard=then;
     if(kind==='seeds'){

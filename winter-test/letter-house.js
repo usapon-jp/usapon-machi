@@ -238,6 +238,8 @@ export function buildLetterHouse(h,groundHeight,scene,winter,tex,roses){
   }));
   const starGeom=new T.ExtrudeGeometry(star,{depth:.064,bevelEnabled:true,bevelSize:.018,bevelThickness:.012,bevelSegments:1});
   place(starGeom,bright,lanternX,lanternTop,frontZ+.57);
+  // A gold star on the door itself, so this green door is not mistaken for the bear house's green door.
+  doorPart(starGeom,new T.MeshBasicMaterial({color:0xf3c45c}),door.x,door.y+1.53,frontZ+.205,1.15,1.15,.7);
   place(ball,brass,lanternX,lanternTop+.21,frontZ+.608,.076,.067,.073);
 
   const tiled=new T.InstancedMesh(roofTileGeometry(),matte(0xffffff,{side:T.DoubleSide}),2*10*15);

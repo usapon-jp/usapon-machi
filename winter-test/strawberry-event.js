@@ -393,8 +393,9 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
       const distance=Math.hypot(dx,dz)||1;
       const x=(actor.position.x+player.position.x)*.5,z=(actor.position.z+player.position.z)*.5;
       const y=(actor.position.y+player.position.y)*.5;
-      point.set(x+dx/distance*1.34-dz/distance*3.86,y+1.70,z+dz/distance*1.34+dx/distance*3.86);
-      look.set(x,y+.77,z);
+      // Close to their eye level, so both faces show (it used to look down from 1.7).
+      point.set(x+dx/distance*1.34-dz/distance*3.86,y+1.18,z+dz/distance*1.34+dx/distance*3.86);
+      look.set(x,y+.66,z);
       const towardPlayer=facing(dx,dz);
       const santaToCamera=facing(point.x-actor.position.x,point.z-actor.position.z);
       const piyoToCamera=facing(point.x-player.position.x,point.z-player.position.z);
