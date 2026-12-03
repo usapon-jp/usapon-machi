@@ -81,7 +81,7 @@
     };
   }
   // opts.last: label of the last button; opts.onLine(index): called as each line appears;
-  // opts.pair(): a second position (Piyo) to keep in the shot as well.
+  // opts.pair(): a second position (Piyo) to keep in the shot as well; opts.clear(x,z): where the camera may stand.
   function encounter(T,camera,actor,title,lines,opts={}){
     const box=document.createElement('section');
     box.className='santa-meeting';box.hidden=true;
@@ -129,7 +129,25 @@
           let side=Math.atan2(pair.x-position.x,pair.z-position.z)+Math.PI/2;
           if(Math.sin(side)*(original.x-mx)+Math.cos(side)*(original.z-mz)<0)side+=Math.PI; // the side the camera is already on
           const distance=(camera.aspect<.8?4.3:3.2)+Math.hypot(pair.x-position.x,pair.z-position.z)*.4;
-          close.set(mx+Math.sin(side)*distance,Math.max(position.y,pair.y)+.78,mz+Math.cos(side)*distance); // low enough to see under the Santa's hat brim
+          // opts.clear(x,z): false where the camera would end up in a wall, a tree or a planter; then turn to the nearest clear side.
+          let reach=distance;
+          const spot=a=>[mx+Math.sin(a)*reach,mz+Math.cos(a)*reach];
+          // A camera spot is good when it stands clear and nothing (a planter, a wall) hides either of them.
+          const sees=(x,z,to)=>[.3,.45,.6,.75,.88].every(u=>opts.clear(x+(to.x-x)*u,z+(to.z-z)*u,.05));
+          const good=(x,z)=>opts.clear(x,z)&&sees(x,z,position)&&sees(x,z,pair);
+          if(opts.clear&&!good(...spot(side))){
+            const turns=[Math.PI,.45,-.45,Math.PI+.45,Math.PI-.45,.9,-.9,Math.PI+.9,Math.PI-.9,1.3,-1.3,Math.PI+1.3,Math.PI-1.3];
+            let turn;
+            for(const scale of [1,.8,.62]){
+              reach=distance*scale;
+              if(good(...spot(side))){turn=0;break;}
+              turn=turns.find(t=>good(...spot(side+t)));
+              if(turn!==undefined)break;
+            }
+            if(turn===undefined)reach=distance;else side+=turn;
+          }
+          const [cx,cz]=spot(side);
+          close.set(cx,Math.max(position.y,pair.y)+.78,cz); // low enough to see under the Santa's hat brim
           target.set(mx,(position.y+pair.y)/2+.6,mz);
           // Face each other, turned part of the way toward the camera so both faces show.
           const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=Math.min(1,dt*6);
