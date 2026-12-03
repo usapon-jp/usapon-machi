@@ -6,8 +6,8 @@ import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 // Movie M4: after the last letter, Piyo and the Santa land by the plaza tree. Every strawberry Santa pops
 // in around it, the tree grows a size bigger and fills with ornaments, a garland and a big star, and the
 // Santas thank Piyo. The grown tree stays (saved as 'tree-grown').
-// The Santas around the tree use a light copy of the strawberry Santa (assets/strawberry-santa-crowd.glb,
-// about 4% of the triangles, under 1 MB), so eight of them cost less than the one up close.
+// The Santas around the tree share the strawberry Santa model (light since #30); with the one who flew
+// with Piyo that makes all nine Santas.
 // The bigger tree is a second copy of the same fir model around the first one (the town's tree is merged
 // into one static mesh and cannot be scaled on its own).
 const GROW=1.2,SANTAS=8;
@@ -78,7 +78,7 @@ export function createTreeCelebration({scene,camera,fir,player,guide,grown,walkH
   const santas=[];
   let crowdModel=null;
   function loadCrowd(){
-    crowdModel??=new GLTFLoader().loadAsync(new URL('./assets/strawberry-santa-crowd.glb',import.meta.url).href).then(({scene:model,animations})=>{
+    crowdModel??=new GLTFLoader().loadAsync(new URL('./assets/strawberry-santa.glb',import.meta.url).href).then(({scene:model,animations})=>{
       const box=new T.Box3().setFromObject(model),scale=1/(box.max.y-box.min.y);
       model.scale.setScalar(scale);model.position.y=-box.min.y*scale;
       return {model,clip:T.AnimationClip.findByName(animations,'Poyon_Hop')};
