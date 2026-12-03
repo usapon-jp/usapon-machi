@@ -217,7 +217,7 @@ async function play() {
     // On the broom: jump = up, down = down (as in the Halloween village).
     if(hud.input.down){hud.input.down=false;if(!frozen)season.down();}
     if(hud.input.jump){hud.input.jump=false;if(season.flying()){if(!frozen)season.up();}
-      else if(jumpY===0&&!frozen&&!rig.eyeView){jumpV=5.4;jumpY=.0001;}}
+      else if(jumpY===0&&!frozen&&!rig.eyeView){jumpV=5.4;jumpY=.0001;window.WinterAudio?.sfx('jump');}}
     if(jumpY>0){jumpV-=19*dt;jumpY=Math.max(0,jumpY+jumpV*dt);if(jumpY===0)jumpV=0;}
     if(step>.0002) {
       const facing=Math.atan2(p.x-lastX,p.z-lastZ);

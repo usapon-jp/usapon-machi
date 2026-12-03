@@ -29,3 +29,10 @@
 /* Loading screen: plain, like the Halloween village. Removed after the first frame (game.js). */
 #village-loading{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#71627e;color:#fff6e4;font-size:clamp(17px,4.6vw,21px);letter-spacing:.06em;text-align:center;padding:24px}
 #village-loading small{font-size:13px;color:#f1dfe8;letter-spacing:0}
+
+/* BGM (as in the Halloween village): the volume slider shows while the music is on */
+#bgm-row{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;background:#0004;border:1px solid #fff6;color:#fff;font-size:11px;font-weight:700}
+#bgm-row[hidden]{display:none}
+#bgm-row input{width:84px;height:18px;margin:0;accent-color:#ffb84d}
+#bgm-button.muted{opacity:.6}
+@media(max-width:520px){#bgm-row span{display:none}#bgm-row{padding:0 8px}#bgm-row input{width:60px}}

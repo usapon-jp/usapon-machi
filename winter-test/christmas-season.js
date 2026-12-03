@@ -126,7 +126,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     hud.closeModal('mItem');const next=afterCard;afterCard=null;next?.();
   });
   function showCard(kind,then=null){
-    afterCard=then;
+    afterCard=then;window.WinterAudio?.sfx('fanfare');
     if(kind==='seeds'){
       card.querySelector('#item-title').textContent='ひかりのたね';
       card.querySelector('#item-picture').innerHTML=seedPicture();
@@ -223,7 +223,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   // Called after each Santa is taken home; the broom comes when every Santa is home.
   function allSantasHome(){if(!hasBroom)pendingBroom=true;}
   guideButton.onclick=()=>{
-    guiding=true;guideMotion.greetClose();
+    guiding=true;guideMotion.greetClose();window.WinterAudio?.sfx('talk');
     meeting.begin(player.position,()=>guideMotion.start());
   };
   const nearLantern=()=>Math.hypot(player.position.x-lantern.x,player.position.z-lantern.z)<=4.5;
@@ -245,12 +245,13 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   };
   sparkButton.onclick=()=>{
     if(!magic.cast(false))return;
+    window.WinterAudio?.sfx('sparkle');
     if(delivered&&!lit&&nearLantern()){
       lit=true;seasons.grant('lantern-lit');letterDoor.lanternColor(wandColor);light.intensity=3;
-      setTimeout(()=>{magic.twinkle(lantern,24);hud.toast('ランタンに あかりが ともった！',3200);},520);
+      setTimeout(()=>{magic.twinkle(lantern,24);window.WinterAudio?.sfx('seed');hud.toast('ランタンに あかりが ともった！',3200);},520);
     }
   };
-  fireButton.onclick=()=>magic.cast(true);
+  fireButton.onclick=()=>{if(magic.cast(true))window.WinterAudio?.sfx('firework');};
   // Where the stick buttons sit (as dock() in the Halloween village): the stick above the camera button,
   // clear of the other round buttons; the spells in a row above it.
   let dockKey='';
@@ -280,7 +281,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     const spot=lightSpot,result=lights.toggle(spot,seedTotal());
     if(result==='short'){hud.toast('ひかりのたねが たりないよ\nいちごサンタを 送りとどけると ふえるよ',3200);return;}
     magic.cast(false);
-    if(result==='on')setTimeout(()=>magic.twinkle({x:spot.x,y:player.position.y+2,z:spot.z},26),520);
+    if(result==='on'){window.WinterAudio?.sfx('seed');setTimeout(()=>magic.twinkle({x:spot.x,y:player.position.y+2,z:spot.z},26),520);}
   };
   lanternButton.onclick=()=>sparkButton.onclick();
   broomButton.onclick=()=>{
@@ -293,7 +294,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       whiteBroom=seasons.whiteBroom(T);
       whiteBroom.position.y=BROOM_Y;whiteBroom.rotation.x=BROOM_PITCH;whiteBroom.visible=false;player.add(whiteBroom);
     }
-    flying=true;level=1;document.body.classList.add('flying');
+    flying=true;level=1;document.body.classList.add('flying');window.WinterAudio?.sfx('broom');
     if(magic.holding()){magic.hold(false);wandButton.setAttribute('aria-pressed','false');}
     if(!seasons.owns('flight-told')){
       seasons.grant('flight-told');
