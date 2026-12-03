@@ -135,7 +135,7 @@ async function play() {
   // ひかりのたね: 5 trial seeds with the stick (the first letter), then 2 more for each other Santa taken home.
   const seedTotal=()=>3+2*santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id)&&
     (definition.id==='letter'?window.VillageSeasons.owns('letter-found'):window.VillageSeasons.owns('santa-letter-'+definition.id))).length;
-  const season=createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,letterDoor:town.letterDoor,seedTotal,
+  const season=createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,letterDoor:town.letterDoor,fir:town.fir,seedTotal,
     canInteract:()=>!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!santa.busy()});
   const santaList=santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id));
   const santaHome=id=>id==='letter'?season.delivered():window.VillageSeasons.owns('santa-letter-'+id);

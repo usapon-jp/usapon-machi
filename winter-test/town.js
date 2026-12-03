@@ -2061,7 +2061,7 @@ export async function buildTown(scene,coarse) {
   batch.build(winter);
   const snow=flakes(scene,coarse?115:185);
   scene.add(gate,keep);
-  return {winter,snow,mill,time,wheelSpeed,letterDoor,letterDoors,firSnow:snowCover,walkHeight:createWalkHeight(walkableMeshes)};
+  return {winter,snow,mill,time,wheelSpeed,letterDoor,letterDoors,fir,firSnow:snowCover,walkHeight:createWalkHeight(walkableMeshes)};
 }
 
 export async function buildPlayer(scene) {
