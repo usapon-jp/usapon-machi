@@ -24,9 +24,6 @@ const FOLLOW_PITCH=.36, FOLLOW_AIM=1.35*HALLOWEEN_SCALE;
 const FOLLOW_EAVES=.5;
 const FOLLOW_MIN=3.6*HALLOWEEN_SCALE, FOLLOW_MAX=13*HALLOWEEN_SCALE;
 const FLIGHT_MIN=2.4*HALLOWEEN_SCALE;
-// Walking, the camera never comes closer than the Halloween village's 2.4 (scaled) either: pulled in to 1.4 m
-// it swung right up behind Piyo's head and back out again, which made people feel sick.
-const WALK_MIN=2.4*HALLOWEEN_SCALE;
 // Pull in fairly gently, then stay in for a while and ease back out slowly, so that walking past a row of houses
 // reads as one calm move in and one calm move out instead of pumping in and out at every corner.
 const PULL_IN=4, HOLD=2.5, EASE_OUT=.4;
@@ -185,7 +182,8 @@ export function createCameraRig({camera,canvas,player,body,isBlocked,groundHeigh
     // How far out the camera may go before walls, buildings or banks get in the way.
     // On the broom the camera keeps at least the Halloween village's 2.4 (scaled) from Piyo: pulled in closer
     // past the tree or the roofs, it cut off her face and hat at the top of the screen.
-    const nearest=Math.min(1,(lift>1?FLIGHT_MIN:WALK_MIN)/d);
+    // Walking, a wall right behind Piyo may still bring the camera close: a fixed minimum put it inside the house.
+    const nearest=lift>1?Math.min(1,FLIGHT_MIN/d):.16;
     let free=1;
     for(let t=.1;t<=1.01;t+=.075){
       probe.copy(head).lerp(desired,t);
