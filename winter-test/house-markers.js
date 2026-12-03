@@ -11,7 +11,7 @@ export const houseClues={
   chimney:'軒下に薪が並ぶ家',
   lookout:'バルコニーに望遠鏡がある家',
   keeper:'玄関脇に真鍮の鐘がある家',
-  shelter:'交差した杖の看板の家'
+  shelter:'窓辺に すずめが いる家'
 };
 
 const disc=new T.CylinderGeometry(.5,.5,1,24).rotateX(Math.PI/2);
@@ -142,12 +142,7 @@ export function buildHouseMarker(h,face,add,G,M){
       break;
     }
     case 'shelter': {
-      const x=.065,y=2.65;
-      plaque(0x6e7758,x,y,.59,.64);
-      for(const side of [-1,1]){
-        box(0xf0cb89,x,y,.217,.042,.51,.044,0,side*.53);
-        part(ring,0xf0cb89,x-side*.128,y+.2,.234,.128,.121,.34,0,side*.4);
-      }
+      // The sign of crossed staffs gave way to the sparrow plush in the window (christmas-pictures.js).
       break;
     }
   }
