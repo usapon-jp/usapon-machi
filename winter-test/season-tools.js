@@ -45,5 +45,23 @@
     }
     return broom;
   }
-  window.VillageSeasons={inventory,owns,grant,whiteBroom};
+  // Test build: start the Christmas town over. Clears the winter progress (clothes, stick, broom,
+  // letters, lights, tips) but keeps photos and the Halloween save. Open with ?reset to do it on load.
+  function resetWinter() {
+    try {
+      for(const key of Object.keys(localStorage)){
+        if(key.includes('album')||key==='usapon-village-halloween-visited-v1')continue;
+        if(key.startsWith('usapon-village-')||key.startsWith('usapon-winter-'))localStorage.removeItem(key);
+      }
+      return true;
+    } catch { return false; }
+  }
+  const params=new URLSearchParams(location.search);
+  if(params.has('reset')){
+    resetWinter();
+    params.delete('reset');
+    const query=params.toString();
+    history.replaceState(null,'',location.pathname+(query?'?'+query:'')+location.hash);
+  }
+  window.VillageSeasons={inventory,owns,grant,whiteBroom,resetWinter};
 })();
