@@ -9,6 +9,7 @@ import {createSantaOutfit} from './piyo-santa-outfit.js';
 import {createChristmasSeason} from './christmas-season.js';
 import {createSantaParty} from './strawberry-event.js';
 import {santaDestinations} from './santa-destinations.js';
+import {createChristmasPictures} from './christmas-pictures.js';
 import {
   bounds, bridge, canWalk, castle, clamp, court, groundHeight, houses, inHouse, northFir,
   paths, riverZ, spawn, squares, tree, upperTerrace, viewpoints
@@ -159,6 +160,7 @@ async function play() {
       camera.updateProjectionMatrix();
     }});
   checkAllHome(); // saves from before the broom moved to the last Santa
+  createChristmasPictures({scene,definitions:santaList,walkHeight});
 
 
   const mapButton=$('#map-button'),miniToggle=$('#mini-toggle'),mapPanel=$('#map-panel');
