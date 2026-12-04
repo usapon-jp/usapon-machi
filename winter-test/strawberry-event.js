@@ -182,10 +182,12 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
     playerYaw=player.rotation.y;
     hud.input.keys.clear();
     state='request';lineIndex=0;talk.hidden=true;question.visible=false;
+    window.SantaGuide?.look.begin();
     hud.openModal('mSanta');
     showLine('いちごサンタ',requestLines[0],'つぎへ');
   }
   function closeScene() {
+    window.SantaGuide?.look.end();
     hud.closeModal('mSanta');
     refreshCamera();
   }
@@ -393,8 +395,13 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
       const distance=Math.hypot(dx,dz)||1;
       const x=(actor.position.x+player.position.x)*.5,z=(actor.position.z+player.position.z)*.5;
       const y=(actor.position.y+player.position.y)*.5;
-      point.set(x+dx/distance*1.34-dz/distance*3.86,y+1.70,z+dz/distance*1.34+dx/distance*3.86);
-      look.set(x,y+.77,z);
+      // Close to their eye level, so both faces show (it used to look down from 1.7); the viewer can turn,
+      // raise and pinch the view (santa-guide.js look).
+      const view=window.SantaGuide?.look??{orbit:0,lift:0,zoom:1};
+      const ux=dx/distance,uz=dz/distance,c=Math.cos(view.orbit),s=Math.sin(view.orbit);
+      const ox=ux*1.34-uz*3.86,oz=uz*1.34+ux*3.86;
+      point.set(x+(ox*c+oz*s)*view.zoom,y+1.18+view.lift,z+(oz*c-ox*s)*view.zoom);
+      look.set(x,y+.66,z);
       const towardPlayer=facing(dx,dz);
       const santaToCamera=facing(point.x-actor.position.x,point.z-actor.position.z);
       const piyoToCamera=facing(point.x-player.position.x,point.z-player.position.z);

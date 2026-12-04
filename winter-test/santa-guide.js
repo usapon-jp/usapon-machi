@@ -1,4 +1,26 @@
 (() => {
+  // How the viewer adjusts a scene's camera: drag turns it around the two and raises it, pinch (or the
+  // wheel) moves it closer or further. Shared by every Santa scene (strawberry-event.js uses it too).
+  const look={orbit:0,lift:0,zoom:1,on:false,
+    begin(){this.orbit=0;this.lift=0;this.zoom=1;this.on=true;points.clear();},end(){this.on=false;points.clear();}};
+  const points=new Map();let grab=null;
+  const clampTo=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const spread=()=>{const [a,b]=[...points.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1;};
+  const regrab=()=>{grab={orbit:look.orbit,lift:look.lift,zoom:look.zoom,spread:points.size>1?spread():1,
+    x:[...points.values()][0]?.x??0,y:[...points.values()][0]?.y??0};};
+  addEventListener('pointerdown',event=>{
+    if(!look.on||event.target.closest?.('button,.santa-meeting,.sheet,#santa-speech,.santa-coach'))return;
+    points.set(event.pointerId,{x:event.clientX,y:event.clientY});regrab();
+  });
+  addEventListener('pointermove',event=>{
+    if(!look.on||!points.has(event.pointerId))return;
+    points.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    if(points.size>1){look.zoom=clampTo(grab.zoom*grab.spread/spread(),.55,1.8);return;}
+    look.orbit=clampTo(grab.orbit-(event.clientX-grab.x)*.006,-1.1,1.1);
+    look.lift=clampTo(grab.lift+(event.clientY-grab.y)*.006,-.35,1.6);
+  });
+  for(const name of ['pointerup','pointercancel'])addEventListener(name,event=>{if(points.delete(event.pointerId))regrab();});
+  addEventListener('wheel',event=>{if(look.on)look.zoom=clampTo(look.zoom*(1+event.deltaY*.001),.55,1.8);},{passive:true});
   function create(T,actor,ground,route){
     const canvas=document.createElement('canvas');canvas.width=384;canvas.height=128;
     const ctx=canvas.getContext('2d');
@@ -81,7 +103,7 @@
     };
   }
   // opts.last: label of the last button; opts.onLine(index): called as each line appears;
-  // opts.pair(): a second position (Piyo) to keep in the shot as well.
+  // opts.pair(): a second position (Piyo) to keep in the shot as well; opts.clear(x,z): where the camera may stand.
   function encounter(T,camera,actor,title,lines,opts={}){
     const box=document.createElement('section');
     box.className='santa-meeting';box.hidden=true;
@@ -99,14 +121,14 @@
     }
     button.onclick=()=>{
       if(++index<lines.length){show();return;}
-      active=false;box.hidden=true;document.body.classList.remove('santa-meeting-open');done();
+      active=false;box.hidden=true;document.body.classList.remove('santa-meeting-open');look.end();done();
     };
     return {
       active:()=>active,
       begin(player,onDone,newLines){
         if(active)return;
         if(newLines)lines=newLines;
-        active=true;index=0;elapsed=0;done=onDone;
+        active=true;index=0;elapsed=0;done=onDone;look.begin();
         original.copy(camera.position);originalView.copy(camera.quaternion);
         heading=Math.atan2(player.x-actor.position.x,player.z-actor.position.z);
         // The close-up spot sits almost on the Santa->Piyo line: turn it aside until Piyo is off the line of sight
@@ -128,9 +150,35 @@
           const mx=(position.x+pair.x)/2,mz=(position.z+pair.z)/2;
           let side=Math.atan2(pair.x-position.x,pair.z-position.z)+Math.PI/2;
           if(Math.sin(side)*(original.x-mx)+Math.cos(side)*(original.z-mz)<0)side+=Math.PI; // the side the camera is already on
+          side+=look.orbit;
           const distance=(camera.aspect<.8?4.3:3.2)+Math.hypot(pair.x-position.x,pair.z-position.z)*.4;
-          close.set(mx+Math.sin(side)*distance,Math.max(position.y,pair.y)+.78,mz+Math.cos(side)*distance); // low enough to see under the Santa's hat brim
-          target.set(mx,(position.y+pair.y)/2+.6,mz);
+          // opts.clear(x,z): false where the camera would end up in a wall, a tree or a planter; then turn to the nearest clear side.
+          let reach=distance*look.zoom;
+          const spot=a=>[mx+Math.sin(a)*reach,mz+Math.cos(a)*reach];
+          // A camera spot is good when it stands clear and nothing (a planter, a wall) hides either of them.
+          const sees=(x,z,to)=>[.3,.45,.6,.75,.88].every(u=>opts.clear(x+(to.x-x)*u,z+(to.z-z)*u,.05));
+          const good=(x,z)=>opts.clear(x,z)&&sees(x,z,position)&&sees(x,z,pair);
+          // Zoomed out into a wall: come closer along the same line first, so the chosen angle stays.
+          if(opts.clear&&!good(...spot(side))&&look.zoom>1){
+            const wanted=reach;
+            while(reach>distance*.55&&!good(...spot(side)))reach-=.15;
+            if(!good(...spot(side)))reach=wanted;
+          }
+          if(opts.clear&&!good(...spot(side))){
+            const turns=[Math.PI,.45,-.45,Math.PI+.45,Math.PI-.45,.9,-.9,Math.PI+.9,Math.PI-.9,1.3,-1.3,Math.PI+1.3,Math.PI-1.3];
+            let turn;
+            for(const scale of [1,.8,.62]){
+              reach=distance*look.zoom*scale;
+              if(good(...spot(side))){turn=0;break;}
+              turn=turns.find(t=>good(...spot(side+t)));
+              if(turn!==undefined)break;
+            }
+            if(turn===undefined)reach=distance*look.zoom;else side+=turn;
+          }
+          const [cx,cz]=spot(side);
+          // Nearly level with their faces (under the Santa's hat brim), raised or lowered by a vertical drag.
+          close.set(cx,Math.max(position.y,pair.y)+.6+look.lift,cz);
+          target.set(mx,(position.y+pair.y)/2+.55,mz);
           // Face each other, turned part of the way toward the camera so both faces show.
           const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=Math.min(1,dt*6);
           const toPair=Math.atan2(pair.x-position.x,pair.z-position.z);
@@ -141,9 +189,9 @@
             opts.facePair(old=>old+wrap(toSanta+wrap(Math.atan2(close.x-pair.x,close.z-pair.z)-toSanta)*.5-old)*turn);
           }
         }else{
-          const distance=camera.aspect<.8?2.6:2.15;
-          close.set(position.x+Math.sin(heading+swing)*distance,position.y+1.03,position.z+Math.cos(heading+swing)*distance);
-          target.set(position.x,position.y+.62,position.z);
+          const distance=(camera.aspect<.8?2.6:2.15)*look.zoom;
+          close.set(position.x+Math.sin(heading+swing+look.orbit)*distance,position.y+.8+look.lift,position.z+Math.cos(heading+swing+look.orbit)*distance);
+          target.set(position.x,position.y+.6,position.z);
         }
         camera.position.lerpVectors(original,close,ease);
         camera.lookAt(target);camera.quaternion.slerp(originalView,1-ease);
@@ -151,5 +199,5 @@
       }
     };
   }
-  window.SantaGuide={create,encounter};
+  window.SantaGuide={create,encounter,look};
 })();
