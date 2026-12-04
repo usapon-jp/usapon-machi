@@ -19,17 +19,8 @@ const PIYO='<img src="./assets/login-stamp-piyo.png" alt="" draggable="false">';
 const COIN=`<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#ffcf3f" stroke="#d99a12" stroke-width="2"/>
   <circle cx="16" cy="16" r="9" fill="none" stroke="#f3ae1e" stroke-width="1.5"/>
   <path d="m16 9.5 1.9 4 4.4.5-3.3 3 .9 4.3-3.9-2.2-3.9 2.2.9-4.3-3.3-3 4.4-.5z" fill="#fff4c4"/></svg>`;
-const PIGGY=`<svg viewBox="0 0 64 64" aria-hidden="true">
-  <ellipse cx="32" cy="37" rx="22" ry="17" fill="#ffb3c3" stroke="#e0788f" stroke-width="2"/>
-  <path d="M17 24l-2-9 9 5z" fill="#ffb3c3" stroke="#e0788f" stroke-width="2" stroke-linejoin="round"/>
-  <rect x="25" y="20" width="14" height="3.4" rx="1.7" fill="#a8455d"/>
-  <ellipse cx="11" cy="38" rx="5" ry="6" fill="#ff9fb3" stroke="#e0788f" stroke-width="2"/>
-  <circle cx="9.6" cy="37" r="1" fill="#a8455d"/><circle cx="12" cy="40" r="1" fill="#a8455d"/>
-  <circle cx="21" cy="31" r="2.2" fill="#3b2730"/>
-  <rect x="19" y="50" width="6" height="7" rx="2" fill="#ffb3c3" stroke="#e0788f" stroke-width="2"/>
-  <rect x="39" y="50" width="6" height="7" rx="2" fill="#ffb3c3" stroke="#e0788f" stroke-width="2"/>
-  <path d="M54 33c4-2 5 3 2 4" fill="none" stroke="#e0788f" stroke-width="2" stroke-linecap="round"/>
-</svg>`;
+// Piyo's piggy bank (フミオ のシール絵).
+const PIGGY='<img src="./assets/login-piggy-bank.png" alt="" draggable="false">';
 const GIFT=`<svg viewBox="0 0 64 64" aria-hidden="true">
   <rect x="12" y="28" width="40" height="26" rx="4" fill="#e23a4c" stroke="#b71f33" stroke-width="2"/>
   <rect x="9" y="20" width="46" height="11" rx="3" fill="#f2566a" stroke="#b71f33" stroke-width="2"/>
@@ -69,15 +60,16 @@ export function createLoginBonus({hud,calm}){
       <p class="lb-head"><b>${days}</b>日め！ コインを ${PER_DAY}まい ${banked?'ちょきんばこに いれたよ':'もらったよ'}</p>
       ${streakText}
       <ol class="lb-grid">${cells.join('')}</ol>
-      <p class="lb-total${banked?' bank':''}"><span class="lb-coin">${banked?PIGGY:COIN}</span>${banked?'ちょきんばこ':'コイン'} <b>${coins}</b>まい</p>
+      <p class="lb-total${banked?' bank':''}"><span class="lb-coin">${banked?PIGGY:COIN}</span>${banked?'ちょきんばこ':'コイン'} <b>${Math.max(0,coins-PER_DAY)}</b>まい</p>
       ${banked?'<p class="lb-msg">コインは そのうち つかえるように なるよ。おたのしみに！</p>':''}
       <p class="lb-msg">${message}</p>
       <button class="btn lb-ok" type="button">うけとる</button>
     </div>`;
     open();
+    celebrate(modal.querySelector('.lb-day.today'),PER_DAY,coins,true);
   }
   function open(){
-    modal.querySelector('.lb-ok').onclick=()=>hud.closeModal('mLogin');
+    modal.querySelector('.lb-ok').onclick=()=>{timers.forEach(clearTimeout);hud.closeModal('mLogin');};
     hud.openModal('mLogin');
     window.WinterAudio?.sfx('fanfare');
     setTimeout(()=>window.WinterAudio?.sfx('seed'),650);
@@ -88,10 +80,63 @@ export function createLoginBonus({hud,calm}){
       <div class="lb-ribbon"><h2 id="login-title">ちょきんばこ</h2></div>
       <div class="lb-piggy">${PIGGY}<span class="lb-fly">${COIN}</span><span class="lb-fly b">${COIN}</span><span class="lb-fly c">${COIN}</span></div>
       <p class="lb-head">ためていた コインが<br><b>${amount}</b>まい つかえるように なったよ！</p>
-      <p class="lb-total"><span class="lb-coin">${COIN}</span>コイン <b>${coins}</b>まい</p>
+      <p class="lb-total"><span class="lb-coin">${COIN}</span>コイン <b>${coins-amount}</b>まい</p>
       <button class="btn lb-ok" type="button">やったー！</button>
     </div>`;
     open();
+    celebrate(modal.querySelector('.lb-piggy'),amount,coins,false);
+  }
+
+  // The happy part: the sticker slams onto today's square (the card shakes, stars burst, "ぺたっ！"),
+  // then coins fly from there into the total and it counts up, and a little confetti falls.
+  let timers=[];
+  const later=(ms,fn)=>timers.push(setTimeout(fn,ms));
+  function celebrate(from,amount,end,stamp){
+    timers.forEach(clearTimeout);timers=[];
+    const card=modal.querySelector('.lb-card'),total=card.querySelector('.lb-total'),number=total.querySelector('b');
+    if(!from||matchMedia('(prefers-reduced-motion: reduce)').matches){number.textContent=end;return;}
+    const spot=el=>{const c=card.getBoundingClientRect(),r=el.getBoundingClientRect();return {x:r.left-c.left+r.width/2,y:r.top-c.top+r.height/2};};
+    const layer=document.createElement('div');layer.className='lb-fx';card.appendChild(layer);
+    const add=(cls,x,y,html='')=>{const e=document.createElement('span');e.className=cls;e.style.left=x+'px';e.style.top=y+'px';e.innerHTML=html;layer.appendChild(e);return e;};
+    const hit=stamp?820:500;
+    later(hit,()=>{
+      const p=spot(from);
+      card.animate([{transform:'translate(0,0)'},{transform:'translate(-3px,4px)'},{transform:'translate(3px,-2px)'},{transform:'translate(-1px,1px)'},{transform:'translate(0,0)'}],{duration:260});
+      if(stamp){
+        add('lb-ring',p.x,p.y).animate([{transform:'translate(-50%,-50%) scale(.4)',opacity:.9},{transform:'translate(-50%,-50%) scale(1.9)',opacity:0}],{duration:520,easing:'ease-out',fill:'forwards'});
+        const word=add('lb-word',p.x,p.y-38,'ぺたっ！');
+        word.animate([{transform:'translate(-50%,0) scale(.3)',opacity:0},{transform:'translate(-50%,-6px) scale(1.15)',opacity:1,offset:.35},{transform:'translate(-50%,-14px) scale(1)',opacity:1,offset:.8},{transform:'translate(-50%,-20px) scale(1)',opacity:0}],{duration:1100,fill:'forwards'});
+      }
+      for(let i=0;i<12;i++){
+        const a=i/12*Math.PI*2+.2,d=46+(i%3)*14;
+        add('lb-star'+(i%2?' w':''),p.x,p.y,i%3?'★':'✦').animate([{transform:'translate(-50%,-50%) scale(.4)',opacity:1},{transform:`translate(calc(-50% + ${Math.cos(a)*d}px),calc(-50% + ${Math.sin(a)*d}px)) scale(1) rotate(${i*40}deg)`,opacity:0}],{duration:600+(i%4)*80,easing:'cubic-bezier(.2,.7,.4,1)',fill:'forwards'});
+      }
+      window.WinterAudio?.sfx('seed');
+    });
+    // Coins fly into the total, one by one (at most 8 flying; the number still counts all of them).
+    const flying=Math.min(amount,8),startN=end-amount;
+    for(let i=0;i<flying;i++)later(hit+380+i*170,()=>{
+      const a=spot(from),b=spot(total.querySelector('.lb-coin'));
+      const coin=add('lb-flycoin',a.x,a.y,COIN);
+      const mid={x:(a.x+b.x)/2+(i%2?40:-40),y:Math.min(a.y,b.y)-60};
+      coin.animate([{transform:'translate(-50%,-50%) scale(.6)'},{transform:`translate(calc(-50% + ${mid.x-a.x}px),calc(-50% + ${mid.y-a.y}px)) scale(1.15)`},{transform:`translate(calc(-50% + ${b.x-a.x}px),calc(-50% + ${b.y-a.y}px)) scale(.8)`}],{duration:560,easing:'ease-in-out',fill:'forwards'})
+        .onfinish=()=>{
+          coin.remove();
+          number.textContent=i===flying-1?end:startN+Math.round((i+1)*amount/flying);
+          total.animate([{transform:'scale(1)'},{transform:'scale(1.18)'},{transform:'scale(1)'}],{duration:240,easing:'ease-out'});
+          window.WinterAudio?.sfx('sparkle');
+        };
+    });
+    // Confetti once the coins are in.
+    later(hit+380+flying*170+420,()=>{
+      const colors=['#e23a4c','#3d9a5b','#ffcf3f','#ff9fb3','#7fc4ff'],w=card.clientWidth;
+      for(let i=0;i<26;i++){
+        const x=w*(.08+.84*((i*37)%26)/26),c=add('lb-confetti',x,-10+((i*53)%40));
+        c.style.background=colors[i%colors.length];
+        c.animate([{transform:`translateY(0) rotate(0deg)`,opacity:1},{transform:`translate(${(i%5-2)*14}px,${220+(i%4)*60}px) rotate(${(i%2?1:-1)*(240+i*20)}deg)`,opacity:0}],{duration:1500+(i%5)*160,delay:(i%6)*60,easing:'cubic-bezier(.3,.4,.6,1)',fill:'forwards'});
+      }
+    });
+    later(hit+4200,()=>layer.remove());
   }
 
   function claim(){
