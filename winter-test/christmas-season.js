@@ -295,7 +295,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   function flyBeside(dt){
     guide.visible=true;
     // Her broom runs just under her round body, so she sits on it.
-    if(!santaBroom){santaBroom=seasons.whiteBroom(T);santaBroom.position.set(0,.03,.05);santaBroom.rotation.x=BROOM_PITCH;santaBroom.scale.setScalar(.8);guide.add(santaBroom);}
+    if(!santaBroom){santaBroom=seasons.whiteBroom(T);santaBroom.position.set(0,-.12,.05);santaBroom.rotation.x=BROOM_PITCH;santaBroom.scale.setScalar(.8);guide.add(santaBroom);}
     santaBroom.visible=true;
     const p=player.position,g=guide.position;
     toCamera.set(camera.position.x-p.x,0,camera.position.z-p.z).normalize();
