@@ -188,6 +188,7 @@ export function createTreeCelebration({scene,camera,fir,player,guide,grown,walkH
         s.holder.scale.setScalar(pop((time-1-i*.28)/.6));
         s.mixer?.setTime(((time+s.offset)*.9)%s.duration);
       }
+      if(time>=3.4&&time-dt<3.4)window.WinterAudio?.sfx('fanfare'); // as the tree starts to grow
       const grow=clamp((time-3.4)/3.6);
       setGrowth(grow);setDecorations(clamp((time-3.4)/4.4)*2);
       const live=time>3.2&&time<9;

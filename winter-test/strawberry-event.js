@@ -318,7 +318,7 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
       actor.rotation.y=yawOfHouse+(t<1.52?-.40:t<1.98?blend(-.40,-Math.PI,phase(t,1.52,1.98)):t<4.50?-Math.PI:-.26);
     }
     actor.visible=t<3.88||t>=4.61;
-    if(t>=6.05&&!saidFarewell){saidFarewell=true;hud.toast(farewell,2900);}
+    if(t>=6.05&&!saidFarewell){saidFarewell=true;hud.toast(farewell,2900);window.WinterAudio?.sfx('letter');}
     const vanish=phase(t,8.02,8.34);
     actor.scale.setScalar(1-vanish);
     if(vanish===1)actor.visible=false;
@@ -487,7 +487,7 @@ export function createSantaParty({definitions,doors,completed,canMeet,onDelivere
   const talk=$('santa-talk'),hint=$('santa-route');
   const active=()=>events.find(event=>event.active());
   let candidate;
-  talk.addEventListener('click',()=>candidate?.begin());
+  talk.addEventListener('click',()=>{if(candidate)window.WinterAudio?.sfx('talk');candidate?.begin();});
   $('santa-next').addEventListener('click',()=>active()?.advance());
   $('santa-later').addEventListener('click',()=>active()?.decline());
   $('santa-skip').addEventListener('click',()=>active()?.finish());
