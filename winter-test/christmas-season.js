@@ -306,7 +306,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   const lettersDone=()=>window.SantaLetters?.done()??1;
   const lantern=letterDoor.lanternPosition();
   const wandColor=inventory.halloweenWand?0xf0b1ff:0xffdf8c;
-  letterDoor.lanternColor(lit?wandColor:0x817161);
+  letterDoor.lanternColor(lit?wandColor:0xd8b26a,lit);
   const light=new T.PointLight(wandColor,lit?3:0,4);
   light.position.copy(lantern);scene.add(light);
   let whiteBroom,oldBroom;
@@ -394,7 +394,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     lessonEvent('spark');
     window.WinterAudio?.sfx('sparkle');
     if(delivered&&!lit&&nearLantern()){
-      lit=true;seasons.grant('lantern-lit');letterDoor.lanternColor(wandColor);light.intensity=3;
+      lit=true;seasons.grant('lantern-lit');letterDoor.lanternColor(wandColor,true);light.intensity=3;
       setTimeout(()=>{magic.twinkle(lantern,24);window.WinterAudio?.sfx('seed');if(!lesson)hud.toast('ランタンに あかりが ともった！',3200);lessonEvent('lantern');},520);
     }
   };

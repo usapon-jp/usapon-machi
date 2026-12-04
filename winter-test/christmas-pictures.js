@@ -2,12 +2,11 @@ import * as T from 'three';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {easels,groundHeight,houses} from './layout.js';
 
-// Pictures by the doors the strawberry Santas go home to: a small wooden easel on the right of each
+// Pictures by the doors the strawberry Santas go home to: a chalkboard sign on the right of each
 // door (the Santa waits on the left in the arrival scene). A door without its picture yet shows a
 // paper placeholder; set `picture` in santa-destinations.js to hang the real one.
 // Also the sparrow plush in the window of the sparrow house (Piyo's model, sparrow colours).
 
-const PICTURE_W=.56,PICTURE_H=PICTURE_W*2000/1417;
 const matte=(color,opt)=>new T.MeshLambertMaterial({color,...opt});
 
 function placeholderTexture(name){
@@ -27,30 +26,27 @@ function placeholderTexture(name){
   return texture;
 }
 
+// The stand is the chalkboard sign from the Halloween village shops (2026/index.html CAFE_SIGN_GLB,
+// saved as assets/chalk-sign.glb), with the picture on its board, as the shops there show theirs.
+let signModel=null;
+const signScale=.6,signLift=.57;
+function loadSign(){
+  signModel??=new GLTFLoader().loadAsync(new URL('./assets/chalk-sign.glb',import.meta.url).href)
+    .then(({scene})=>{
+      // The model has no normals: give it some, and a plain lit material like the rest of the town.
+      scene.traverse(o=>{if(o.isMesh){o.geometry.computeVertexNormals();
+        o.material=new T.MeshLambertMaterial({map:o.material.map,side:T.DoubleSide});}});
+      return scene;
+    }).catch(error=>{console.warn('黒板の看板',error);return null;});
+  return signModel;
+}
 function easel(map){
   const group=new T.Group();
-  const wood=matte(0x7a5038),frameWood=matte(0x9a6a43);
-  const box=(w,h,d,material,x,y,z,rx=0,rz=0)=>{
-    const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),material);
-    mesh.position.set(x,y,z);mesh.rotation.set(rx,0,rz);group.add(mesh);return mesh;
-  };
-  const lean=.13,legH=1.62;
-  for(const side of [-1,1])box(.05,legH,.05,wood,side*.25,legH/2-.02,0,-lean,-side*.07);
-  box(.045,legH*.96,.045,wood,0,legH*.46,-.36,.30,0);
-  const tilt=new T.Group();tilt.position.set(0,0,0);tilt.rotation.x=-lean;group.add(tilt);
-  const base=.56;
-  const ledge=new T.Mesh(new T.BoxGeometry(PICTURE_W+.16,.05,.12),wood);ledge.position.set(0,base-.03,.06);tilt.add(ledge);
-  const border=.045;
-  for(const [w,h,x,y] of [[PICTURE_W+2*border,border,0,base+PICTURE_H+border/2],[PICTURE_W+2*border,border,0,base-border/2],
-    [border,PICTURE_H,-(PICTURE_W+border)/2,base+PICTURE_H/2],[border,PICTURE_H,(PICTURE_W+border)/2,base+PICTURE_H/2]]){
-    const piece=new T.Mesh(new T.BoxGeometry(w,h,.05),frameWood);piece.position.set(x,y,.07);tilt.add(piece);
-  }
-  const back=new T.Mesh(new T.BoxGeometry(PICTURE_W,PICTURE_H,.02),matte(0xe8dcc8));back.position.set(0,base+PICTURE_H/2,.05);tilt.add(back);
-  const picture=new T.Mesh(new T.PlaneGeometry(PICTURE_W,PICTURE_H),
-    new T.MeshLambertMaterial({map,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.16}));
-  picture.position.set(0,base+PICTURE_H/2,.062);tilt.add(picture);
-  // Snow on the top of the frame.
-  const snow=new T.Mesh(new T.BoxGeometry(PICTURE_W+.1,.03,.07),matte(0xf6f8fb));snow.position.set(0,base+PICTURE_H+border+.012,.07);tilt.add(snow);
+  const board=new T.Group();board.position.y=signLift;board.scale.setScalar(signScale);group.add(board);
+  loadSign().then(model=>{if(model)board.add(model.clone());});
+  const picture=new T.Mesh(new T.PlaneGeometry(.72,1.02),
+    new T.MeshLambertMaterial({map,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.16,side:T.DoubleSide}));
+  picture.position.set(0,-.02,.28);picture.rotation.x=-.17;board.add(picture);
   return {group,picture};
 }
 
@@ -65,7 +61,7 @@ export function createChristmasPictures({scene,definitions,walkHeight}){
     const map=placeholderTexture(definition.name.replace('のお家の','のお家の\n'));
     const {group,picture}=easel(map);
     // Stand on the lowest ground under the legs so none floats.
-    const feet=[[-.26,.1],[.26,.1],[0,-.4]].map(([a,b])=>{const [px,pz]=toWorld(h,u+a,v+b);return walkHeight(px,pz);});
+    const feet=[[-.3,.25],[.3,.25],[-.3,-.25],[.3,-.25]].map(([a,b])=>{const [px,pz]=toWorld(h,u+a,v+b);return walkHeight(px,pz);});
     group.position.set(spot.x,Math.min(...feet),spot.z);
     group.rotation.y=spot.yaw;
     scene.add(group);
