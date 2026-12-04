@@ -89,14 +89,14 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   // then a card shows how to use it.
   const handOver=makeHandOver(T,scene);
   let giftScene=null,giftAfter=null;
-  function giveGift(lines,handAt,item,onDone,{last='ありがとう',keep=false}={}){
+  function giveGift(lines,handAt,item,onDone,{last='ありがとう',keep=false,handSize=.9}={}){
     guideToPlayer();
     guide.rotation.y=Math.atan2(player.position.x-guide.position.x,player.position.z-guide.position.z);
     giftAfter=onDone;
     giftScene=window.SantaGuide.encounter(T,camera,guide,'いちごサンタ',lines,{
       last,clear:(x,z,room=.4)=>canWalk(x,z,room)&&walkHeight(x,z)<player.position.y+.35, // open ground, not a raised terrace behind a wall
       pair:()=>player.position,facePair:yaw=>{player.rotation.y=yaw(player.rotation.y);},
-      onLine:index=>{if(index===handAt&&item)handOver.start(item(),guide.position,player.position,()=>sparkle.start(player.position));}
+      onLine:index=>{if(index===handAt&&item)handOver.start(item(),guide.position,player.position,()=>sparkle.start(player.position),handSize);}
     });
     giftScene.begin(player.position,()=>{
       const done=giftAfter;giftScene=null;giftAfter=null;if(!keep)guide.visible=false;done?.();
@@ -148,7 +148,10 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   function giveStick(){
     hasWand=true;lanternHint=true;seasons.grant('seed-told');
     lesson={steps:[],index:0,then:null,waiting:false};
-    giveGift(stickLines,inventory.halloweenWand?-1:2,()=>wandModel(T,wandColor),()=>runSteps(practice,giveSeeds),{last:'うん！',keep:true});
+    giveGift(stickLines,inventory.halloweenWand?-1:2,()=>wandModel(T,wandColor),()=>{
+      // A new stick gets its own "GET！" card (what the buttons do) before the practice starts.
+      if(inventory.halloweenWand)runSteps(practice,giveSeeds);else showCard('stick',()=>runSteps(practice,giveSeeds),true);
+    },{last:'うん！',keep:true});
   }
   function giveSeeds(){
     giveGift([
@@ -185,8 +188,8 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       'いっしょに ツリーまで\nとんでいこう！'
     ],2,()=>seasons.whiteBroom(T),()=>{
       hasBroom=true;seasons.grant('winter-broom');seasons.grant('flight-told');
-      runSteps(flightSteps,()=>{if(santaBroom)santaBroom.visible=false;celebration.start(celebrated);});
-    },{last:'うん！',keep:true});
+      showCard('broom',()=>runSteps(flightSteps,()=>{if(santaBroom)santaBroom.visible=false;celebration.start(celebrated);}),true);
+    },{last:'うん！',keep:true,handSize:1.7});
   }
   const jumpButton=document.querySelector('#tbJump'),downButton=document.querySelector('#tbDown');
   const flightSteps=[
@@ -218,7 +221,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   document.querySelector('#item-close').addEventListener('click',closeCard);
   document.querySelector('#item-x').addEventListener('click',closeCard);
   card.addEventListener('click',event=>{if(event.target===card)closeCard();});
-  function showCard(kind,then=null){
+  function showCard(kind,then=null,got=false){
     afterCard=then;window.WinterAudio?.sfx('fanfare');
     if(kind==='seeds'){
       card.querySelector('#item-title').textContent='ひかりのたね';
@@ -227,7 +230,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       hud.openModal('mItem');return;
     }
     const stick=kind==='stick';
-    card.querySelector('#item-title').textContent=stick?'まほうの スティック':'まほうの ほうき';
+    card.querySelector('#item-title').textContent=(stick?'まほうの スティック':'まほうの ほうき')+(got?' GET！':'');
     card.querySelector('#item-picture').innerHTML=stick?stickPicture():broomPicture(coarse);
     card.querySelector('#item-text').textContent=stick
       ?'杖の ボタンで スティックを もつと、\nキラキラと 花火の まほうが つかえるよ。\nランタンの そばで キラキラを つかうと、あかりが ともるよ。'
@@ -264,7 +267,13 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     const p=player.position,g=guide.position;
     if(Math.hypot(p.x-g.x,p.z-g.z)>9){guideToPlayer();return;}
     toCamera.set(camera.position.x-p.x,0,camera.position.z-p.z).normalize();
-    for(const side of [1,-1]){
+    // She stands on the side away from the hand with the stick, so she never hides it.
+    const hx=p.x+Math.cos(player.rotation.y)*.5,hz=p.z-Math.sin(player.rotation.y)*.5;
+    const sides=[1,-1].sort((a,b)=>{
+      const d=side=>Math.hypot(p.x-toCamera.z*1.45*side-hx,p.z+toCamera.x*1.45*side-hz);
+      return d(b)-d(a);
+    });
+    for(const side of sides){
       slot.set(p.x-toCamera.z*1.45*side-toCamera.x*.7,0,p.z+toCamera.x*1.45*side-toCamera.z*.7);
       if(canWalk(slot.x,slot.z,.7))break;
     }
@@ -285,7 +294,8 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   // During the broom lesson the Santa rides her own broom beside Piyo, at Piyo's height.
   function flyBeside(dt){
     guide.visible=true;
-    if(!santaBroom){santaBroom=seasons.whiteBroom(T);santaBroom.position.y=BROOM_Y*.9;santaBroom.rotation.x=BROOM_PITCH;santaBroom.scale.setScalar(.8);guide.add(santaBroom);}
+    // Her broom runs just under her round body, so she sits on it.
+    if(!santaBroom){santaBroom=seasons.whiteBroom(T);santaBroom.position.set(0,.03,.05);santaBroom.rotation.x=BROOM_PITCH;santaBroom.scale.setScalar(.8);guide.add(santaBroom);}
     santaBroom.visible=true;
     const p=player.position,g=guide.position;
     toCamera.set(camera.position.x-p.x,0,camera.position.z-p.z).normalize();
@@ -298,7 +308,8 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     if(g.y<ground+.05){g.y=ground;santaBroom.visible=false;}
     guidePose?.(0);
     const moved=Math.hypot(g.x-lastX,g.z-lastZ);
-    const heading=moved>dt*.8?Math.atan2(g.x-lastX,g.z-lastZ):Math.atan2(p.x-g.x,p.z-g.z);
+    // Hovering, she points her broom the way Piyo points hers (side by side), not at Piyo.
+    const heading=moved>dt*.8?Math.atan2(g.x-lastX,g.z-lastZ):player.rotation.y;
     const turn=heading-guide.rotation.y;
     guide.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*6));
   }
@@ -500,6 +511,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     sparkButton.classList.toggle('ready',glow?glow===sparkButton:lanternReady);
     fireButton.classList.toggle('ready',glow===fireButton);
     for(const button of [broomButton,jumpButton,downButton])button.classList.toggle('lesson-glow',glow===button);
+    updateSpotlight(lesson&&lesson.waiting&&interactive?glow:null);
     magic.update(dt);lights.update(dt);
     lightSpot=magic.holding()&&!sparkButton.hidden?lights.nearest(p):null;
     // In the stick lesson the seeds only show once the Santa has handed them over.
@@ -524,8 +536,13 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     broomButton.querySelector('span').textContent=flying?'おりる':'ほうき';
     pickBroom.hidden=!interactive||!hasBroom||!oldBroom;
     flightHeight+=((flying?FLY_LEVELS[level]:0)-flightHeight)*Math.min(1,dt*2.6);
+    // Before the first ride (the broom lesson) Piyo holds the new broom upright at her side, so it shows.
+    const holdBroom=flightLesson()&&!flying&&flightHeight<.07&&lesson.steps[lesson.index]?.event==='ride'&&!giftScene;
+    if(holdBroom&&!whiteBroom){whiteBroom=seasons.whiteBroom(T);player.add(whiteBroom);}
     if(whiteBroom){
-      whiteBroom.visible=flightHeight>.07&&pickBroom.value!=='halloween';
+      if(holdBroom){whiteBroom.position.set(.64,.84,.28);whiteBroom.rotation.set(-Math.PI/2+.25,0,-.32);whiteBroom.scale.setScalar(.72);}
+      else{whiteBroom.position.set(0,BROOM_Y,0);whiteBroom.rotation.set(BROOM_PITCH,0,0);whiteBroom.scale.setScalar(1);}
+      whiteBroom.visible=holdBroom||flightHeight>.07&&pickBroom.value!=='halloween';
       if(oldBroom)oldBroom.visible=flightHeight>.07&&pickBroom.value==='halloween';
     }
     const pulse=liftTime?Math.max(0,1-(performance.now()-liftTime)/1300):0;
@@ -537,6 +554,53 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       fade.classList.add('active');
       setTimeout(()=>location.assign('./2026/?season=winter&from=gate'),220);
     }
+  }
+  // While Piyo tries the stick (hold, sparkle, fireworks, the lantern), the camera swings round in front of
+  // her, a little to the side of the hand with the stick, so the stick and the spells show. Walking hands the
+  // camera back to the normal one (game.js calls this after the walking camera has placed itself; the two blend).
+  const SHOW_STICK=new Set(['hold','spark','fire','lantern']);
+  const camSpot=new T.Vector3(),camAim=new T.Vector3(),camQuat=new T.Quaternion(),camFrom=new T.Quaternion(),lastSpot=new T.Vector3();
+  let camBlend=0,camSide=null,stillFor=0;
+  const SIGHT=Array.from({length:14},(_,i)=>.12+i*.06);
+  const openAt=(x,z,room=.35)=>canWalk(x,z,room)&&walkHeight(x,z)<player.position.y+.35;
+  function lessonCamera(dt){
+    const p=player.position;
+    const moved=Math.hypot(p.x-lastSpot.x,p.z-lastSpot.z);lastSpot.copy(p);
+    stillFor=moved>dt*.6?0:stillFor+dt;
+    const step=lesson?.waiting||lesson?.index>=0?lesson?.steps[lesson.index]:null;
+    const want=!!step&&(lesson.steps===practice&&SHOW_STICK.has(step.event)||lesson.steps===flightSteps&&step.event==='ride')&&!giftScene&&!flying&&stillFor>.25&&!hud.anyModal();
+    camBlend=Math.max(0,Math.min(1,camBlend+(want?dt/.8:-dt/.5)));
+    if(!want&&camBlend===0){camSide=null;return;}
+    const heading=player.rotation.y,portrait=camera.aspect<.8,reach=portrait?3.1:2.5;
+    const spot=a=>[p.x+Math.sin(heading+a)*reach,p.z+Math.cos(heading+a)*reach];
+    const good=a=>{const [x,z]=spot(a);return openAt(x,z)&&SIGHT.every(u=>openAt(x+(p.x-x)*u,z+(p.z-z)*u,.1));};
+    if(camSide===null||(want&&!good(camSide)))camSide=[.7,.45,1,-.5,1.3,-.8,.2,-1.2].find(good)??.7;
+    const [x,z]=spot(camSide);
+    camSpot.set(x,p.y+1.05,z);
+    // Look at Piyo's middle, nudged toward the hand that holds the stick.
+    camAim.set(p.x+Math.cos(heading)*.32,p.y+(portrait?.66:.74),p.z-Math.sin(heading)*.32);
+    const ease=camBlend*camBlend*(3-2*camBlend);
+    camFrom.copy(camera.quaternion);
+    camera.position.lerp(camSpot,ease);
+    camera.lookAt(camAim);camQuat.copy(camera.quaternion);
+    camera.quaternion.copy(camFrom).slerp(camQuat,ease);
+    camera.updateMatrixWorld();
+  }
+  // A soft spotlight on the button to press next: the rest of the screen dims a little and a ring pulses round it.
+  const spotlight=document.createElement('div');spotlight.className='lesson-spotlight';spotlight.hidden=true;
+  const spotRing=document.createElement('div');spotRing.className='lesson-spot-ring';spotlight.append(spotRing);
+  document.body.append(spotlight);
+  let spotKey='';
+  function updateSpotlight(glow){
+    const show=!!glow&&!glow.hidden&&!giftScene&&!hud.anyModal()&&getComputedStyle(glow).display!=='none';
+    const r=show?glow.getBoundingClientRect():null;
+    const on=!!r&&r.width>0;
+    spotlight.hidden=!on;
+    if(!on){spotKey='';return;}
+    const cx=r.left+r.width/2,cy=r.top+r.height/2,size=Math.max(r.width,r.height)/2+14;
+    const key=[cx,cy,size].map(Math.round).join();
+    if(key===spotKey)return;spotKey=key;
+    spotlight.style.setProperty('--x',cx+'px');spotlight.style.setProperty('--y',cy+'px');spotlight.style.setProperty('--r',size+'px');
   }
   // Movie picker (?movies, movie-picker.js): play one scene on its own, without playing up to it.
   // place() moves Piyo to the scene's spot; the scene starts once the camera has settled there.
@@ -551,6 +615,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     if(flying){flying=false;flightHeight=0;level=1;document.body.classList.remove('flying');}
     if(magic.holding()){magic.hold(false);wandButton.setAttribute('aria-pressed','false');}
     if(santaBroom)santaBroom.visible=false;
+    if(id!=='m0'&&!dressed){dressed=true;outfit.show(true);}
     if(id==='m0'){dressed=false;outfit.show(false);retired=false;guideToPlayer();startDressing(true);}
     else if(id==='m1'){delivered=true;hasWand=true;lit=false;letterDoor.lanternColor(0xd8b26a,false);light.intensity=0;giveStick();}
     else if(id==='m3'){hasBroom=false;giveBroom();}
@@ -558,7 +623,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   }
   const scenes={active:()=>meeting.active()||dressing.active()||!!giftScene||celebration.active(),
     frame:dt=>{meeting.frame(dt);dressing.frame(dt);giftScene?.frame(dt);celebration.frame(dt);}};
-  return {update,deliver,allSantasHome,up,down,teaching:()=>!!lesson,celebration,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,movie,
+  return {update,deliver,allSantasHome,up,down,teaching:()=>!!lesson,celebration,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,movie,lessonCamera,
     land:()=>{flying=false;flightHeight=0;document.body.classList.remove('flying');}};
 }
 
@@ -637,21 +702,21 @@ function wandModel(T,color){
 
 // A gift floats from the Santa's hands to Piyo in a little arc, turning, then pops into sparkles.
 function makeHandOver(T,scene){
-  let item=null,age=0,done=null;
+  let item=null,age=0,done=null,fit=.9;
   const from=new T.Vector3(),to=new T.Vector3();
   return {
-    start(object,giver,receiver,onArrive){
+    start(object,giver,receiver,onArrive,fitTo=.9){
       if(item)scene.remove(item);
-      item=object;age=0;done=onArrive;
+      item=object;age=0;done=onArrive;fit=fitTo;
       from.set(giver.x,giver.y+.75,giver.z);to.set(receiver.x,receiver.y+.85,receiver.z);
       const size=new T.Box3().setFromObject(item).getSize(new T.Vector3());
-      item.scale.multiplyScalar(Math.min(1,.9/Math.max(size.x,size.y,size.z,.01)));
+      item.scale.multiplyScalar(Math.min(1,fit/Math.max(size.x,size.y,size.z,.01)));
       item.position.copy(from);scene.add(item);
     },
     update(dt){
       if(!item)return;
       age+=dt;
-      const hold=.55,fly=1.0,u=Math.max(0,Math.min(1,(age-hold)/fly)),e=u*u*(3-2*u);
+      const hold=.8,fly=1.1,u=Math.max(0,Math.min(1,(age-hold)/fly)),e=u*u*(3-2*u);
       item.position.lerpVectors(from,to,e);
       item.position.y+=Math.sin(e*Math.PI)*.55+(age<hold?Math.sin(age*9)*.03:0);
       item.rotation.y+=dt*3.2;item.rotation.z=Math.sin(age*2.4)*.35;
