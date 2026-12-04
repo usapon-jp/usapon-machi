@@ -8,6 +8,15 @@
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./hud.css">
 <link rel="stylesheet" href="./village-ui.css">
+<script>
+// Test build: with ?movies the progress lives only in memory, so watching scenes never changes the real save.
+if(new URLSearchParams(location.search).has('movies'))try{
+  const m=new Map();
+  Object.defineProperty(window,'localStorage',{configurable:true,value:{
+    getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>{m.set(k,String(v));},removeItem:k=>{m.delete(k);},
+    clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size;}}});
+}catch{}
+</script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 </head>
 <body>

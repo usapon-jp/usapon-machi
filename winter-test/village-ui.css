@@ -53,3 +53,15 @@ body.cammode .santa-coach{display:none}
 #bgm-row input{width:84px;height:18px;margin:0;accent-color:#ffb84d}
 #bgm-button.muted{opacity:.6}
 @media(max-width:520px){#bgm-row span{display:none}#bgm-row{padding:0 8px}#bgm-row input{width:60px}}
+
+/* Test build: ?movies picker (movie-picker.js) */
+.movie-picker-open{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;
+  padding:8px 16px;border:0;border-radius:999px;background:#7a3b32;color:#fff6e6;font:inherit;font-weight:700;
+  box-shadow:0 3px 10px rgba(60,30,20,.3);cursor:pointer}
+.movie-picker{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:61;width:min(320px,calc(100vw - 32px));
+  display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;background:#fff8ec;color:#5a3a2c;
+  box-shadow:0 8px 24px rgba(60,30,20,.3)}
+.movie-picker[hidden],.movie-picker-open[hidden]{display:none}
+.movie-picker p{margin:0;font-size:12px;opacity:.75}
+.movie-picker button{padding:10px 12px;border:0;border-radius:10px;background:#f1dcc0;color:#5a3a2c;font:inherit;text-align:left;cursor:pointer}
+.movie-picker .movie-picker-close{background:transparent;text-align:center;opacity:.7}
