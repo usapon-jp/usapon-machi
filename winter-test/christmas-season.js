@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
+import {installChristmasBroom} from './christmas-broom.js';
 import {canWalk} from './layout.js';
 import {createWandMagic} from './wand-magic.js';
 import {createLights} from './lights.js';
@@ -7,6 +8,7 @@ import {tree} from './layout.js';
 import {createTreeCelebration} from './tree-celebration.js';
 
 const seasons=window.VillageSeasons;
+installChristmasBroom(seasons);
 // Small star used for ひかりのたね (no emoji in the UI).
 const SEED='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z"/></svg>';
 export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,canInteract,letterDoor,fir,busy=()=>false,seedTotal=()=>3}){
@@ -24,7 +26,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   const FLY_LEVELS=[.9,3.6,7.2,10.8,14.4,18].map(h=>h*1.18);
   const ROOF_CLEAR=7.5;
   // The stick sits a little higher with its tip slightly up, where Piyo's wings reach it as she leans forward (game.js).
-  const BROOM_Y=.24,BROOM_PITCH=-.08;
+  const BROOM_Y=.14,OLD_BROOM_Y=.24,BROOM_PITCH=-.08; // new broom: handle under Piyo's belly, feet on it
   const coarse=matchMedia('(pointer: coarse)').matches;
   const wandButton=document.querySelector('#winter-wand');
   const guideButton=document.querySelector('#north-guide');
@@ -285,7 +287,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   // During the broom lesson the Santa rides her own broom beside Piyo, at Piyo's height.
   function flyBeside(dt){
     guide.visible=true;
-    if(!santaBroom){santaBroom=seasons.whiteBroom(T);santaBroom.position.y=BROOM_Y*.9;santaBroom.rotation.x=BROOM_PITCH;santaBroom.scale.setScalar(.8);guide.add(santaBroom);}
+    if(!santaBroom){santaBroom=seasons.whiteBroom(T);santaBroom.position.y=OLD_BROOM_Y*.9;santaBroom.rotation.x=BROOM_PITCH;santaBroom.scale.setScalar(.8);guide.add(santaBroom);}
     santaBroom.visible=true;
     const p=player.position,g=guide.position;
     toCamera.set(camera.position.x-p.x,0,camera.position.z-p.z).normalize();
@@ -332,7 +334,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       const map=new T.TextureLoader().load('data:image/jpeg;base64,'+data.t);
       map.flipY=false;map.colorSpace=T.SRGBColorSpace;
       oldBroom=new T.Mesh(geometry,new T.MeshStandardMaterial({map,side:T.DoubleSide}));
-      oldBroom.position.y=BROOM_Y;oldBroom.rotation.x=BROOM_PITCH;oldBroom.visible=false;player.add(oldBroom);
+      oldBroom.position.y=OLD_BROOM_Y;oldBroom.rotation.x=BROOM_PITCH;oldBroom.visible=false;player.add(oldBroom);
       pickBroom.options[1].disabled=false;
     }catch(error){console.warn('ハロウィンのほうき',error);}
   }
@@ -558,7 +560,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   }
   const scenes={active:()=>meeting.active()||dressing.active()||!!giftScene||celebration.active(),
     frame:dt=>{meeting.frame(dt);dressing.frame(dt);giftScene?.frame(dt);celebration.frame(dt);}};
-  return {update,deliver,allSantasHome,up,down,teaching:()=>!!lesson,celebration,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,movie,
+  return {update,deliver,wandHeld:()=>magic.holding(),wandHand:magic.hand,allSantasHome,up,down,teaching:()=>!!lesson,celebration,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,movie,
     land:()=>{flying=false;flightHeight=0;document.body.classList.remove('flying');}};
 }
 
