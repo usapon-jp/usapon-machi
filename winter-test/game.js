@@ -70,6 +70,7 @@ async function play() {
   const BROOM_POSE={hips:.05,lean:.12,head:-.08,armX:0,armY:0,armZ:.1,leg:-.55};
   const WAND_ARM={pitch:-.55,raise:.55,len:.27,grip:.2,rest:new T.Vector3(-.85,-.45,.2).normalize(),dir:new T.Vector3(-.32,1,.35).normalize()};
   let wandArmW=0;
+  Object.assign(WAND_ARM,{capeX:-.1,capeY:.15,capeZ:.15}); // body space (x- is her right)
   // The rig has no hand bone (same as the Halloween village): the stick sits at the tip of the short right wing.
   const wq1=new T.Quaternion(),wq2=new T.Quaternion(),wq3=new T.Quaternion(),wv=new T.Vector3(),wd=new T.Vector3();
   function placeWand(){
@@ -82,6 +83,8 @@ async function play() {
     o.b.getWorldPosition(wv);
     wd.copy(WAND_ARM.rest).applyQuaternion(wq1).applyQuaternion(wq3).multiplyScalar(WAND_ARM.len).add(wv);
     wd.addScaledVector(wv.copy(WAND_ARM.dir).applyQuaternion(wq3).normalize(),WAND_ARM.grip);
+    // lifted clear of the cape (it follows the raised wing): a little up and out
+    if(outfit.wearing())wd.add(wv.set(WAND_ARM.capeX,WAND_ARM.capeY,WAND_ARM.capeZ).applyQuaternion(wq3));
     player.worldToLocal(wd);
     hand.x=wd.x;hand.y=wd.y;hand.z=wd.z;
     player.getWorldQuaternion(wq1).invert();
