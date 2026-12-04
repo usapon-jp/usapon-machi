@@ -21,7 +21,7 @@ const coarse=matchMedia('(pointer: coarse)').matches;
 // Piyo here against the Halloween village Piyo, measured eye height to feet (the witch hat makes hers look taller,
 // but her body is smaller): walking speeds and the hop are scaled by this so both villages look the same on screen.
 const HALLOWEEN_SCALE=1.18;
-const RIDE_LIFT=.28; // how far Piyo's body rises to sit on the broom (christmas-season.js BROOM_Y)
+const RIDE_LIFT=.17; // how far Piyo's body rises to sit on the broom (christmas-season.js BROOM_Y)
 
 async function play() {
   const renderer=new T.WebGLRenderer({canvas,antialias:!coarse,powerPreference:'high-performance'});
