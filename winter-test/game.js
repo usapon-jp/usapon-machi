@@ -142,12 +142,15 @@ async function play() {
   // When every Santa is home, the last one gives Piyo the broom (christmas-season.js).
   window.SantaLetters={total:()=>santaList.length,done:()=>santaList.filter(definition=>santaHome(definition.id)).length};
   const checkAllHome=()=>{if(santaList.every(definition=>santaHome(definition.id)))season.allSantasHome();};
+  const pictures=createChristmasPictures({scene,definitions:santaList,walkHeight,isHome:santaHome});
   const santa=createSantaParty({scene,camera,player,walkHeight,doors:town.letterDoors,hud,
     definitions:santaList,
     canInteract:()=>!rig.camMode&&!rig.eyeView&&!season.meeting.active()&&!season.teaching(), // no other Santa during the stick lesson
     completed:santaHome,
     canMeet:season.canMeet,
+    onSign:id=>pictures.reveal(id),
     onDelivered:(id,farewell)=>{
+      pictures.reveal(id); // when the scene was skipped before the sign popped
       if(id==='letter'){season.deliver(farewell);checkAllHome();return;}
       const saved=window.VillageSeasons.grant('santa-letter-'+id);
       if(farewell)hud.toast(farewell,3200);
@@ -161,7 +164,6 @@ async function play() {
       camera.updateProjectionMatrix();
     }});
   checkAllHome(); // saves from before the broom moved to the last Santa
-  createChristmasPictures({scene,definitions:santaList,walkHeight});
 
 
   const mapButton=$('#map-button'),miniToggle=$('#mini-toggle'),mapPanel=$('#map-panel');
@@ -254,7 +256,7 @@ async function play() {
       if(santa.active()||season.meeting.active()){velocity.set(0,0);jumpY=jumpV=0;hud.input.jump=false;}
       else move(dt,t);
       season.update(dt,t);
-      santa.update(dt);
+      santa.update(dt);pictures.update(dt);
       if(santa.active())santa.frameCamera();
       else{
         if(!window.__shotCamera)rig.update(dt,false,santa.companion());
@@ -299,7 +301,7 @@ async function play() {
       camera:camera.position.toArray().map(v=>+v.toFixed(2)),fov:+camera.fov.toFixed(1),
       rig:{yaw:rig.yaw,pitch:rig.pitch,dist:rig.dist,camMode:rig.camMode,selfie:rig.selfie,zoom:rig.zoom},fx:fx.inspect(),photo:photo.inspect()
     });
-    window.townTest={WAVE,BROOM_POSE,rig,photo,fx,hud,player,season,santa:santa.inspect,door:town.letterDoor,
+    window.townTest={WAVE,BROOM_POSE,rig,photo,fx,hud,player,season,santa:santa.inspect,arrive:santa.testArrival,door:town.letterDoor,pictures,
       // inspect only: hold the camera at a spot to check something (pass null to let it follow again)
       shot:(from,to)=>{window.__shotCamera=!!from;if(from){camera.position.set(...from);camera.lookAt(...to);}},teleport:(x,z,yaw)=>{player.position.set(x,walkHeight(x,z),z);if(yaw!==undefined)rig.yaw=yaw;rig.update(0,true);}};
   }
