@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
+import {installChristmasBroom} from './christmas-broom.js';
 import {canWalk} from './layout.js';
 import {createWandMagic} from './wand-magic.js';
 import {createLights} from './lights.js';
@@ -7,6 +8,7 @@ import {tree} from './layout.js';
 import {createTreeCelebration} from './tree-celebration.js';
 
 const seasons=window.VillageSeasons;
+installChristmasBroom(seasons);
 // Small star used for ひかりのたね (no emoji in the UI).
 const SEED='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z"/></svg>';
 export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,canInteract,letterDoor,fir,busy=()=>false,seedTotal=()=>3}){
