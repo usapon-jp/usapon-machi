@@ -26,7 +26,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   const FLY_LEVELS=[.9,3.6,7.2,10.8,14.4,18].map(h=>h*1.18);
   const ROOF_CLEAR=7.5;
   // The stick sits a little higher with its tip slightly up, where Piyo's wings reach it as she leans forward (game.js).
-  const BROOM_Y=.24,BROOM_PITCH=-.08;
+  const BROOM_Y=.14,OLD_BROOM_Y=.24,BROOM_PITCH=-.08; // new broom: handle under Piyo's belly, feet on it
   const coarse=matchMedia('(pointer: coarse)').matches;
   const wandButton=document.querySelector('#winter-wand');
   const guideButton=document.querySelector('#north-guide');
@@ -287,7 +287,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   // During the broom lesson the Santa rides her own broom beside Piyo, at Piyo's height.
   function flyBeside(dt){
     guide.visible=true;
-    if(!santaBroom){santaBroom=seasons.whiteBroom(T);santaBroom.position.y=BROOM_Y*.9;santaBroom.rotation.x=BROOM_PITCH;santaBroom.scale.setScalar(.8);guide.add(santaBroom);}
+    if(!santaBroom){santaBroom=seasons.whiteBroom(T);santaBroom.position.y=OLD_BROOM_Y*.9;santaBroom.rotation.x=BROOM_PITCH;santaBroom.scale.setScalar(.8);guide.add(santaBroom);}
     santaBroom.visible=true;
     const p=player.position,g=guide.position;
     toCamera.set(camera.position.x-p.x,0,camera.position.z-p.z).normalize();
@@ -334,7 +334,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       const map=new T.TextureLoader().load('data:image/jpeg;base64,'+data.t);
       map.flipY=false;map.colorSpace=T.SRGBColorSpace;
       oldBroom=new T.Mesh(geometry,new T.MeshStandardMaterial({map,side:T.DoubleSide}));
-      oldBroom.position.y=BROOM_Y;oldBroom.rotation.x=BROOM_PITCH;oldBroom.visible=false;player.add(oldBroom);
+      oldBroom.position.y=OLD_BROOM_Y;oldBroom.rotation.x=BROOM_PITCH;oldBroom.visible=false;player.add(oldBroom);
       pickBroom.options[1].disabled=false;
     }catch(error){console.warn('ハロウィンのほうき',error);}
   }

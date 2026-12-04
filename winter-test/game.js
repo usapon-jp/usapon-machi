@@ -65,9 +65,9 @@ async function play() {
     turn.setFromEuler(euler.set(x,y,z));
     o.b.quaternion.copy(o.pqi).multiply(turn).multiply(o.pq).multiply(o.q);
   }
-  // On the broom: lean forward and hold the stick in front with both wings (ride = 0..1 blends it in).
-  // Her wings are short, so they reach down beside her to the stick rather than in front of her chest.
-  const BROOM_POSE={hips:.2,lean:.5,head:-.3,armX:-.35,armY:-.6,armZ:-.6,leg:-.9};
+  // On the broom: sit almost upright with the handle under her belly, wings folded at her sides and
+  // feet on the handle (ride = 0..1 blends it in).
+  const BROOM_POSE={hips:.05,lean:.12,head:-.08,armX:0,armY:0,armZ:.1,leg:-.55};
   let stride=0;
   function walkPose(dt,mode,phase,t,wave,ride=0){
     stride+=((mode==='walk'?1:mode==='run'?1.35:0)-stride)*Math.min(1,dt*10);
