@@ -49,7 +49,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     'サンタの おてつだいを\nしてくれるなら、これ あげるね。',
     'ぽんっ！',
     'わあ、にあってる！\nこれで ピヨちゃんも サンタさんだね。',
-    '町の あちこちに いる いちごサンタを、\nお手紙の ある ところまで 連れていってね。'
+    'じゃあ、さっそく\nお手紙を とりに いこう！'
   ];
   const lateGift=['まって〜！\nやっと 追いついた。',...gift.slice(1)];
   const dressing=window.SantaGuide.encounter(T,camera,guide,'いちごサンタ',gift,{
@@ -81,6 +81,8 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     dressing.begin(player.position,()=>{
       if(!dressed){dressed=true;outfit.show(true);seasons.grant('santa-outfit');}
       retired=true;
+      // M0: the letter count starts here (the other Santas are told about after the first letter, M1).
+      hud.toast(`おてがみ 0/${lettersTotal()}\nいちごサンタに はなしかけてね`,3600);
     },withGuide?gift:lateGift);
   }
   // Gifts: a Santa hands the stick (after the first letter) and the broom (after the last Santa) to Piyo,
