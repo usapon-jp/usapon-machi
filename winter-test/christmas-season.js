@@ -538,9 +538,27 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       setTimeout(()=>location.assign('./2026/?season=winter&from=gate'),220);
     }
   }
+  // Movie picker (?movies, movie-picker.js): play one scene on its own, without playing up to it.
+  // place() moves Piyo to the scene's spot; the scene starts once the camera has settled there.
+  function movie(id,place){
+    if(scenes.active()||hud.anyModal()||!guideReady)return false;
+    retired=true;guiding=false;place();
+    setTimeout(()=>startMovie(id),350);
+    return true;
+  }
+  function startMovie(id){
+    lesson=null;coach.hide();ring.visible=false;pendingStick=pendingBroom=false;
+    if(flying){flying=false;flightHeight=0;level=1;document.body.classList.remove('flying');}
+    if(magic.holding()){magic.hold(false);wandButton.setAttribute('aria-pressed','false');}
+    if(santaBroom)santaBroom.visible=false;
+    if(id==='m0'){dressed=false;outfit.show(false);retired=false;guideToPlayer();startDressing(true);}
+    else if(id==='m1'){delivered=true;hasWand=true;lit=false;letterDoor.lanternColor(0xd8b26a,false);light.intensity=0;giveStick();}
+    else if(id==='m3'){hasBroom=false;giveBroom();}
+    else if(id==='m4'){guideToPlayer();celebration.start(celebrated);}
+  }
   const scenes={active:()=>meeting.active()||dressing.active()||!!giftScene||celebration.active(),
     frame:dt=>{meeting.frame(dt);dressing.frame(dt);giftScene?.frame(dt);celebration.frame(dt);}};
-  return {update,deliver,allSantasHome,up,down,teaching:()=>!!lesson,celebration,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,
+  return {update,deliver,allSantasHome,up,down,teaching:()=>!!lesson,celebration,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,movie,
     land:()=>{flying=false;flightHeight=0;document.body.classList.remove('flying');}};
 }
 

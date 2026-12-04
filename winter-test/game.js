@@ -288,6 +288,9 @@ async function play() {
     }
     requestAnimationFrame(update);
   }
+  // Test build: ?movies adds a picker to watch each scene on its own (movie-picker.js).
+  if(new URLSearchParams(location.search).has('movies'))
+    import('./movie-picker.js').then(m=>m.createMoviePicker({season,player,walkHeight,rig,door:town.letterDoor,hud}));
   if(new URLSearchParams(location.search).has('inspect')){
     // Read-only diagnostics for the isolated preview.
     window.townDiagnostics=()=>({
