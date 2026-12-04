@@ -14,8 +14,8 @@ function load(){
 }
 function save(v){try{localStorage.setItem(KEY,JSON.stringify(v));return true;}catch{return false;}}
 
-// Piyo in a Santa hat: the stamp for a day already collected (cut from フミオ's sample picture).
-const PIYO='<img src="./assets/login-stamp-piyo.jpg" alt="" draggable="false">';
+// Piyo in a Santa hat: the stamp for a day already collected (フミオ のシール絵).
+const PIYO='<img src="./assets/login-stamp-piyo.png" alt="" draggable="false">';
 const COIN=`<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#ffcf3f" stroke="#d99a12" stroke-width="2"/>
   <circle cx="16" cy="16" r="9" fill="none" stroke="#f3ae1e" stroke-width="1.5"/>
   <path d="m16 9.5 1.9 4 4.4.5-3.3 3 .9 4.3-3.9-2.2-3.9 2.2.9-4.3-3.3-3 4.4-.5z" fill="#fff4c4"/></svg>`;

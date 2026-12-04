@@ -24,9 +24,9 @@
 #mLogin .lb-amt{font-size:12px;font-weight:800;color:#c98a12}
 #mLogin .lb-day.got{border-style:solid;border-color:#f6b8c1;background:#fff5f6}
 #mLogin .lb-day.got .lb-pic,#mLogin .lb-day.got .lb-amt{opacity:.35}
-#mLogin .lb-stamp{position:absolute;left:50%;top:60%;width:44px;height:44px;transform:translate(-50%,-50%) rotate(-10deg);
-  border-radius:50%;background:#fcf7f6;box-shadow:0 0 0 2.5px #e23a4c,0 0 0 5px #fff,0 2px 6px #b71f3355}
-#mLogin .lb-stamp img{width:100%;height:100%;display:block;border-radius:50%;object-fit:cover}
+#mLogin .lb-stamp{position:absolute;left:50%;top:58%;width:54px;height:54px;transform:translate(-50%,-50%) rotate(-10deg);
+  filter:drop-shadow(0 2px 2px #b71f3340)}
+#mLogin .lb-stamp img{width:100%;height:100%;max-height:none;display:block;object-fit:contain;background:none;border-radius:0}
 #mLogin .lb-day.today .lb-stamp{animation:lb-stamp .5s .45s cubic-bezier(.3,1.6,.5,1) both}
 #mLogin .lb-day.today{border-color:#e23a4c;animation:lb-glow 1.6s 1s ease-in-out infinite}
 @keyframes lb-stamp{from{transform:translate(-50%,-50%) rotate(-30deg) scale(2.4);opacity:0}}
@@ -61,7 +61,7 @@
   #mLogin .lb-grid{grid-template-columns:repeat(7,1fr);gap:5px;margin:8px 0 2px}
   #mLogin .lb-day.last{grid-column:auto}
   #mLogin .lb-pic svg,#mLogin .lb-day.last .lb-pic svg{width:28px;height:28px;margin:2px auto 0}
-  #mLogin .lb-stamp{width:38px;height:38px}
+  #mLogin .lb-stamp{width:44px;height:44px}
   #mLogin .lb-total,#mLogin .lb-msg{margin-top:6px}
   #mLogin .lb-ok{margin-top:6px;min-height:36px}
 }
