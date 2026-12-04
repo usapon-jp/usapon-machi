@@ -221,6 +221,10 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   document.querySelector('#item-close').addEventListener('click',closeCard);
   document.querySelector('#item-x').addEventListener('click',closeCard);
   card.addEventListener('click',event=>{if(event.target===card)closeCard();});
+  // Escape closes it the same way (before photo.js's general Escape), so what follows the card still runs.
+  addEventListener('keydown',event=>{
+    if(event.code==='Escape'&&card.classList.contains('on')){event.stopImmediatePropagation();closeCard();}
+  },true);
   function showCard(kind,then=null,got=false){
     afterCard=then;window.WinterAudio?.sfx('fanfare');
     if(kind==='seeds'){
@@ -564,6 +568,8 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   const SIGHT=Array.from({length:14},(_,i)=>.12+i*.06);
   const openAt=(x,z,room=.35)=>canWalk(x,z,room)&&walkHeight(x,z)<player.position.y+.35;
   function lessonCamera(dt){
+    // The photo camera and the viewpoints keep the camera to themselves (canInteract is false in them).
+    if(!canInteract()){camBlend=0;camSide=null;return;}
     const p=player.position;
     const moved=Math.hypot(p.x-lastSpot.x,p.z-lastSpot.z);lastSpot.copy(p);
     stillFor=moved>dt*.6?0:stillFor+dt;
