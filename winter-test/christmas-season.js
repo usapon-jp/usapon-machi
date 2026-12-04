@@ -560,7 +560,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   }
   const scenes={active:()=>meeting.active()||dressing.active()||!!giftScene||celebration.active(),
     frame:dt=>{meeting.frame(dt);dressing.frame(dt);giftScene?.frame(dt);celebration.frame(dt);}};
-  return {update,deliver,allSantasHome,up,down,teaching:()=>!!lesson,celebration,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,movie,
+  return {update,deliver,wandHeld:()=>magic.holding(),wandHand:magic.hand,allSantasHome,up,down,teaching:()=>!!lesson,celebration,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,movie,
     land:()=>{flying=false;flightHeight=0;document.body.classList.remove('flying');}};
 }
 

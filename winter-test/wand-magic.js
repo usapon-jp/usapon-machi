@@ -59,6 +59,16 @@ export function createWandMagic({scene,camera,player,wandModel}){
   // The stick in Piyo's right wing while she holds it.
   const wand=wandModel();wand.visible=false;wand.scale.setScalar(.8);player.add(wand);
   const rest={x:.5,y:.78,z:.18};
+  // game.js writes the tip of Piyo's raised right wing here (Piyo's own space) every frame while she holds
+  // the stick, so the stick follows the wing like the Halloween one; the fixed spot is only the fallback.
+  const hand={on:false,x:0,y:0,z:0,dx:0,dy:1,dz:0};
+  const up=new T.Vector3(0,1,0),aim=new T.Vector3();
+  function follow(){
+    if(!hand.on)return;
+    rest.x=hand.x;rest.y=hand.y;rest.z=hand.z;
+    aim.set(hand.dx,hand.dy,hand.dz).normalize();
+    wand.quaternion.setFromUnitVectors(up,aim);
+  }
   let holding=false,swing=-1,cooldown=0,pending=null,rocket=null;
   const tip=new T.Vector3(),forward=new T.Vector3();
 
@@ -74,6 +84,7 @@ export function createWandMagic({scene,camera,player,wandModel}){
   }
   function update(dt){
     cooldown=Math.max(0,cooldown-dt);
+    if(hand.on){rest.x=hand.x;rest.y=hand.y;rest.z=hand.z;}
     // swing: lift, flick forward, settle
     if(swing>=0){
       swing+=dt/.6;
@@ -90,7 +101,8 @@ export function createWandMagic({scene,camera,player,wandModel}){
       }
       if(swing>=1){swing=-1;wand.rotation.set(0,0,-.35);wand.position.set(rest.x,rest.y,rest.z);}
     }else if(holding){
-      wand.rotation.set(Math.sin(performance.now()*.002)*.05,0,-.35);wand.position.set(rest.x,rest.y,rest.z);
+      if(hand.on){follow();wand.position.set(rest.x,rest.y,rest.z);}
+      else{wand.rotation.set(Math.sin(performance.now()*.002)*.05,0,-.35);wand.position.set(rest.x,rest.y,rest.z);}
     }
     if(rocket){
       rocket.age+=dt;const u=Math.min(1,rocket.age/.7);
@@ -112,5 +124,5 @@ export function createWandMagic({scene,camera,player,wandModel}){
       p.sprite.visible=true;
     }
   }
-  return {hold,holding:()=>holding,cast,update,twinkle:(p,n=14)=>twinkle(p,n,.7)};
+  return {hold,hand,holding:()=>holding,cast,update,twinkle:(p,n=14)=>twinkle(p,n,.7)};
 }
