@@ -72,7 +72,6 @@ export function buildLetterHouse(h,groundHeight,scene,winter,tex,roses){
   const plaster=matte(0xffe8c9,{map:tex.plaster,side:T.DoubleSide});
   const clay=matte(0x9f5447,{map:tex.tile,side:T.DoubleSide});
   const glass=new T.MeshBasicMaterial({map:tex.glass,color:0xffe9b8});
-  const bright=new T.MeshBasicMaterial({color:0xffd287});
   const brass=matte(0xd0a155);
   const white=matte(0xf1f3f4,{side:T.DoubleSide});
   const boxG=new T.BoxGeometry(), ball=new T.IcosahedronGeometry(.5,1);
@@ -233,13 +232,14 @@ export function buildLetterHouse(h,groundHeight,scene,winter,tex,roses){
   box(recess,lanternX,lanternTop+.40,frontZ+.274,.138,.23,.07);
   pipe([[lanternX,lanternTop+.36,frontZ+.28],[lanternX,lanternTop+.47,frontZ+.47],
     [lanternX,lanternTop+.39,frontZ+.62],[lanternX,lanternTop+.20,frontZ+.62]],.025,recess);
+  // A plump, softly shaded star lamp hangs above the door so the green-door house stands out.
   const star=new T.Shape(Array.from({length:10},(_,i)=>{
-    const a=i*tau/10,r=i%2?.096:.213;return new T.Vector2(Math.sin(a)*r,Math.cos(a)*r);
+    const a=i*tau/10,r=i%2?.118:.25;return new T.Vector2(Math.sin(a)*r,Math.cos(a)*r);
   }));
-  const starGeom=new T.ExtrudeGeometry(star,{depth:.064,bevelEnabled:true,bevelSize:.018,bevelThickness:.012,bevelSegments:1});
-  place(starGeom,bright,lanternX,lanternTop,frontZ+.57);
-  // A gold star on the door itself, so this green door is not mistaken for the bear house's green door.
-  doorPart(starGeom,new T.MeshBasicMaterial({color:0xf3c45c}),door.x,door.y+1.53,frontZ+.205,1.15,1.15,.7);
+  const starGeom=new T.ExtrudeGeometry(star,{depth:.07,bevelEnabled:true,bevelSize:.055,bevelThickness:.075,bevelSegments:5,curveSegments:4});
+  starGeom.translate(0,0,-.035);
+  const starLamp=new T.MeshLambertMaterial({color:0xd8b26a,emissive:0x3a2a10});
+  place(starGeom,starLamp,lanternX,lanternTop-.1,frontZ+.6);
   place(ball,brass,lanternX,lanternTop+.21,frontZ+.608,.076,.067,.073);
 
   const tiled=new T.InstancedMesh(roofTileGeometry(),matte(0xffffff,{side:T.DoubleSide}),2*10*15);
@@ -350,8 +350,8 @@ export function buildLetterHouse(h,groundHeight,scene,winter,tex,roses){
   combineStaticMeshes(house);
   combineStaticMeshes(snow);
   return {house,entry,frontZ,
-    lanternPosition:()=>house.localToWorld(new T.Vector3(lanternX,lanternTop,frontZ+.62)),
-    lanternColor:color=>bright.color.set(color),
+    lanternPosition:()=>house.localToWorld(new T.Vector3(lanternX,lanternTop-.1,frontZ+.62)),
+    lanternColor:(color,glow=false)=>{starLamp.color.set(color);starLamp.emissive.set(color).multiplyScalar(glow?.65:.18);},
     setOpen(angle){
     hinge.rotation.y=angle;
     inside.visible=angle>.01;
