@@ -194,7 +194,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       item.append(text);
       if(row.have&&row.card){
         const button=document.createElement('button');button.type='button';button.className='btn sub';button.textContent='カードを見る';
-        button.addEventListener('click',()=>{hud.closeModal('mHelp');showCard(row.card,null,true);});
+        button.addEventListener('click',()=>{hud.closeModal('mHelp');showCard(row.card,null,false,true);});
         item.append(button);
       }
       helpItems.append(item);
@@ -246,7 +246,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   document.querySelector('#item-close').addEventListener('click',closeCard);
   document.querySelector('#item-x').addEventListener('click',closeCard);
   card.addEventListener('click',event=>{if(event.target===card)closeCard();});
-  function showCard(kind,then=null,quiet=false){
+  function showCard(kind,then=null,got=false,quiet=false){
     afterCard=then;if(!quiet)window.WinterAudio?.sfx('fanfare');
     if(kind==='seeds'){
       card.querySelector('#item-title').textContent='ひかりのたね';
