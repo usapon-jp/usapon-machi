@@ -281,6 +281,13 @@ export const easels=santaDestinations.flatMap(santa=>{
   const s=Math.sin(house.yaw),c=Math.cos(house.yaw);
   return [{id:santa.id,house,u,v,x:house.x+u*c+v*s,z:house.z-u*s+v*c,yaw:house.yaw+turn,w:1.10,d:.66,shown:false}];
 });
+// The tailor's 営業中 sign, the same stand in other colours (christmas-pictures.js): right of its door,
+// so the spools in the left window stay in view. Up once a Santa has shown Piyo the shop (movie M2).
+{
+  const house=houses.find(h=>h.id==='tailor'),entry=entrancesFor(house)[0];
+  const u=entry.x+entry.doorWidth/2+.80,v=entry.end+.30,s=Math.sin(house.yaw),c=Math.cos(house.yaw);
+  easels.push({id:'tailor-open',house,u,v,x:house.x+u*c+v*s,z:house.z-u*s+v*c,yaw:house.yaw-.25,w:1.10,d:.66,shown:false});
+}
 
 export function bridgeHeight(z) {
   const h=clamp((z-bridge.a)/(bridge.b-bridge.a),0,1);

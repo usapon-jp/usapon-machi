@@ -3,6 +3,7 @@ import { buildPlayer, buildTown } from './town.js';
 import { createHud } from './hud.js';
 import { createCameraRig } from './camera-rig.js';
 import { createAlbum } from './album.js';
+import { createPostcards } from './postcards.js';
 import { createPhoto } from './photo.js';
 import { createCamEffects } from './cam-effects.js';
 import {createSantaOutfit} from './piyo-santa-outfit.js';
@@ -10,6 +11,7 @@ import {createChristmasSeason} from './christmas-season.js';
 import {createSantaParty} from './strawberry-event.js';
 import {santaDestinations} from './santa-destinations.js';
 import {createChristmasPictures} from './christmas-pictures.js';
+import {createLoginBonus} from './login-bonus.js';
 import {
   bounds, bridge, canWalk, castle, clamp, court, groundHeight, houses, inHouse, northFir,
   paths, riverZ, spawn, squares, tree, upperTerrace, viewpoints
@@ -21,6 +23,7 @@ const coarse=matchMedia('(pointer: coarse)').matches;
 // Piyo here against the Halloween village Piyo, measured eye height to feet (the witch hat makes hers look taller,
 // but her body is smaller): walking speeds and the hop are scaled by this so both villages look the same on screen.
 const HALLOWEEN_SCALE=1.18;
+const RIDE_LIFT=.17; // how far Piyo's body rises to sit on the broom (christmas-season.js BROOM_Y)
 
 async function play() {
   const renderer=new T.WebGLRenderer({canvas,antialias:!coarse,powerPreference:'high-performance'});
@@ -136,14 +139,18 @@ async function play() {
   const seedTotal=()=>3+2*santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id)&&
     (definition.id==='letter'?window.VillageSeasons.owns('letter-found'):window.VillageSeasons.owns('santa-letter-'+definition.id))).length;
   const season=createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,letterDoor:town.letterDoor,fir:town.fir,seedTotal,
+    tailorOpen:()=>pictures.reveal('tailor-open'), // the 営業中 sign pops up as the coin scene ends (M2)
     otherSantas:()=>santa.inspect().santas.filter(other=>other.visible).map(other=>other.actor),
     canInteract:()=>!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!santa.busy()});
   const santaList=santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id));
   const santaHome=id=>id==='letter'?season.delivered():window.VillageSeasons.owns('santa-letter-'+id);
   // When every Santa is home, the last one gives Piyo the broom (christmas-season.js).
   window.SantaLetters={total:()=>santaList.length,done:()=>santaList.filter(definition=>santaHome(definition.id)).length};
-  const checkAllHome=()=>{if(santaList.every(definition=>santaHome(definition.id)))season.allSantasHome();};
-  const pictures=createChristmasPictures({scene,definitions:santaList,walkHeight,isHome:santaHome});
+  const checkAllHome=(wait=0)=>{if(santaList.every(definition=>santaHome(definition.id)))season.allSantasHome(wait);};
+  const postcards=createPostcards({hud,definitions:santaList,isHome:santaHome,
+    canOpen:()=>!rig.camMode&&!santa.busy()&&!season.meeting.active()&&!season.teaching()});
+  const pictures=createChristmasPictures({scene,definitions:santaList,walkHeight,isHome:santaHome,
+    shopOpen:()=>window.VillageSeasons.owns('coins-told')});
   const santa=createSantaParty({scene,camera,player,walkHeight,doors:town.letterDoors,hud,
     definitions:santaList,
     canInteract:()=>!rig.camMode&&!rig.eyeView&&!season.meeting.active()&&!season.teaching(), // no other Santa during the stick lesson
@@ -152,12 +159,13 @@ async function play() {
     onSign:id=>pictures.reveal(id),
     onDelivered:(id,farewell)=>{
       pictures.reveal(id); // when the scene was skipped before the sign popped
+      postcards.give(id); // お礼の はがき (postcards.js)
       if(id==='letter'){season.deliver(farewell);season.letterHome();checkAllHome();return;}
       const saved=window.VillageSeasons.grant('santa-letter-'+id);
       if(farewell)hud.toast(farewell,3200);
       if(!saved)setTimeout(()=>hud.toast('このブラウザでは進み具合を保存できませんでした'),3300);
       season.letterHome(); // the 2nd letter opens coins (movie M2)
-      checkAllHome();
+      checkAllHome(farewell?3.4:0); // the broom talk waits until the goodbye bubble is gone
     },
     refreshCamera:yaw=>{
       if(yaw!==undefined){rig.reset();rig.yaw=yaw;}
@@ -167,6 +175,8 @@ async function play() {
     }});
   season.letterHome(); // saves from before coins: the coin scene comes once
   checkAllHome(); // saves from before the broom moved to the last Santa
+  // ログインボーナス（login-bonus.js）: shown only while Piyo is free, never during a talk or a scene.
+  const loginBonus=createLoginBonus({hud,calm:()=>!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!santa.busy()&&!season.meeting.active()&&!season.teaching()});
 
 
   const mapButton=$('#map-button'),miniToggle=$('#mini-toggle'),mapPanel=$('#map-panel');
@@ -246,7 +256,8 @@ async function play() {
     p.y=groundedY(walkHeight)+jumpY+season.height();
     const hop=jumpY===0?Math.abs(Math.sin(bob))*Math.min(.06,speed*.01):0; // half of Halloween's: without her cape the lifted feet read as floating
     const idle=speed<.4?(1+Math.sin(t*2.4))*.015:0;
-    body.position.y=(hop+idle)*HALLOWEEN_SCALE;
+    // On the broom she sits up on the stick (it passes under her, not through her middle).
+    body.position.y=(hop+idle)*HALLOWEEN_SCALE+ride*RIDE_LIFT;
   }
 
   rig.update(0,true);
@@ -260,9 +271,10 @@ async function play() {
       else move(dt,t);
       season.update(dt,t);
       santa.update(dt);pictures.update(dt);
+      loginBonus.update(dt);
       if(santa.active())santa.frameCamera();
       else{
-        if(!window.__shotCamera)rig.update(dt,false,santa.companion());
+        if(!window.__shotCamera){rig.update(dt,false,santa.companion());season.lessonCamera(dt);}
         const wf=rig.wantedFov(camera.aspect);
         if(Math.abs(camera.fov-wf)>.05){camera.fov+=(wf-camera.fov)*Math.min(1,dt*8);camera.updateProjectionMatrix();}
       }
@@ -304,7 +316,7 @@ async function play() {
       camera:camera.position.toArray().map(v=>+v.toFixed(2)),fov:+camera.fov.toFixed(1),
       rig:{yaw:rig.yaw,pitch:rig.pitch,dist:rig.dist,camMode:rig.camMode,selfie:rig.selfie,zoom:rig.zoom},fx:fx.inspect(),photo:photo.inspect()
     });
-    window.townTest={WAVE,BROOM_POSE,rig,photo,fx,hud,player,season,santa:santa.inspect,arrive:santa.testArrival,door:town.letterDoor,pictures,
+    window.townTest={postcards,WAVE,BROOM_POSE,rig,photo,fx,hud,player,season,santa:santa.inspect,arrive:santa.testArrival,door:town.letterDoor,pictures,
       // inspect only: hold the camera at a spot to check something (pass null to let it follow again)
       shot:(from,to)=>{window.__shotCamera=!!from;if(from){camera.position.set(...from);camera.lookAt(...to);}},teleport:(x,z,yaw)=>{player.position.set(x,walkHeight(x,z),z);if(yaw!==undefined)rig.yaw=yaw;rig.update(0,true);}};
   }

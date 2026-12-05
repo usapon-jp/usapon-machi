@@ -65,3 +65,14 @@ body.cammode .santa-coach{display:none}
 .movie-picker p{margin:0;font-size:12px;opacity:.75}
 .movie-picker button{padding:10px 12px;border:0;border-radius:10px;background:#f1dcc0;color:#5a3a2c;font:inherit;text-align:left;cursor:pointer}
 .movie-picker .movie-picker-close{background:transparent;text-align:center;opacity:.7}
+
+/* Stick lesson: a spotlight on the button to press next (christmas-season.js updateSpotlight) */
+.lesson-spotlight{position:fixed;inset:0;z-index:40;pointer-events:none;
+  background:radial-gradient(circle at var(--x) var(--y),transparent calc(var(--r) - 2px),rgba(30,16,10,.42) calc(var(--r) + 26px));
+  animation:spotin .4s ease-out}
+.lesson-spotlight[hidden]{display:none}
+.lesson-spot-ring{position:absolute;left:var(--x);top:var(--y);width:calc(var(--r)*2);height:calc(var(--r)*2);
+  margin:calc(var(--r)*-1) 0 0 calc(var(--r)*-1);border:3px solid #ffe29a;border-radius:50%;
+  box-shadow:0 0 18px 4px rgba(255,214,120,.75);animation:spotring 1.2s ease-out infinite}
+@keyframes spotin{from{opacity:0}to{opacity:1}}
+@keyframes spotring{0%{transform:scale(1.35);opacity:0}35%{opacity:1}100%{transform:scale(1);opacity:.85}}
