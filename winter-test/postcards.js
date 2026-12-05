@@ -81,7 +81,6 @@ export function createPostcards({hud,definitions,isHome,canOpen=()=>true}){
       const b=document.createElement('button');b.type='button';b.className='pc-slot';b.dataset.id=d.id;
       if(got[d.id]){
         const im=document.createElement('img');im.src=front(d);im.alt=d.name+'の はがき';b.append(im);
-        const s=document.createElement('i');s.textContent=noteFor(d).mark;b.append(s);
       }else{
         b.classList.add('locked');b.disabled=true;b.setAttribute('aria-label','まだ もらっていない はがき');
         const q=document.createElement('span');q.textContent='？';b.append(q);
