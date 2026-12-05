@@ -3,13 +3,15 @@
 // picture: the illustration on the easel by the door (christmas-pictures.js); without it a placeholder shows.
 // meeting: where each Santa waits. Only the first one waits at the tree plaza; the others are spread
 // around the town (never in front of their own house) so Piyo finds and talks to them one by one.
+// The two Santas of the two-door house wait together, side by side.
 export const santaDestinations=[
   {id:'letter',name:'緑のドアのお家',hint:'キラキラ光る緑のドアへ',meeting:[4.4,-69.98],easel:{u:-2.15,v:3.55,turn:.3},picture:'./assets/pictures/green-door.jpg'},
   {id:'gift',name:'くまさんのいるお家',hint:'くまさんのいるお家へ',meeting:[16.9,-70.3],picture:'./assets/pictures/bear-house.jpg'},
   {id:'books',name:'本屋さん',hint:'本屋さんへ',meeting:[-12,-73],picture:'./assets/pictures/bookshop.jpg'},
   {id:'lanterns',name:'ランタン屋さん',hint:'ランタン屋さんへ',meeting:[10.5,-82.5],picture:'./assets/pictures/lantern-shop.jpg'},
-  {id:'rabbit-pair-left',name:'ふたりのお家の青緑の玄関',hint:'川沿いの小道、青緑の玄関へ',meeting:[-4.5,-101]},
+  {id:'rabbit-pair-left',name:'ふたりのお家の青緑の玄関',hint:'川沿いの小道、青緑の玄関へ',meeting:[15.75,-97.55]},
   {id:'rabbit-pair-right',name:'ふたりのお家の紫の玄関',hint:'川沿いの小道、紫の玄関へ',meeting:[15,-97.8]},
+  {id:'clock',houseId:'terrace',name:'丸い時計のお家',hint:'町のまん中、丸い時計のお家へ',meeting:[-4.5,-101]},
   {id:'bell',houseId:'keeper',name:'真鍮の鐘のお家',hint:'坂の上、真鍮の鐘のお家へ',meeting:[22.6,-106.2],picture:'./assets/pictures/bell-house.jpg'},
   {id:'sparrow',houseId:'shelter',name:'すずめのいるお家',hint:'お城のそば、窓辺にすずめがいるお家へ',meeting:[-6,-47.3],picture:'./assets/pictures/sorakun.jpg'},
 ];

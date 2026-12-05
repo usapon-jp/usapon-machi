@@ -1,16 +1,17 @@
 import * as T from 'three';
 import {tree,canWalk} from './layout.js';
 import {plazaTreeBase} from './town.js';
+import {santaDestinations} from './santa-destinations.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 
 // Movie M4: after the last letter, Piyo and the Santa land by the plaza tree. Every strawberry Santa pops
 // in around it, the tree grows a size bigger and fills with ornaments, a garland and a big star, and the
 // Santas thank Piyo. The grown tree stays (saved as 'tree-grown').
 // The Santas around the tree share the strawberry Santa model (light since #30); with the one who flew
-// with Piyo that makes all nine Santas.
+// with Piyo that makes every Santa.
 // The bigger tree is a second copy of the same fir model around the first one (the town's tree is merged
 // into one static mesh and cannot be scaled on its own).
-const GROW=1.2,SANTAS=8;
+const GROW=1.2,SANTAS=santaDestinations.length-1; // all but the one who flew in with Piyo
 const clamp=v=>Math.max(0,Math.min(1,v));
 const ease=t=>{t=clamp(t);return t*t*(3-2*t);};
 const pop=t=>{t=clamp(t);return t<.7?ease(t/.7)*1.15:1.15-.15*ease((t-.7)/.3);};
