@@ -869,14 +869,14 @@ function buildHouses(scene,batch,winter,tex,G,M) {
               add(G.ball,M.plain,thread,px+r*.99,py-hgt*.40,pz+r*.82,r*.34,r*.22,r*.30);
             }
           };
-          const ts=1.9;
+          const ts=2.3;
           spool(signX,iy+.01,iz,.115*ts,.30*ts,0xc7616b,0xe9a0a5);
           // 針（つり看板の糸まきにさして糸を通す）
           add(G.box,M.plain,0xd9d9d6,signX+.17,iy+.2,iz+.09,.012,.36,.012,0,.55);
-          timber(0xa67552,center,1.03,face+.26,shopWindowW+.17,.12,.37);
-          for(const [j,[color,stripe]] of [[0xa14e58,0xd88f93],[0x537475,0x9cc6c2],[0xd6b884,0xf4e6c6],[0x685281,0xad9ad0]].entries()){
-            const xx=center+(j-1.5)*.235,big=j%2?1.08:1.3;
-            spool(xx,1.19+.15*big,face+.29,.083*big,.30*big,color,stripe);
+          timber(0xa67552,center,1.03,face+.20,shopWindowW+.10,.12,.50);
+          for(const [j,[color,stripe]] of [[0xc9384a,0xf0a0a8],[0x2f8f8a,0xa5e0d8],[0xf0c35a,0xfff0b8],[0x7a4fb5,0xc9b0ee]].entries()){
+            const xx=center+(j-1.5)*.265,big=j%2?1.25:1.5;
+            spool(xx,1.09+.15*big,face+.30,.083*big,.30*big,color,stripe);
           }
         }else if(h.id==='lanterns'){
           const domed=lanternGeometry(10,[[.296,.235],[.347,.255],[.343,.291],[.296,.33],[.265,.405],
