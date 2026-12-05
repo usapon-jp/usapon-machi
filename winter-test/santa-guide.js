@@ -1,6 +1,7 @@
 (() => {
   // How the viewer adjusts a scene's camera: drag turns it around the two and raises it, pinch (or the
   // wheel) moves it closer or further. Shared by every Santa scene (strawberry-event.js uses it too).
+  const SIGHT=Array.from({length:14},(_,i)=>.12+i*.06);
   const look={orbit:0,lift:0,zoom:1,on:false,
     begin(){this.orbit=0;this.lift=0;this.zoom=1;this.on=true;points.clear();},end(){this.on=false;points.clear();}};
   const points=new Map();let grab=null;
@@ -156,7 +157,8 @@
           let reach=distance*look.zoom;
           const spot=a=>[mx+Math.sin(a)*reach,mz+Math.cos(a)*reach];
           // A camera spot is good when it stands clear and nothing (a planter, a wall) hides either of them.
-          const sees=(x,z,to)=>[.3,.45,.6,.75,.88].every(u=>opts.clear(x+(to.x-x)*u,z+(to.z-z)*u,.05));
+          // Sampled densely so a thin thing (the chalkboard sign by a door) cannot slip between two samples.
+          const sees=(x,z,to)=>SIGHT.every(u=>opts.clear(x+(to.x-x)*u,z+(to.z-z)*u,.1));
           const good=(x,z)=>opts.clear(x,z)&&sees(x,z,position)&&sees(x,z,pair);
           // Zoomed out into a wall: come closer along the same line first, so the chosen angle stays.
           if(opts.clear&&!good(...spot(side))&&look.zoom>1){

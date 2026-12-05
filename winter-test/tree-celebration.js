@@ -1,16 +1,17 @@
 import * as T from 'three';
 import {tree,canWalk} from './layout.js';
 import {plazaTreeBase} from './town.js';
+import {santaDestinations} from './santa-destinations.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 
 // Movie M4: after the last letter, Piyo and the Santa land by the plaza tree. Every strawberry Santa pops
 // in around it, the tree grows a size bigger and fills with ornaments, a garland and a big star, and the
 // Santas thank Piyo. The grown tree stays (saved as 'tree-grown').
 // The Santas around the tree share the strawberry Santa model (light since #30); with the one who flew
-// with Piyo that makes all nine Santas.
+// with Piyo that makes every Santa.
 // The bigger tree is a second copy of the same fir model around the first one (the town's tree is merged
 // into one static mesh and cannot be scaled on its own).
-const GROW=1.2,SANTAS=8;
+const GROW=1.2,SANTAS=santaDestinations.length-1; // all but the one who flew in with Piyo
 const clamp=v=>Math.max(0,Math.min(1,v));
 const ease=t=>{t=clamp(t);return t*t*(3-2*t);};
 const pop=t=>{t=clamp(t);return t<.7?ease(t/.7)*1.15:1.15-.15*ease((t-.7)/.3);};
@@ -133,6 +134,9 @@ export function createTreeCelebration({scene,camera,fir,player,guide,grown,walkH
 
   let active=false,time=0,lineIndex=-1,done=null,spin=0;
   const center=new T.Vector3(),eye=new T.Vector3(),fromEye=new T.Vector3();
+  const ray=new T.Raycaster(),from=new T.Vector3(),to=new T.Vector3();
+  ray.camera=camera;
+  const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true;};
   let fromFov=50,reach=10;
   const LINES_AT=8.4,END=99;
   function showLine(){
@@ -168,11 +172,28 @@ export function createTreeCelebration({scene,camera,fir,player,guide,grown,walkH
       guide.position.set(gx,walkHeight(gx,gz),gz);guide.rotation.y=a+Math.PI;guide.visible=true;
       // The camera looks from Piyo's side, turned toward open paving so no house stands in front of it.
       const narrow=camera.aspect<.8;
-      const clear=(angle,d)=>[.55,.7,.85,1].every(u=>canWalk(x+Math.sin(angle)*d*u,z+Math.cos(angle)*d*u,.3));
+      const ground=(angle,d)=>[.55,.7,.85,1].every(u=>canWalk(x+Math.sin(angle)*d*u,z+Math.cos(angle)*d*u,.3));
+      // Nothing (a wall, a roof, a flower box) between the camera and the two, nor the tree, all through the turn.
+      const blockers=scene.children.filter(o=>o!==player&&o!==guide&&o!==crowd&&o!==big&&o.visible);
+      const seen=(angle,d)=>{
+        for(const sway of [-.12,0,.12])for(const lift of [0,1]){
+          const at=angle+sway;
+          from.set(x+Math.sin(at)*d,base()+2.2+lift*5,z+Math.cos(at)*d);
+          const h=.35+.4*lift,edge=outline(h)*GROW+.4;
+          const targets=[[x+Math.sin(a)*r,player.position.y+.7,z+Math.cos(a)*r],[x+Math.sin(at)*edge,base()+height*h,z+Math.cos(at)*edge]];
+          for(const [tx,ty,tz] of targets){
+            to.set(tx,ty,tz).sub(from);const length=to.length();
+            ray.set(from,to.normalize());ray.far=length;
+            if(ray.intersectObjects(blockers,true).some(hit=>hit.object.isMesh&&shown(hit.object)))return false;
+          }
+        }
+        return true;
+      };
       reach=narrow?12:10;
       spin=a;
-      found:for(const d of [reach,reach*.85,reach*.7])for(const turn of [0,.25,-.25,.5,-.5,.75,-.75,1,-1,1.3,-1.3]){
-        if(clear(a+turn,d)){spin=a+turn;reach=d;break found;}
+      const turns=[0,.25,-.25,.5,-.5,.75,-.75,1,-1,1.3,-1.3,1.6,-1.6,2,-2,2.5,-2.5,Math.PI];
+      found:for(const test of [(t,d)=>ground(t,d)&&seen(t,d),seen,ground])for(const d of [reach,reach*.85,reach*.7,reach*.55])for(const turn of turns){
+        if(test(a+turn,d)){spin=a+turn;reach=d;break found;}
       }
       fromEye.copy(camera.position);fromFov=camera.fov;
       document.body.classList.add('santa-meeting-open');skip.hidden=false;

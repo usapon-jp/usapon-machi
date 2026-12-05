@@ -39,12 +39,29 @@ export function createLights({scene}){
   const halo=haloTexture();
   const bulbGeometry=new T.SphereGeometry(.055,8,6);
   const bulbMaterials=BULBS.map(color=>new T.MeshBasicMaterial({color}));
-  const haloMaterials=BULBS.map(color=>new T.SpriteMaterial({map:halo,color,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.55}));
+  // Each lit place draws its bulbs as one instanced mesh and one set of glow points per colour, so
+  // lighting many places (up to 21 seeds) only adds a few draw calls each instead of two per bulb.
+  // Glow points are sized like the old sprites (world size / tan of half the 45° view).
+  const haloMaterials=new Map();
+  const haloMaterial=(k,size)=>{
+    const key=k+'/'+size;
+    if(!haloMaterials.has(key)){
+      const material=new T.PointsMaterial({map:halo,color:BULBS[k],size:.42*size/Math.tan(Math.PI/8),
+        sizeAttenuation:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.55});
+      material.userData.k=k;haloMaterials.set(key,material);
+    }
+    return haloMaterials.get(key);
+  };
+  const matrix=new T.Matrix4();
   function bulbs(points,group,size=1){
-    points.forEach(([x,y,z],i)=>{
-      const k=i%BULBS.length;
-      const bulb=new T.Mesh(bulbGeometry,bulbMaterials[k]);bulb.position.set(x,y,z);bulb.scale.setScalar(size);group.add(bulb);
-      const glow=new T.Sprite(haloMaterials[k]);glow.position.set(x,y,z);glow.scale.setScalar(.42*size);group.add(glow);
+    BULBS.forEach((_,k)=>{
+      const mine=points.filter((_,i)=>i%BULBS.length===k);
+      if(!mine.length)return;
+      const mesh=new T.InstancedMesh(bulbGeometry,bulbMaterials[k],mine.length);
+      mine.forEach(([x,y,z],i)=>mesh.setMatrixAt(i,matrix.makeScale(size,size,size).setPosition(x,y,z)));
+      mesh.computeBoundingSphere();group.add(mesh);
+      const geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(mine.flat(),3));
+      group.add(new T.Points(geometry,haloMaterial(k,size)));
     });
   }
   // Every place that can be lit: where Piyo stands to light it (x,z), its cost and how its lights look.
@@ -128,7 +145,7 @@ export function createLights({scene}){
   let time=0;
   function update(dt){
     time+=dt;
-    haloMaterials.forEach((m,i)=>{m.opacity=.4+.25*Math.sin(time*2.2+i*1.3);});
+    haloMaterials.forEach(m=>{m.opacity=.4+.25*Math.sin(time*2.2+m.userData.k*1.3);});
   }
   return {nearest,toggle,used,isLit:id=>lit.has(id),update};
 }
