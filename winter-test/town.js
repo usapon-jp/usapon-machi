@@ -869,10 +869,10 @@ function buildHouses(scene,batch,winter,tex,G,M) {
               add(G.ball,M.plain,thread,px+r*.99,py-hgt*.40,pz+r*.82*zk,r*.34,r*.22,r*.30*zk);
             }
           };
-          const ts=2.3;
+          const ts=1.84;
           spool(signX,iy+.01,iz-.02,.115*ts,.30*ts,0xc7616b,0xe9a0a5,true,.18);
           // 針（つり看板の糸まきにさして糸を通す）
-          add(G.box,M.plain,0xd9d9d6,signX+.17,iy+.2,iz+.02,.012,.36,.012,0,.55);
+          add(G.box,M.plain,0xd9d9d6,signX+.136,iy+.16,iz+.02,.012,.29,.012,0,.55);
           timber(0xa67552,center,1.03,face+.20,shopWindowW+.10,.12,.50);
           for(const [j,[color,stripe]] of [[0xc9384a,0xf0a0a8],[0x2f8f8a,0xa5e0d8],[0xf0c35a,0xfff0b8],[0x7a4fb5,0xc9b0ee]].entries()){
             const xx=center+(j-1.5)*.265,big=j%2?1.25:1.5;
