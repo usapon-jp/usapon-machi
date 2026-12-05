@@ -165,6 +165,18 @@ button.link { min-height:30px; background:none; border:0; color:var(--warm); tex
 #season-actions button,#season-actions select { background:#fff0dc; color:#5b303b; padding:7px 12px; font:inherit; font-weight:800; border:1px solid #e6c9b5; border-radius:18px; white-space:nowrap; }
 #season-fade { position:fixed; inset:0; z-index:9999; background:#201829; opacity:0; pointer-events:none; transition:opacity .22s; }
 #season-fade.active { opacity:1; pointer-events:auto; }
+#tailor-fade { position:absolute; inset:0; z-index:9999; background:#302338; opacity:0; pointer-events:none; transition:opacity .20s; }
+#tailor-fade.active { opacity:1; pointer-events:auto; }
+#tailor-action { position:absolute; left:50%; bottom:max(62px,calc(env(safe-area-inset-bottom) + 48px));
+  transform:translateX(-50%); z-index:5; min-height:44px; background:#fff0dc; color:#603541; font-weight:800;
+  padding:0 15px; box-shadow:0 4px 12px #38233359; white-space:nowrap; }
+body.tailor-inside :is(#map-button,#mini-toggle,#map-panel,#tbDash,#tbJump,#tbDown,#help) { display:none; }
+@media(pointer:coarse) {
+  #tailor-action { bottom:max(117px,calc(env(safe-area-inset-bottom) + 103px)); }
+}
+@media(prefers-reduced-motion:reduce) {
+  #tailor-fade { transition:none; }
+}
 
 #game header { top:max(12px,env(safe-area-inset-top)); left:calc(16px + env(safe-area-inset-left)); }
 #game header h1{font-size:clamp(13px,3vw,18px)}

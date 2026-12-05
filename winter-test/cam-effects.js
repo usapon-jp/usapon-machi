@@ -132,7 +132,14 @@ export function createCamEffects({scene,camera,rig,player,toast,shoot,live}) {
       if(!tipShown){tipShown=true;try{localStorage.setItem(TIP,'1');}catch(e){}
         setTimeout(()=>{if(rig.camMode&&!document.body.classList.contains('camfx-open'))toast('右上の ✨ で エフェクトが えらべるよ',2600);},2700);}}
   }
+  function moveTo(target){
+    for(const pool of [stars,flakes]){
+      pool.list.length=0;
+      pool.g.setDrawRange(0,0);
+      target.add(pool.P);
+    }
+  }
   mark();
-  return {tick,beforePhoto,camOn,open,select:id=>{if(FX.some(f=>f.id===id)){center(id,false);choose(id);}},
+  return {tick,beforePhoto,camOn,open,moveTo,select:id=>{if(FX.some(f=>f.id===id)){center(id,false);choose(id);}},
     inspect:()=>({sel,wait,stars:stars.list.length,flakes:flakes.list.length,open:document.body.classList.contains('camfx-open')})};
 }
