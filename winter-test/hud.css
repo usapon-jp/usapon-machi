@@ -151,7 +151,11 @@ button.link { min-height:30px; background:none; border:0; color:var(--warm); tex
 #santa-speaker { margin:0; color:#854951; font-size:12px; font-weight:800; }
 #santa-line { margin:5px 0 9px; font-size:clamp(14px,3.8vw,17px); line-height:1.55; white-space:pre-line; line-break:strict; }
 #santa-next,#santa-later { padding-inline:17px; }
-.santa-choices { display:flex; gap:10px; justify-content:center; }
+.santa-choices { display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:center; }
+/* The answer that moves on (つぎへ / いいよ) always sits in the middle, where つぎへ was tapped line after line;
+   あとでね keeps to the left edge, small, so a quick extra tap in the middle never says "later" (フミオ 2026-12-05). */
+#santa-next { grid-column:2; }
+#santa-later { grid-column:1; grid-row:1; justify-self:start; font-size:13px; padding:7px 12px; }
 #santa-later { background:#fff; color:#57323b; border-color:#dcb2a4; }
 #santa-next:focus-visible,#santa-talk:focus-visible { outline-color:#7b3e51; }
 #santa-skip { position:absolute; right:max(12px,env(safe-area-inset-right));

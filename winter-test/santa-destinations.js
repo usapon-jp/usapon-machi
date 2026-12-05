@@ -5,7 +5,7 @@
 // around the town (never in front of their own house) so Piyo finds and talks to them one by one.
 // The two Santas of the two-door house wait together, side by side.
 export const santaDestinations=[
-  {id:'letter',name:'緑のドアのお家',hint:'キラキラ光る緑のドアへ',meeting:[4.4,-69.98],easel:{u:-2.15,v:3.55,turn:.3},picture:'./assets/pictures/green-door.jpg'},
+  {id:'letter',name:'緑のドアのお家',hint:'キラキラ光る緑のドアへ',meeting:[4.4,-69.98],easel:{u:-1.62,v:2.42,turn:0},picture:'./assets/pictures/green-door.jpg'},
   {id:'gift',name:'くまさんのいるお家',hint:'くまさんのいるお家へ',meeting:[16.9,-70.3],picture:'./assets/pictures/bear-house.jpg'},
   {id:'books',name:'本屋さん',hint:'本屋さんへ',meeting:[-12,-73],picture:'./assets/pictures/bookshop.jpg'},
   {id:'lanterns',name:'ランタン屋さん',hint:'ランタン屋さんへ',meeting:[10.5,-82.5],picture:'./assets/pictures/lantern-shop.jpg'},

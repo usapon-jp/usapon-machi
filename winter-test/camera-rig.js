@@ -17,7 +17,9 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // scaled by Piyo's size here against the Halloween Piyo (eye height to feet; her witch hat is not counted),
 // so crossing the gate feels the same.
 const HALLOWEEN_SCALE=1.18;
-const followDistance=coarse=>(coarse?8.4:7.6)*HALLOWEEN_SCALE;
+// フミオ 2026-12-05: a little further out than that (Piyo a bit smaller on a phone held upright), since the
+// streets and the plaza here are tighter than the Halloween village and the camera is pulled in more often.
+const followDistance=coarse=>(coarse?8.4:7.6)*HALLOWEEN_SCALE*1.12;
 const FOLLOW_PITCH=.36, FOLLOW_AIM=1.35*HALLOWEEN_SCALE;
 // The higher follow camera keeps clear of overhanging eaves (about .4 past the walls), not only the walls.
 // A wider pad (.9) made the camera duck in for nearly every house corner while walking the narrow streets.
@@ -205,6 +207,8 @@ export function createCameraRig({camera,canvas,player,body,isBlocked,groundHeigh
     }
     // In at once; out again only after a short wait, and slowly (no pumping past every pillar and corner).
     let jump=snap;
+    // A snap (after a scene, a teleport) places the camera where it belongs at once, with no slow ease out.
+    if(snap){cur=free;hold=0;}
     // Pull in smoothly (as in the Halloween village): snapping in at once made the view jolt while walking.
     if(free<cur-.01){cur+=(free-cur)*Math.min(1,dt*PULL_IN);hold=HOLD;}
     else if(hold>0)hold-=dt;
