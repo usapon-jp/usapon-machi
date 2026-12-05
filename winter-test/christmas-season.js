@@ -26,7 +26,9 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   const FLY_LEVELS=[.9,3.6,7.2,10.8,14.4,18].map(h=>h*1.18);
   const ROOF_CLEAR=7.5;
   // The stick sits a little higher with its tip slightly up, where Piyo's wings reach it as she leans forward (game.js).
-  const BROOM_Y=.09,OLD_BROOM_Y=.24,BROOM_PITCH=-.08; // new broom: handle under Piyo's belly, feet on it
+  const BROOM_Y=.09,OLD_BROOM_Y=.24,BROOM_PITCH=-.08; // BROOM_PITCH: Halloween broom and the Santa's broom
+  // Piyo's broom tips up at the front (handle end near her wings, straw end down behind her) so her wings reach it.
+  const RIDE_BROOM={pitch:-.25,y:BROOM_Y}; // handle under Piyo's belly, feet on both sides of it
   const coarse=matchMedia('(pointer: coarse)').matches;
   const wandButton=document.querySelector('#winter-wand');
   const guideButton=document.querySelector('#north-guide');
@@ -527,6 +529,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     pickBroom.hidden=!interactive||!hasBroom||!oldBroom;
     flightHeight+=((flying?FLY_LEVELS[level]:0)-flightHeight)*Math.min(1,dt*2.6);
     if(whiteBroom){
+      whiteBroom.rotation.x=RIDE_BROOM.pitch;whiteBroom.position.y=RIDE_BROOM.y;
       whiteBroom.visible=flightHeight>.07&&pickBroom.value!=='halloween';
       if(oldBroom)oldBroom.visible=flightHeight>.07&&pickBroom.value==='halloween';
     }
@@ -560,7 +563,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   }
   const scenes={active:()=>meeting.active()||dressing.active()||!!giftScene||celebration.active(),
     frame:dt=>{meeting.frame(dt);dressing.frame(dt);giftScene?.frame(dt);celebration.frame(dt);}};
-  return {update,deliver,wandHeld:()=>magic.holding(),wandHand:magic.hand,allSantasHome,up,down,teaching:()=>!!lesson,celebration,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,movie,
+  return {RIDE_BROOM,update,deliver,wandHeld:()=>magic.holding(),wandHand:magic.hand,allSantasHome,up,down,teaching:()=>!!lesson,celebration,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,movie,
     land:()=>{flying=false;flightHeight=0;document.body.classList.remove('flying');}};
 }
 
