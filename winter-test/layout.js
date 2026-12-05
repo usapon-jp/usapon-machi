@@ -129,8 +129,8 @@ export const terraceWalls=[
 ];
 export const benches=[
   // Out of the walk between the bear house and the tree (it stood in the way to the west street): the plaza's
-  // south-west corner, facing the tree.
-  {x:-2.7,z:-67.6,yaw:2.51},
+  // south edge along the low wall by the river, facing the tree (フミオ: the bear plush in the window stays in view).
+  {x:-2.1,z:-66.8,yaw:Math.PI},
   {x:2.82,z:-77.65,yaw:.30},
   {x:25.25,z:-104.95,yaw:.22}
 ];
