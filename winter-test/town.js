@@ -971,7 +971,7 @@ function buildHouses(scene,batch,winter,tex,G,M) {
       }
     }
     if(style==='workshop'||style==='mill'){
-      const side=style==='mill'?1:-1, xx=side*w*.42;
+      const side=style==='mill'?1:-1, xx=h.id==='shelter'?-(w*.5+.42):side*w*.42; // sparrow house: tool rack stands beside the wall so the left window and edge stay clear
       timber(wood,xx,1.325,face+.55,.095,1.93,.105);
       timber(wood,xx,2.335,face+.29,.66,.095,.72,0,0,.17);
       timber(wood,xx,.59,face+.27,.76,.39,.43);
