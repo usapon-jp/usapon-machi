@@ -57,8 +57,8 @@ export function createWandMagic({scene,camera,player,wandModel}){
   }
 
   // The stick in Piyo's right wing while she holds it.
-  const wand=wandModel();wand.visible=false;wand.scale.setScalar(.8);player.add(wand);
-  const rest={x:.5,y:.78,z:.18};
+  const wand=wandModel();wand.visible=false;wand.scale.setScalar(.95);player.add(wand);
+  const rest={x:.66,y:.8,z:.3}; // out at the tip of her wing, clear of her round body
   let holding=false,swing=-1,cooldown=0,pending=null,rocket=null;
   const tip=new T.Vector3(),forward=new T.Vector3();
 

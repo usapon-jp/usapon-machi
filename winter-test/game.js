@@ -22,6 +22,7 @@ const coarse=matchMedia('(pointer: coarse)').matches;
 // Piyo here against the Halloween village Piyo, measured eye height to feet (the witch hat makes hers look taller,
 // but her body is smaller): walking speeds and the hop are scaled by this so both villages look the same on screen.
 const HALLOWEEN_SCALE=1.18;
+const RIDE_LIFT=.17; // how far Piyo's body rises to sit on the broom (christmas-season.js BROOM_Y)
 
 async function play() {
   const renderer=new T.WebGLRenderer({canvas,antialias:!coarse,powerPreference:'high-performance'});
@@ -247,7 +248,8 @@ async function play() {
     p.y=groundedY(walkHeight)+jumpY+season.height();
     const hop=jumpY===0?Math.abs(Math.sin(bob))*Math.min(.06,speed*.01):0; // half of Halloween's: without her cape the lifted feet read as floating
     const idle=speed<.4?(1+Math.sin(t*2.4))*.015:0;
-    body.position.y=(hop+idle)*HALLOWEEN_SCALE;
+    // On the broom she sits up on the stick (it passes under her, not through her middle).
+    body.position.y=(hop+idle)*HALLOWEEN_SCALE+ride*RIDE_LIFT;
   }
 
   rig.update(0,true);
@@ -263,7 +265,7 @@ async function play() {
       santa.update(dt);pictures.update(dt);
       if(santa.active())santa.frameCamera();
       else{
-        if(!window.__shotCamera)rig.update(dt,false,santa.companion());
+        if(!window.__shotCamera){rig.update(dt,false,santa.companion());season.lessonCamera(dt);}
         const wf=rig.wantedFov(camera.aspect);
         if(Math.abs(camera.fov-wf)>.05){camera.fov+=(wf-camera.fov)*Math.min(1,dt*8);camera.updateProjectionMatrix();}
       }
