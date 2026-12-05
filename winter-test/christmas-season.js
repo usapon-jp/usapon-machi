@@ -26,7 +26,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   const FLY_LEVELS=[.9,3.6,7.2,10.8,14.4,18].map(h=>h*1.18);
   const ROOF_CLEAR=7.5;
   // The stick sits a little higher with its tip slightly up, where Piyo's wings reach it as she leans forward (game.js).
-  const BROOM_Y=.14,OLD_BROOM_Y=.24,BROOM_PITCH=-.08; // new broom: handle under Piyo's belly, feet on it
+  const BROOM_Y=.09,OLD_BROOM_Y=.24,BROOM_PITCH=-.08; // new broom: handle under Piyo's belly, feet on it
   const coarse=matchMedia('(pointer: coarse)').matches;
   const wandButton=document.querySelector('#winter-wand');
   const guideButton=document.querySelector('#north-guide');
