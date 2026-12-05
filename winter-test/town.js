@@ -1019,8 +1019,22 @@ function buildHouses(scene,batch,winter,tex,G,M) {
             .073,.069,.73,0,0,.235);
         }
       }else{
-        for(let k=0;k<7;k++)box(wood,center+(k-3)*w*.088,height*.55+.35,face+.82,.065,.68,.065);
-        box(wood,center,height*.55+.7,face+.82,w*.65,.12,.1);
+        // Wrap the rail around the whole floor so it meets the wall at both ends.
+        const railZ=face+.77,half=floorWidth/2-.04,top=floor+.7,postH=.68;
+        const count=Math.max(7,Math.round(half*2/.36)+1);
+        for(let k=0;k<count;k++){
+          box(wood,center-half+k*half*2/(count-1),floor+.35,railZ,.065,postH,.065);
+        }
+        box(wood,center,top,railZ,half*2+.1,.12,.1);
+        box(wood,center,floor+.1,railZ,half*2,.06,.06);
+        const sideStart=face+.02,sideLength=railZ-sideStart;
+        for(const side of [-1,1]){
+          const sx=center+side*half;
+          for(const t of [.36,.68])box(wood,sx,floor+.35,sideStart+sideLength*t,.065,postH,.065);
+          box(wood,sx,floor+.35,sideStart+.03,.09,postH+.04,.08);
+          box(wood,sx,top,sideStart+sideLength/2,.1,.12,sideLength+.05);
+          box(wood,sx,floor+.1,sideStart+sideLength/2,.06,.06,sideLength);
+        }
       }
     }
     if(style==='letter'){
