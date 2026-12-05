@@ -338,9 +338,16 @@ export function buildTailorShop() {
   const tape = shape(scene, new T.TorusGeometry(.081, .012, 8, 32), 0xeac18a, 1.64, .713, .15);
   tape.rotation.x = -Math.PI / 2;
 
+  const staffX = 1.86, staffZ = .66, stepHeight = .49;
+  box(scene, trim, staffX, stepHeight - .04, staffZ, .49, .08, .50);
+  const legHeight = stepHeight - .08;
+  for (const dx of [-.182, .182]) for (const dz of [-.19, .19]) {
+    box(scene, darkWood, staffX + dx, legHeight / 2, staffZ + dz, .064, legHeight, .068);
+  }
+  box(scene, wood, staffX, .17, staffZ, .40, .06, .38);
   const staff = new T.Group();
-  staff.position.set(1.86, 0, .66);
-  staff.rotation.y = -Math.PI / 2;
+  staff.position.set(staffX, stepHeight, staffZ);
+  staff.rotation.y = -1.19;
   scene.add(staff);
   const yellow = 0xf9c759;
   ball(staff, yellow, 0, .34, 0, .55, .56, .47);
@@ -353,7 +360,7 @@ export function buildTailorShop() {
     ball(staff, yellow, side * .25, .307, -.008, .13, .23, .26);
   }
   ball(staff, 0xc28076, 0, .252, .216, .29, .29, .075);
-  stopAt(1.86, .66, .43, .43);
+  stopAt(staffX, staffZ, .49, .50);
 
   const partitionZ = (-halfD + booth.front) / 2;
   const partitionD = halfD + booth.front;
