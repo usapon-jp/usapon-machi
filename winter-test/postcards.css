@@ -26,8 +26,7 @@
 .pc-card.flip{transform:rotateY(180deg)}
 .pc-face{position:absolute;inset:0;border-radius:8px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:5px solid #fffaf1;box-shadow:0 8px 24px #0007;background:#fdf3e4}
 .pc-front img{width:100%;height:100%;object-fit:cover;border-radius:0;max-height:none;background:none}
-.pc-back{transform:rotateY(180deg);color:#5a3438;text-align:left;padding:3.3cqh 3.3cqh 2.8cqh;box-sizing:border-box;display:flex;flex-direction:column;
-  background:repeating-linear-gradient(#fdf3e4 0 7.3cqh,#ecd9c0 7.3cqh 7.55cqh) 0 28cqh/100% 62cqh no-repeat,#fdf3e4}
+.pc-back{transform:rotateY(180deg);color:#5a3438;text-align:left;padding:3.3cqh 3.3cqh 2.8cqh;box-sizing:border-box;display:flex;flex-direction:column;background:#fdf3e4}
 .pc-stamp{position:absolute;right:12px;top:12px;width:21%;aspect-ratio:3/4;padding:4px;background:#fff;box-shadow:0 1px 3px #0003;outline:2px dashed #e7c9a8;outline-offset:-2px;transform:rotate(3deg)}
 .pc-stamp img{width:100%;height:100%;object-fit:cover;border-radius:0;max-height:none}
 .pc-mark{position:absolute;right:21%;top:11cqh;width:20cqh;height:20cqh;border:max(1.5px,.6cqh) solid #b8404c;border-radius:50%;color:#b8404c;opacity:.8;transform:rotate(-14deg);
