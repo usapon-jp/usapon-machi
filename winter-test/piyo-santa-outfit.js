@@ -1,18 +1,27 @@
 import * as T from 'three';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
+import {lookById,wornId,saveWorn} from './wardrobe.js';
 
-const CAPES={
-  santa:{label:'サンタケープ',file:'santa-cape-wing-follow.glb'},
-  reindeer:{label:'トナカイケープ',file:'reindeer-cape-wing-follow.glb'}
-};
-const CAPE_KEY='usapon-winter-cape';
 const HAT_URL=new URL('./assets/piyo-outfit/santa-hat-fitted.glb',import.meta.url);
 const boneName=bone=>bone.name.replace(/^mixamorig:?/i,'');
+
+// Paint the cloth: {material name: colour}. The material is copied so the other looks keep theirs.
+function tint(scene,colors){
+  if(!colors)return;
+  scene.traverse(mesh=>{
+    if(!mesh.isMesh)return;
+    const paint=material=>{
+      if(colors[material.name]===undefined)return material;
+      const copy=material.clone();copy.color.set(colors[material.name]);return copy;
+    };
+    mesh.material=Array.isArray(mesh.material)?mesh.material.map(paint):paint(mesh.material);
+  });
+}
 
 function bindCape(scene,avatar,playerJoints,key){
   scene.updateMatrixWorld(true);
   const cape=new T.Group();
-  cape.name=`Piyo cape ${key}`;
+  cape.name=`Piyo look ${key}`;
   const meshes=[];
   scene.traverse(mesh=>{if(mesh.isSkinnedMesh)meshes.push(mesh);});
   if(!meshes.length)throw new Error('Cape has no skinned mesh');
@@ -70,30 +79,29 @@ export function createSantaOutfit(body){
   mesh(new T.SphereGeometry(.037,12,8),clasp,outfit,0,.79,.247);
   // The hand-made hat and cape above are only a fallback when a GLB cannot be loaded.
   const parts=[hat,outfit].map(object=>({object,scale:object.scale.clone()}));
-  const loader=new GLTFLoader(), capes=new Map(), failed=new Set();
-  let fittedHat=null, hatPop=null, hatLoading=false;
+  const loader=new GLTFLoader(), looks=new Map(), failed=new Set();
+  let fittedHat=null, hatPop=null, hatLoading=false, hatCloth=null, hatColor=null;
   let wearing=false;
-  let active='santa', pending=false;
-  let preferred=active;
-  try{if(localStorage.getItem(CAPE_KEY)==='reindeer')preferred='reindeer';}catch{}
+  let active=wornId(), pending=false;
+  let pick=null;
   const menu=document.querySelector('.village-chips');
   const picker=document.createElement('button');
   picker.id='winter-cape-picker';
   picker.type='button';
+  picker.setAttribute('aria-label','おきがえ');
+  picker.title='おきがえ';
   picker.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.5h8l4.5 13.3c-2.4 1.6-5.1 2.1-8.5 2.1s-6.1-.5-8.5-2.1L8 4.5Zm0 0c.6 2.1 1.9 3.2 4 3.2s3.4-1.1 4-3.2M12 10.5h.01M12 14h.01"/></svg>';
-  const otherCape=()=>active==='santa'?'reindeer':'santa';
-  // Nothing is worn until the hat and the first cape have both arrived (or failed), so the
+  const look=()=>lookById(active)??lookById('santa');
+  // Nothing is worn until the hat and the clothes have both arrived (or failed), so the
   // fallback shapes never flash on screen while the GLBs are still loading.
-  const ready=()=>(!!fittedHat||failed.has('hat'))&&(capes.has(active)||failed.has(active));
+  const ready=()=>(!!fittedHat||failed.has('hat'))&&(looks.has(active)||failed.has(active));
   function refresh(){
-    const on=wearing&&ready();
-    hat.visible=on&&!fittedHat;
-    if(fittedHat)fittedHat.visible=on;
-    outfit.visible=on&&!capes.has(active);
-    for(const [key,cape] of capes)cape.visible=on&&key===active;
-    const label=`${CAPES[otherCape()].label}に着替える`;
-    picker.setAttribute('aria-label',label);
-    picker.title=label;
+    const on=wearing&&ready(), current=look();
+    hat.visible=on&&!fittedHat&&current.hat;
+    if(fittedHat)fittedHat.visible=on&&current.hat;
+    if(hatCloth)hatCloth.color.set(current.hatTint??hatColor);
+    outfit.visible=on&&!looks.has(active);
+    for(const [key,parts] of looks)for(const object of parts.objects)object.visible=on&&key===active;
     picker.disabled=pending;
     if(wearing&&menu){if(!picker.isConnected)menu.append(picker);}
     else picker.remove();
@@ -105,6 +113,9 @@ export function createSantaOutfit(body){
     hatLoading=true;
     try{
       const {scene}=await loader.loadAsync(HAT_URL.href);
+      // The hat's red is shared with no one else, so the tailor's looks can recolour it.
+      scene.traverse(mesh=>{if(mesh.isMesh&&mesh.material.name==='santa_red'){mesh.material=mesh.material.clone();hatCloth=mesh.material;}});
+      hatColor=hatCloth?.color.clone();
       const mount=new T.Group();
       mount.name='Piyo fitted Santa hat';
       // The hat is authored in Piyo's rest coordinates. Use the bind pose so
@@ -133,38 +144,71 @@ export function createSantaOutfit(body){
       hatLoading=false;refresh();
     }
   }
-  async function wearCape(key,save=true){
-    if(pending)return;
-    pending=true;refresh();
-    try{
-      if(!capes.has(key)){
-        const url=new URL(`./assets/piyo-outfit/${CAPES[key].file}`,import.meta.url);
-        const {scene}=await loader.loadAsync(url.href);
-        const cape=bindCape(scene,avatar,playerJoints,key);
-        // A skinned cape ignores its own scale (attached bind mode), so the pop scales the
-        // cloth in the bind pose instead: about the middle of its neckline.
-        cape.userData.pop=[];
-        cape.traverse(mesh=>{
-          if(!mesh.isSkinnedMesh)return;
-          mesh.geometry.computeBoundingBox();
-          const box=mesh.geometry.boundingBox,center=box.getCenter(new T.Vector3());
-          cape.userData.pop.push({mesh,bind:mesh.bindMatrix.clone(),pivot:new T.Vector3(center.x,box.max.y,center.z)});
-        });
-        capes.set(key,cape);
+  // A small hard piece (a headband, a hood ...) made in Piyo's rest coordinates rides on the head bone.
+  function mountOnHead(scene){
+    const head=playerJoints.get('Head');
+    if(!head)throw new Error('Piyo has no head bone');
+    const mount=new T.Group();
+    mount.matrix.copy(head.inverse);
+    mount.matrixAutoUpdate=false;
+    scene.updateMatrixWorld(true);
+    const box=new T.Box3().setFromObject(scene),center=box.getCenter(new T.Vector3());
+    const pop=new T.Group();pop.position.set(center.x,box.min.y,center.z);
+    const seat=new T.Group();seat.position.copy(pop.position).negate();
+    seat.add(scene);pop.add(seat);mount.add(pop);
+    mount.visible=false;
+    head.bone.add(mount);
+    return {mount,pop};
+  }
+  async function loadLook(key){
+    const definition=lookById(key);
+    if(!definition)throw new Error(`Unknown look ${key}`);
+    const loaded={objects:[],pop:[],rigid:[]};
+    for(const part of definition.parts){
+      const url=new URL(`./assets/piyo-outfit/${part.file}`,import.meta.url);
+      const {scene}=await loader.loadAsync(url.href);
+      tint(scene,definition.tint);
+      if(part.mount==='head'){
+        const {mount,pop}=mountOnHead(scene);
+        loaded.objects.push(mount);loaded.rigid.push(pop);
+        continue;
       }
+      const cape=bindCape(scene,avatar,playerJoints,key);
+      // A skinned cape ignores its own scale (attached bind mode), so the pop scales the
+      // cloth in the bind pose instead: about the middle of its neckline.
+      cape.traverse(mesh=>{
+        if(!mesh.isSkinnedMesh)return;
+        mesh.geometry.computeBoundingBox();
+        const box=mesh.geometry.boundingBox,center=box.getCenter(new T.Vector3());
+        loaded.pop.push({mesh,bind:mesh.bindMatrix.clone(),pivot:new T.Vector3(center.x,box.max.y,center.z)});
+      });
+      loaded.objects.push(cape);
+    }
+    return loaded;
+  }
+  async function wear(key,{save=true,animate=false}={}){
+    if(pending||!lookById(key))return false;
+    pending=true;refresh();
+    if(pop<1){pop=1;setPop(1,0);} // finish a pop still running on the clothes she takes off
+    let ok=true;
+    try{
+      if(!looks.has(key))looks.set(key,await loadLook(key));
       failed.delete(key);
-      active=preferred=key;
-      if(save)try{localStorage.setItem(CAPE_KEY,key);}catch{}
+      active=key;
+      if(save)saveWorn(key);
     }catch(error){
-      console.warn('Could not load Piyo cape',error);
+      console.warn('Could not load Piyo look',key,error);
+      ok=false;
       failed.add(key);
-      // The first cape failed: fall back to the hand-made one rather than wearing nothing.
-      if(!capes.has(active))failed.add(active);
+      // The first look failed: fall back to the hand-made cape rather than wearing nothing.
+      if(!looks.has(active))failed.add(active);
     }finally{
       pending=false;refresh();
     }
+    if(ok&&animate&&wearing)popWaiting=true;
+    return ok;
   }
-  picker.addEventListener('click',()=>wearCape(otherCape()));
+  picker.addEventListener('click',()=>pick?.());
 
   // A short pop when Piyo puts the clothes on: the clothes grow out of her with a little
   // overshoot and Piyo herself bounces once. It waits until the clothes have loaded.
@@ -174,7 +218,9 @@ export function createSantaOutfit(body){
   function setPop(s,b){
     for(const {object,scale} of parts)object.scale.copy(scale).multiplyScalar(s);
     hatPop?.scale.setScalar(s);
-    for(const cape of capes.values())for(const {mesh,bind,pivot} of cape.userData.pop){
+    const current=looks.get(active);
+    for(const group of current?.rigid??[])group.scale.setScalar(s);
+    for(const {mesh,bind,pivot} of current?.pop??[]){
       // bind * translate(pivot) * scale(s) * translate(-pivot)
       popScale.makeScale(s,s,s).setPosition(pivot.x*(1-s),pivot.y*(1-s),pivot.z*(1-s));
       mesh.bindMatrix.multiplyMatrices(bind,popScale);
@@ -196,9 +242,9 @@ export function createSantaOutfit(body){
     setPop(s,Math.sin(pop*Math.PI)*.07);
   }
   // Load the hat and the cape Piyo will wear (hidden) right away, so they are ready for the
-  // "ぽんっ！" in the tree plaza. The reindeer cape still loads when she switches to it.
+  // "ぽんっ！" in the tree plaza. Other looks load when she first puts them on.
   loadHat();
-  wearCape(preferred,false);
+  wear(active,{save:false});
   show(false);
-  return {show,update,wearing:()=>wearing};
+  return {show,update,wearing:()=>wearing,wear,current:()=>active,busy:()=>pending,onPick:fn=>{pick=fn;}};
 }

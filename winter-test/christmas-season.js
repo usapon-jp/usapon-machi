@@ -9,7 +9,7 @@ import {createTreeCelebration} from './tree-celebration.js';
 const seasons=window.VillageSeasons;
 // Small star used for ひかりのたね (no emoji in the UI).
 const SEED='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z"/></svg>';
-export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,canInteract,letterDoor,fir,busy=()=>false,seedTotal=()=>3,otherSantas=()=>[],tailorOpen=()=>{}}){
+export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,canInteract,letterDoor,fir,busy=()=>false,seedTotal=()=>3,otherSantas=()=>[],tailorOpen=()=>{},closet=null}){
   const fromGate=new URLSearchParams(location.search).get('from')==='gate';
   if(!fromGate&&!seasons.owns('halloween-visited'))seasons.grant('started-christmas');
   const inventory=seasons.inventory();
@@ -188,6 +188,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     if(!helpItems)return;
     const seeds=Math.max(0,seedTotal()-lights.used());
     const rows=[
+      {name:'おきがえ',have:dressed&&!!closet,text:closet?.summary()??'',open:()=>closet.openCloset(),button:'おきがえを ひらく'},
       {name:'おてがみ',have:dressed,text:`まいごの いちごサンタに 話しかけて、お手紙の お家まで 送りとどけよう（いま ${lettersDone()}/${lettersTotal()}）。`},
       {name:'まほうの スティック',have:hasWand,card:'stick',text:'杖の ボタンで もつと、キラキラと 花火が つかえるよ。'},
       {name:'ひかりのたね',have:hasWand&&seasons.owns('seed-told'),card:'seeds',text:`スティックを もって 街灯や もみの木の そばで「ひからせる」。のこり ${seeds}こ。`},
@@ -201,6 +202,11 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       text.innerHTML=row.have?`<b>${row.name}</b><br>`:'<b>？？？</b><br>';
       text.append(row.have?row.text:'まだ もっていないよ');
       item.append(text);
+      if(row.have&&row.open){
+        const button=document.createElement('button');button.type='button';button.className='btn sub';button.textContent=row.button;
+        button.addEventListener('click',()=>{hud.closeModal('mHelp');row.open();});
+        item.append(button);
+      }
       if(row.have&&row.card){
         const button=document.createElement('button');button.type='button';button.className='btn sub';button.textContent='カードを見る';
         button.addEventListener('click',()=>{hud.closeModal('mHelp');showCard(row.card,null,false,true);});
