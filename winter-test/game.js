@@ -81,7 +81,7 @@ async function play() {
   let stride=0;
   function walkPose(dt,mode,phase,t,wave,ride=0){
     stride+=((mode==='walk'?1:mode==='run'?1.35:0)-stride)*Math.min(1,dt*10);
-    const mv=stride*(1-ride),air=mode==='air',sp=Math.sin(phase),sp2=sp; // wings swing once per step pair (the step rhythm is quicker than in the Halloween village)
+    const mv=stride*(1-ride),air=mode==='air',sp=Math.sin(phase),sp2=Math.sin(phase*2); // as in the Halloween village: wings flap twice per step pair
     const B=BROOM_POSE,r=ride,w=1-ride;
     poseXYZ('Hips',r*B.hips,0,sp*.07*mv);poseXYZ('Spine',r*B.lean,0,-sp*.05*mv);poseXYZ('Head',r*B.head,0,sp*.06*mv);
     // A cape amplifies wing motion. Keep its walking swing close to the body.
@@ -90,7 +90,7 @@ async function play() {
     const ra=air?.95+Math.sin(t*14+1)*.25:.08+Math.sin(t*2.2+1.5)*.04+wingStride*(.35-.35*sp2);
     poseXYZ('LeftArm',r*B.armX,r*B.armY,la*w+r*B.armZ);
     poseXYZ('RightArm',r*B.armX,-r*B.armY*(1-wave),-ra*(1-wave)*w-r*B.armZ*(1-wave));
-    poseXYZ('LeftUpLeg',(air?.5:sp*.62*mv)*w+r*B.leg,0,0);poseXYZ('RightUpLeg',(air?-.3:-sp*.62*mv)*w+r*B.leg,0,0);
+    poseXYZ('LeftUpLeg',(air?.5:sp*.5*mv)*w+r*B.leg,0,0);poseXYZ('RightUpLeg',(air?-.3:-sp*.5*mv)*w+r*B.leg,0,0);
   }
   const arm=bones.RightArm?{bone:bones.RightArm.b}:null;
   let bob=0,jumpY=0,jumpV=0,wave=0,ride=0;
@@ -319,11 +319,13 @@ async function play() {
     wave+=((rig.camMode&&rig.selfie&&still&&jumpY===0?1:0)-wave)*(1-Math.exp(-dt*8));
     // Step rhythm and the little hop of the Halloween village (speed in Halloween units).
     const speed=step/Math.max(dt,.001)/HALLOWEEN_SCALE;
-    // Steps follow the distance walked (about .7 m a step), so her feet keep up with the ground instead of
-    // sliding; without the Halloween cape the slower Halloween cadence read as skating.
-    bob+=speed>.4?step*4.5:dt*1.5;
+    // Same step rhythm as the Halloween village (phase += dt*(5+speed*1.15)). Steps tied to the distance walked
+    // (step*4.5) ran 2.3x faster, so her hips and head rocked side to side far more often than there.
+    // In the tailor shop she is smaller, so her steps come a little quicker.
+    const gait=inTailor?speed/TAILOR_PLAYER_SCALE:speed;
+    bob+=speed>.4?dt*(5+gait*1.15):dt*1.5;
     ride+=((season.height()>.07?1:0)-ride)*Math.min(1,dt*5);
-    walkPose(dt,jumpY>0?'air':speed>5.5?'run':speed>.4?'walk':'idle',inTailor?bob/TAILOR_PLAYER_SCALE:bob,t,wave,ride);
+    walkPose(dt,jumpY>0?'air':speed>5.5?'run':speed>.4?'walk':'idle',bob,t,wave,ride);
     if(arm)arm.bone.rotation[WAVE.axis]+=wave*(WAVE.amt+Math.sin(t*9)*.12);
     // Feet are placed first with the body at rest, then the hop only lifts her (never into the paving).
     body.position.y=0;
