@@ -91,14 +91,14 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   const handOver=makeHandOver(T,scene);
   let giftScene=null,giftAfter=null;
   let nearOthers=[];
-  function giveGift(lines,handAt,item,onDone,{last='ありがとう',keep=false,handSize=.9}={}){
-    guideToPlayer();
+  function giveGift(lines,handAt,item,onDone,{last='ありがとう',keep=false,handSize=.9,placed=false,shot=null}={}){
+    if(!placed)guideToPlayer();
     guide.rotation.y=Math.atan2(player.position.x-guide.position.x,player.position.z-guide.position.z);
     giftAfter=onDone;
     giftScene=window.SantaGuide.encounter(T,camera,guide,'いちごサンタ',lines,{
       // open ground, not a raised terrace behind a wall, and not right by another Santa waiting in the town
       last,clear:(x,z,room=.4)=>canWalk(x,z,room)&&walkHeight(x,z)<player.position.y+.35&&!nearOthers.some(([ox,,oz])=>Math.hypot(x-ox,z-oz)<.75+room),
-      pair:()=>player.position,facePair:yaw=>{player.rotation.y=yaw(player.rotation.y);},
+      pair:()=>player.position,facePair:yaw=>{player.rotation.y=yaw(player.rotation.y);},shot,
       onLine:index=>{if(index===handAt&&item)handOver.start(item(),guide.position,player.position,()=>sparkle.start(player.position),handSize);}
     });
     giftScene.begin(player.position,()=>{
@@ -217,7 +217,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   // Coins only exist in the Christmas town (window.WinterCoins, winter-coins.js); without it the scene still plays.
   const COIN_GIFT=3;
   const tailor=houses.find(h=>h.id==='tailor');
-  const tailorSpot=front(tailor,1.7);
+  const tailorSpot=front(tailor,1.1); // just past the doorsteps, so the scene camera stands well out in the street
   let pendingCoins=false,bankCoins=0;
   // Called after each Santa is taken home: from the 2nd letter on, coins are open.
   function letterHome(){
@@ -238,21 +238,28 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       showCard('coins',()=>runSteps(tailorSteps,atTailor),true);
     },{last:'いこう！',keep:true});
   }
-  const tailorSteps=[{say:'仕立て屋さんへ いこう！\n窓辺に 糸が かざってある お店だよ',event:'tailor',praise:'ついたね！'}];
+  const tailorSteps=[{say:'仕立て屋さんへ いこう！\n窓に 糸が かざってある お店だよ',event:'tailor',praise:'ついたね！'}];
   function atTailor(){
-    // Side by side along the shop front, both turned to it, so the camera (behind Piyo, on the street)
-    // shows the shop and its door behind the two.
-    const p=player.position,outX=Math.sin(tailor.yaw),outZ=Math.cos(tailor.yaw);
-    player.rotation.y=Math.atan2(-outX,-outZ);
-    placed:for(const room of [.7,.45])for(const reach of [1.45,1.2,1.7])for(const side of [1,-1]){
-      const x=p.x+outZ*reach*side,z=p.z-outX*reach*side;
-      if(canWalk(x,z,room)&&Math.abs(walkHeight(x,z)-p.y)<.4){guide.position.set(x,walkHeight(x,z),z);break placed;}
+    // Staged in front of the shop: the Santa by the spool window, Piyo on the other side of the red door
+    // (clear of where the 営業中 sign will pop up), and a fixed camera out in the street facing the shop.
+    const c=Math.cos(tailor.yaw),sn=Math.sin(tailor.yaw);
+    const at=(u,out)=>{const v=tailor.d/2+out;return [tailor.x+u*c+v*sn,tailor.z-u*sn+v*c];};
+    const [px,pz]=at(.65,1.6),[gx,gz]=at(-.95,1.6);
+    let placed=false;
+    if(canWalk(px,pz,.3)&&canWalk(gx,gz,.3)){
+      player.position.set(px,walkHeight(px,pz),pz);
+      guide.position.set(gx,walkHeight(gx,gz),gz);guide.visible=true;placed=true;
     }
+    const ground=player.position.y;
+    const shot=placed?aspect=>{
+      const wide=aspect>=.8,[cx,cz]=at(wide?-.7:-.2,wide?5.2:6.4),[tx,tz]=at(wide?-.45:-.15,1.2); // wide: a little toward the spool window, away from the next house's wall
+      return {from:[cx,Math.max(ground,walkHeight(cx,cz))+.95,cz],to:[tx,ground+.62,tz]};
+    }:null;
     giveGift([
       'ここだよ！ 窓辺に\n糸が かざってあるでしょ？',
       'ここが 仕立て屋さん！ コインで\nすきな おようふくと こうかん してね。',
       'じゃあ、またね！\nほかの サンタも よろしくね。'
-    ],-1,null,endCoins,{last:'またね！'});
+    ],-1,null,endCoins,{last:'またね！',placed,shot});
   }
   function endCoins(){
     if(!lesson)return;
@@ -326,10 +333,16 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       const total=window.WinterCoins?.total?.();
       card.querySelector('#item-title').textContent='コイン'+(got?' GET！':'');
       card.querySelector('#item-picture').innerHTML=coinPicture();
-      card.querySelector('#item-text').textContent=(got?`コインを ${COIN_GIFT}まい もらったよ！`
-        +(bankCoins?`\nちょきんばこの コイン ${bankCoins}まいも いっしょに おさいふへ。`:''):'')
-        +(total!==undefined?`\nいま もっている コイン：${total}まい`:'')
-        +'\n仕立て屋さんで おようふくと こうかん できるよ。\nいちごサンタを 送りとどけると もらえるよ。\nコインは この 城下町だけで つかえるよ。';
+      // Short lines that fit a phone card (the card also breaks only at spaces, hud.css).
+      card.querySelector('#item-text').textContent=[
+        got&&`コインを ${COIN_GIFT}まい もらったよ！`,
+        got&&bankCoins&&`ちょきんばこの コイン ${bankCoins}まいも\nいっしょに おさいふへ。`,
+        total!==undefined&&`いま もっている コイン：${total}まい`,
+        '',
+        '仕立て屋さんで おようふくと\nこうかん できるよ。',
+        'いちごサンタを 送りとどけると\nまた もらえるよ。',
+        'コインは この 城下町だけで\nつかえるよ。'
+      ].filter(line=>line!==false&&line!==undefined&&line!==0).join('\n').replace(/^\n/,'');
       if(got)bankCoins=0;
       hud.openModal('mItem');return;
     }
