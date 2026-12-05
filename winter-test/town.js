@@ -873,10 +873,10 @@ function buildHouses(scene,batch,winter,tex,G,M) {
           spool(signX,iy+.01,iz-.02,.115*ts,.30*ts,0xc7616b,0xe9a0a5,true,.18);
           // 針（つり看板の糸まきにさして糸を通す）
           add(G.box,M.plain,0xd9d9d6,signX+.136,iy+.16,iz+.02,.012,.29,.012,0,.55);
-          timber(0xa67552,center,1.03,face+.20,shopWindowW+.10,.12,.50);
+          timber(0xa67552,center,.862,face+.17,shopWindowW+.20,.08,.30);
           for(const [j,[color,stripe]] of [[0xc9384a,0xf0a0a8],[0x2f8f8a,0xa5e0d8],[0xf0c35a,0xfff0b8],[0x7a4fb5,0xc9b0ee]].entries()){
             const xx=center+(j-1.5)*.265,big=j%2?1.25:1.5;
-            spool(xx,1.09+.15*big,face+.30,.083*big,.30*big,color,stripe);
+            spool(xx,.902+.15*big,face+.19,.083*big,.30*big,color,stripe);
           }
         }else if(h.id==='lanterns'){
           const domed=lanternGeometry(10,[[.296,.235],[.347,.255],[.343,.291],[.296,.33],[.265,.405],
