@@ -1,0 +1,14 @@
+/* おきがえ・仕立て屋さんの画面（wardrobe-ui.js） */
+.wd-sheet { position:relative; }
+.wd-sheet #wd-note { margin:4px 0 10px; }
+.wd-purse { display:inline-flex; align-items:center; gap:5px; margin-top:4px; color:#7b3e51; }
+#wd-list { display:grid; gap:6px; text-align:left; }
+.wd-item { display:flex; align-items:center; gap:9px; padding:6px 8px; border-radius:14px; background:#fff; border:1px solid #ecd3c2; }
+.wd-item.on { background:#fff0d6; border-color:#e8b46a; }
+.wd-swatch svg { width:34px; height:34px; display:block; }
+.wd-name { flex:1; font-weight:800; font-size:13.5px; }
+.wd-price { display:inline-flex; align-items:center; gap:3px; font-weight:800; color:#7b5a1d; font-size:13px; }
+.wd-item .btn { min-height:34px; padding:0 12px; font-size:12.5px; flex:none; }
+.wd-item .btn.sub { background:#f3e6da; color:#8d6d74; border-color:#ecd3c2; }
+.wd-coin { display:inline-block; width:15px; height:15px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#fff3b8,#f2c14e 55%,#c98d1c); box-shadow:inset 0 0 0 1.5px #b07a17; }
+#wd-list .small { margin:6px 0 0; text-align:center; }

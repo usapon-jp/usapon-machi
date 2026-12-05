@@ -7,6 +7,7 @@ import { createPostcards } from './postcards.js';
 import { createPhoto } from './photo.js';
 import { createCamEffects } from './cam-effects.js';
 import {createSantaOutfit} from './piyo-santa-outfit.js';
+import {createWardrobeUI} from './wardrobe-ui.js';
 import {createChristmasSeason} from './christmas-season.js';
 import {createSantaParty} from './strawberry-event.js';
 import {santaDestinations} from './santa-destinations.js';
@@ -156,10 +157,11 @@ async function play() {
   const fx=createCamEffects({scene,camera,rig,player,toast:hud.toast,shoot:photo.shoot,live:()=>!hud.anyModal()});
   photo.setFx(fx);
   const outfit=createSantaOutfit(body);
+  const wardrobe=createWardrobeUI({hud,outfit});
   // ひかりのたね: 5 trial seeds with the stick (the first letter), then 2 more for each other Santa taken home.
   const seedTotal=()=>3+2*santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id)&&
     (definition.id==='letter'?window.VillageSeasons.owns('letter-found'):window.VillageSeasons.owns('santa-letter-'+definition.id))).length;
-  const season=createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,letterDoor:town.letterDoor,fir:town.fir,seedTotal,
+  const season=createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,closet:wardrobe,letterDoor:town.letterDoor,fir:town.fir,seedTotal,
     tailorOpen:()=>pictures.reveal('tailor-open'), // the 営業中 sign pops up as the coin scene ends (M2)
     otherSantas:()=>santa.inspect().santas.filter(other=>other.visible).map(other=>other.actor),
     canInteract:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!santa.busy()});
@@ -247,7 +249,7 @@ async function play() {
         player.scale.setScalar(TAILOR_PLAYER_SCALE);
         player.position.set(0,0,1.25);
         player.rotation.y=Math.PI;
-        rig.yaw=0;rig.pitch=.77;rig.dist=7.95;
+        rig.yaw=0;rig.pitch=canvas.clientWidth<canvas.clientHeight*.84?.98:.77;rig.dist=7.95; // portrait: look down more so the room fills the tall screen
         place.textContent='仕立て屋さん';
         viewButton.hidden=true;
       }else{
@@ -276,7 +278,16 @@ async function play() {
       tailor??=buildTailorShop();
       changeRoom(true);
     }else if(action==='exit')changeRoom(false);
-    else if(action==='staff')hud.toast('いらっしゃい！\nお着替えは 奥のカーテンの中で どうぞ');
+    else if(action==='staff'){
+      // コインが開くまで（2人目のサンタを届けるまで）は お話だけ
+      if(window.WinterCoins?.open?.())wardrobe.openShop();
+      else hud.toast('いらっしゃい！\nコインを もってきてくれたら、\nすてきな おようふくと こうかん するよ');
+    }
+    else if(outfit.wearing()){
+      // 試着室: カーテンを しめて おきがえ。とじたら カーテンが あく
+      tailor.setPrivacy(true);
+      wardrobe.openCloset(()=>tailor.setPrivacy(false));
+    }
     else tailor.toggleCurtain();
   }
   tailorButton.addEventListener('click',useTailorAction);
@@ -376,7 +387,7 @@ async function play() {
       fx.tick(dt);
       const shopAction=tailorAction();
       const shopLabel=shopAction==='enter'?'仕立て屋さんに はいる':shopAction==='exit'?'お店を でる':
-        shopAction==='staff'?'店員さんと はなす':shopAction==='fitting'?tailor.curtainLabel():null;
+        shopAction==='staff'?'店員さんと はなす':shopAction==='fitting'?(outfit.wearing()?'おきがえ する':tailor.curtainLabel()):null;
       tailorButton.hidden=!shopLabel;
       if(shopLabel&&tailorButton.textContent!==shopLabel)tailorButton.textContent=shopLabel;
       mapTimer+=dt;
