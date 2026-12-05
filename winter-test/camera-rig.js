@@ -19,10 +19,14 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const HALLOWEEN_SCALE=1.18;
 const followDistance=coarse=>(coarse?8.4:7.6)*HALLOWEEN_SCALE;
 const FOLLOW_PITCH=.36, FOLLOW_AIM=1.35*HALLOWEEN_SCALE;
-// The higher follow camera keeps clear of overhanging eaves and roof edges, not only the walls.
-const FOLLOW_EAVES=.9;
+// The higher follow camera keeps clear of overhanging eaves (about .4 past the walls), not only the walls.
+// A wider pad (.9) made the camera duck in for nearly every house corner while walking the narrow streets.
+const FOLLOW_EAVES=.5;
 const FOLLOW_MIN=3.6*HALLOWEEN_SCALE, FOLLOW_MAX=13*HALLOWEEN_SCALE;
 const FLIGHT_MIN=2.4*HALLOWEEN_SCALE;
+// Pull in fairly gently, then stay in for a while and ease back out slowly, so that walking past a row of houses
+// reads as one calm move in and one calm move out instead of pumping in and out at every corner.
+const PULL_IN=4, HOLD=2.5, EASE_OUT=.4;
 
 export function createCameraRig({camera,canvas,player,body,isBlocked,groundHeight,walkHeight,blocked=()=>false,coarse=false}) {
   const rig={
@@ -178,6 +182,7 @@ export function createCameraRig({camera,canvas,player,body,isBlocked,groundHeigh
     // How far out the camera may go before walls, buildings or banks get in the way.
     // On the broom the camera keeps at least the Halloween village's 2.4 (scaled) from Piyo: pulled in closer
     // past the tree or the roofs, it cut off her face and hat at the top of the screen.
+    // Walking, a wall right behind Piyo may still bring the camera close: a fixed minimum put it inside the house.
     const nearest=lift>1?Math.min(1,FLIGHT_MIN/d):.16;
     let free=1;
     for(let t=.1;t<=1.01;t+=.075){
@@ -186,10 +191,10 @@ export function createCameraRig({camera,canvas,player,body,isBlocked,groundHeigh
     }
     // In at once; out again only after a short wait, and slowly (no pumping past every pillar and corner).
     let jump=snap;
-    // Pull in quickly but smoothly (as in the Halloween village): snapping in at once made the view jolt while walking.
-    if(free<cur-.01){cur+=(free-cur)*Math.min(1,dt*7);hold=.6;}
+    // Pull in smoothly (as in the Halloween village): snapping in at once made the view jolt while walking.
+    if(free<cur-.01){cur+=(free-cur)*Math.min(1,dt*PULL_IN);hold=HOLD;}
     else if(hold>0)hold-=dt;
-    else cur+=(free-cur)*Math.min(1,dt*1.1);
+    else cur+=(free-cur)*Math.min(1,dt*EASE_OUT);
     // Taking off from a spot where the walking camera was pulled in: back out to that distance without the wait.
     if(cur<nearest)cur=snap?nearest:cur+(nearest-cur)*Math.min(1,dt*7);
     desired.lerpVectors(head,desired,cur);
