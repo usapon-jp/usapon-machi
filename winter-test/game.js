@@ -94,7 +94,7 @@ async function play() {
   // hanging from the body on both sides of the handle and the wings in their own shape along her sides,
   // tips turned forward and down toward the handle like the reference sheet. Only bone rotations: moving the shoulder or hip bones
   // stretched the wings and pulled the feet off the body (ride = 0..1 blends it in).
-  const BROOM_POSE={hips:.1,lean:.15,head:-.15,armX:-.52,armY:-1.3,armZ:.25,leg:-.2,legOut:-.1};
+  const BROOM_POSE={hips:.1,lean:.15,head:-.15,armX:-.52,armY:-1.9,armZ:.25,leg:-.2,legOut:-.1};
   const WAND_ARM={tuck:0,push:.06,pitch:-.55,raise:.55,len:.27,grip:.2,rest:new T.Vector3(-.85,-.45,.2).normalize(),dir:new T.Vector3(-.32,1,.35).normalize()};
   let wandArmW=0;
   // The rig has no hand bone (same as the Halloween village): the stick sits at the tip of the short right wing.
