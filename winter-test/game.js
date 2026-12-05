@@ -3,6 +3,7 @@ import { buildPlayer, buildTown } from './town.js';
 import { createHud } from './hud.js';
 import { createCameraRig } from './camera-rig.js';
 import { createAlbum } from './album.js';
+import { createPostcards } from './postcards.js';
 import { createPhoto } from './photo.js';
 import { createCamEffects } from './cam-effects.js';
 import {createSantaOutfit} from './piyo-santa-outfit.js';
@@ -142,6 +143,8 @@ async function play() {
   // When every Santa is home, the last one gives Piyo the broom (christmas-season.js).
   window.SantaLetters={total:()=>santaList.length,done:()=>santaList.filter(definition=>santaHome(definition.id)).length};
   const checkAllHome=()=>{if(santaList.every(definition=>santaHome(definition.id)))season.allSantasHome();};
+  const postcards=createPostcards({hud,definitions:santaList,isHome:santaHome,
+    canOpen:()=>!rig.camMode&&!santa.busy()&&!season.meeting.active()&&!season.teaching()});
   const pictures=createChristmasPictures({scene,definitions:santaList,walkHeight,isHome:santaHome});
   const santa=createSantaParty({scene,camera,player,walkHeight,doors:town.letterDoors,hud,
     definitions:santaList,
@@ -151,6 +154,7 @@ async function play() {
     onSign:id=>pictures.reveal(id),
     onDelivered:(id,farewell)=>{
       pictures.reveal(id); // when the scene was skipped before the sign popped
+      postcards.give(id); // お礼の はがき (postcards.js)
       if(id==='letter'){season.deliver(farewell);checkAllHome();return;}
       const saved=window.VillageSeasons.grant('santa-letter-'+id);
       if(farewell)hud.toast(farewell,3200);
@@ -301,7 +305,7 @@ async function play() {
       camera:camera.position.toArray().map(v=>+v.toFixed(2)),fov:+camera.fov.toFixed(1),
       rig:{yaw:rig.yaw,pitch:rig.pitch,dist:rig.dist,camMode:rig.camMode,selfie:rig.selfie,zoom:rig.zoom},fx:fx.inspect(),photo:photo.inspect()
     });
-    window.townTest={WAVE,BROOM_POSE,rig,photo,fx,hud,player,season,santa:santa.inspect,arrive:santa.testArrival,door:town.letterDoor,pictures,
+    window.townTest={postcards,WAVE,BROOM_POSE,rig,photo,fx,hud,player,season,santa:santa.inspect,arrive:santa.testArrival,door:town.letterDoor,pictures,
       // inspect only: hold the camera at a spot to check something (pass null to let it follow again)
       shot:(from,to)=>{window.__shotCamera=!!from;if(from){camera.position.set(...from);camera.lookAt(...to);}},teleport:(x,z,yaw)=>{player.position.set(x,walkHeight(x,z),z);if(yaw!==undefined)rig.yaw=yaw;rig.update(0,true);}};
   }
