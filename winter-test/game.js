@@ -49,7 +49,7 @@ async function play() {
       if(!o.isBone)return;
       o.parent.getWorldQuaternion(parentQ);
       const pq=bodyQ.clone().multiply(parentQ);
-      bones[o.name.replace(/^mixamorig:?/,'')]={b:o,q:o.quaternion.clone(),pq,pqi:pq.clone().invert(),p0:o.position.clone()};
+      bones[o.name.replace(/^mixamorig:?/,'')]={b:o,q:o.quaternion.clone(),pq,pqi:pq.clone().invert()};
     });
   }
   // Straddling the handle: a groove is pressed up into the underside of the body (a morph target that is
@@ -90,9 +90,11 @@ async function play() {
     turn.setFromEuler(euler.set(x,y,z));
     o.b.quaternion.copy(o.pqi).multiply(turn).multiply(o.pq).multiply(o.q);
   }
-  // On the broom: sit almost upright with the handle under her belly, wings folded at her sides and
-  // feet on the handle (ride = 0..1 blends it in).
-  const BROOM_POSE={hips:.3,lean:.45,head:-.4,armX:0,armY:0,armZ:-.05,leg:-.4};
+  // On the broom: sit almost upright with the handle in the small groove under her body (DENT), the feet
+  // hanging from the body on both sides of the handle and the wings in their own shape along her sides,
+  // tips a little forward toward the handle. Only bone rotations: moving the shoulder or hip bones
+  // stretched the wings and pulled the feet off the body (ride = 0..1 blends it in).
+  const BROOM_POSE={hips:.1,lean:.15,head:-.15,armX:-.2,armY:0,armZ:-.12,leg:-.2,legOut:-.1};
   const WAND_ARM={tuck:0,push:.06,pitch:-.55,raise:.55,len:.27,grip:.2,rest:new T.Vector3(-.85,-.45,.2).normalize(),dir:new T.Vector3(-.32,1,.35).normalize()};
   let wandArmW=0;
   // The rig has no hand bone (same as the Halloween village): the stick sits at the tip of the short right wing.
@@ -113,31 +115,12 @@ async function play() {
     wv.copy(WAND_ARM.dir).applyQuaternion(wq3).applyQuaternion(wq1);
     hand.dx=wv.x;hand.dy=wv.y;hand.dz=wv.z;
   }
-  // On the broom the shoulders move in and forward-down (body space, x is her left), so the short wings
-  // can reach the handle that runs diagonally in front of her.
-  const RIDE_ARM={x:.14,y:0,z:.1};
-  const shoulder=new T.Vector3();
-  const RIDE_LEG={x:.14,y:-.02,z:.1}; // feet move up and forward to where the wings used to rest (body space)
-  function moveLegs(r){
-    for(const [name,side] of [['LeftUpLeg',1],['RightUpLeg',-1]]){
-      const o=bones[name];if(!o)continue;
-      shoulder.set(-side*RIDE_LEG.x*r+side*0,RIDE_LEG.y*r,RIDE_LEG.z*r).applyQuaternion(o.pqi);
-      o.b.position.copy(o.p0).add(shoulder);
-    }
-  }
-  function moveShoulders(r){
-    for(const [name,side] of [['LeftArm',1],['RightArm',-1]]){
-      const o=bones[name];if(!o)continue;
-      shoulder.set(-side*RIDE_ARM.x*r,RIDE_ARM.y*r,RIDE_ARM.z*r).applyQuaternion(o.pqi);
-      o.b.position.copy(o.p0).add(shoulder);
-    }
-  }
   let stride=0;
   function walkPose(dt,mode,phase,t,wave,ride=0,wandArm=0){
     stride+=((mode==='walk'?1:mode==='run'?1.35:0)-stride)*Math.min(1,dt*10);
     const mv=stride*(1-ride),air=mode==='air',sp=Math.sin(phase),sp2=sp; // wings swing once per step pair (the step rhythm is quicker than in the Halloween village)
     const B=BROOM_POSE,r=ride,w=1-ride;
-    moveShoulders(r);moveLegs(r);if(DENT.mesh)DENT.mesh.morphTargetInfluences[0]=r;
+    if(DENT.mesh)DENT.mesh.morphTargetInfluences[0]=r;
     poseXYZ('Hips',r*B.hips,0,sp*.07*mv);poseXYZ('Spine',r*B.lean,0,-sp*.05*mv);poseXYZ('Head',r*B.head,0,sp*.06*mv);
     // A cape amplifies wing motion. Keep its walking swing close to the body.
     const wingStride=mv*(outfit.wearing()?.33:1);
@@ -147,7 +130,7 @@ async function play() {
     const rx=r*B.armX,rz=-ra*(1-wave)*w-r*B.armZ*(1-wave),k=wandArm*(1-wave)*(1-r);
     // holding the stick: the right wing lifts forward and out, the stick sits at its tip
     poseXYZ('RightArm',rx+(WAND_ARM.pitch-rx)*k,-r*B.armY*(1-wave),rz+(-WAND_ARM.raise-rz)*k);
-    poseXYZ('LeftUpLeg',(air?.5:sp*.62*mv)*w+r*B.leg,0,0);poseXYZ('RightUpLeg',(air?-.3:-sp*.62*mv)*w+r*B.leg,0,0);
+    poseXYZ('LeftUpLeg',(air?.5:sp*.62*mv)*w+r*B.leg,0,r*B.legOut);poseXYZ('RightUpLeg',(air?-.3:-sp*.62*mv)*w+r*B.leg,0,-r*B.legOut);
   }
   const arm=bones.RightArm?{bone:bones.RightArm.b}:null;
   let bob=0,jumpY=0,jumpV=0,wave=0,ride=0;
@@ -369,7 +352,7 @@ async function play() {
       camera:camera.position.toArray().map(v=>+v.toFixed(2)),fov:+camera.fov.toFixed(1),
       rig:{yaw:rig.yaw,pitch:rig.pitch,dist:rig.dist,camMode:rig.camMode,selfie:rig.selfie,zoom:rig.zoom},fx:fx.inspect(),photo:photo.inspect()
     });
-    window.townTest={DENT,buildDent,WAVE,BROOM_POSE,RIDE_ARM,RIDE_LEG,WAND_ARM,rig,photo,fx,hud,player,season,santa:santa.inspect,door:town.letterDoor,
+    window.townTest={outfit,bones,DENT,buildDent,WAVE,BROOM_POSE,WAND_ARM,rig,photo,fx,hud,player,season,santa:santa.inspect,door:town.letterDoor,
       // inspect only: hold the camera at a spot to check something (pass null to let it follow again)
       shot:(from,to)=>{window.__shotCamera=!!from;if(from){camera.position.set(...from);camera.lookAt(...to);}},teleport:(x,z,yaw)=>{player.position.set(x,walkHeight(x,z),z);if(yaw!==undefined)rig.yaw=yaw;rig.update(0,true);}};
   }
