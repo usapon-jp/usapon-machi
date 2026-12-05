@@ -28,7 +28,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   // The stick sits a little higher with its tip slightly up, where Piyo's wings reach it as she leans forward (game.js).
   const BROOM_Y=.09,OLD_BROOM_Y=.24,BROOM_PITCH=-.08; // BROOM_PITCH: Halloween broom and the Santa's broom
   // Piyo's broom tips up at the front (handle end near her wings, straw end down behind her) so her wings reach it.
-  const RIDE_BROOM={pitch:-.35,y:BROOM_Y}; // handle under Piyo's belly, feet on both sides of it
+  const RIDE_BROOM={pitch:-.25,y:BROOM_Y}; // handle under Piyo's belly, feet on both sides of it
   const coarse=matchMedia('(pointer: coarse)').matches;
   const wandButton=document.querySelector('#winter-wand');
   const guideButton=document.querySelector('#north-guide');

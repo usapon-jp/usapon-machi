@@ -85,16 +85,18 @@ async function play() {
   }
   // Several axes at once (x, then y, then z about Piyo's own axes), for the broom pose.
   const euler=new T.Euler();
-  function poseXYZ(name,x,y,z){
+  const roll=new T.Quaternion(),fwd=new T.Vector3(0,0,1);
+  function poseXYZ(name,x,y,z,r=0){
     const o=bones[name];if(!o)return;
     turn.setFromEuler(euler.set(x,y,z));
+    if(r)turn.premultiply(roll.setFromAxisAngle(fwd,r)); // turn the whole wing about her forward axis, root fixed
     o.b.quaternion.copy(o.pqi).multiply(turn).multiply(o.pq).multiply(o.q);
   }
   // On the broom: sit almost upright with the handle in the small groove under her body (DENT), the feet
   // hanging from the body on both sides of the handle and the wings in their own shape along her sides,
   // tips turned forward and down toward the handle like the reference sheet. Only bone rotations: moving the shoulder or hip bones
   // stretched the wings and pulled the feet off the body (ride = 0..1 blends it in).
-  const BROOM_POSE={hips:.1,lean:.15,head:-.15,armX:-.52,armY:-1.9,armZ:.25,leg:-.2,legOut:-.1};
+  const BROOM_POSE={hips:.1,lean:.15,head:-.15,armX:-.52,armY:-1.3,armZ:.25,armRoll:-.5,leg:-.2,legOut:-.1};
   const WAND_ARM={tuck:0,push:.06,pitch:-.55,raise:.55,len:.27,grip:.2,rest:new T.Vector3(-.85,-.45,.2).normalize(),dir:new T.Vector3(-.32,1,.35).normalize()};
   let wandArmW=0;
   // The rig has no hand bone (same as the Halloween village): the stick sits at the tip of the short right wing.
@@ -138,10 +140,10 @@ async function play() {
     const wingStride=mv*(outfit.wearing()?.33:1);
     const la=air?.95+Math.sin(t*14)*.25:.08+Math.sin(t*2.2)*.04+wingStride*(.35+.35*sp2);
     const ra=air?.95+Math.sin(t*14+1)*.25:.08+Math.sin(t*2.2+1.5)*.04+wingStride*(.35-.35*sp2);
-    poseXYZ('LeftArm',r*B.armX,r*B.armY,la*w+r*B.armZ);
+    poseXYZ('LeftArm',r*B.armX,r*B.armY,la*w+r*B.armZ,r*B.armRoll);
     const rx=r*B.armX,rz=-ra*(1-wave)*w-r*B.armZ*(1-wave),k=wandArm*(1-wave)*(1-r);
     // holding the stick: the right wing lifts forward and out, the stick sits at its tip
-    poseXYZ('RightArm',rx+(WAND_ARM.pitch-rx)*k,-r*B.armY*(1-wave),rz+(-WAND_ARM.raise-rz)*k);
+    poseXYZ('RightArm',rx+(WAND_ARM.pitch-rx)*k,-r*B.armY*(1-wave),rz+(-WAND_ARM.raise-rz)*k,-r*B.armRoll*(1-wave));
     poseXYZ('LeftUpLeg',(air?.5:sp*.62*mv)*w+r*B.leg,0,r*B.legOut);poseXYZ('RightUpLeg',(air?-.3:-sp*.62*mv)*w+r*B.leg,0,-r*B.legOut);
   }
   const arm=bones.RightArm?{bone:bones.RightArm.b}:null;
