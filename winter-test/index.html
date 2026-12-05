@@ -9,6 +9,15 @@
 <link rel="stylesheet" href="./hud.css">
 <link rel="stylesheet" href="./village-ui.css">
 <link rel="stylesheet" href="./login-bonus.css">
+<script>
+// Test build: with ?movies the progress lives only in memory, so watching scenes never changes the real save.
+if(new URLSearchParams(location.search).has('movies'))try{
+  const m=new Map();
+  Object.defineProperty(window,'localStorage',{configurable:true,value:{
+    getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>{m.set(k,String(v));},removeItem:k=>{m.delete(k);},
+    clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size;}}});
+}catch{}
+</script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 </head>
 <body>
@@ -77,6 +86,7 @@
   <p id="seed-count" hidden></p>
   <div class="modal" id="mItem" role="dialog" aria-modal="true" aria-labelledby="item-title">
     <div class="sheet item-card">
+      <button class="card-x" id="item-x" type="button" aria-label="とじる">×</button>
       <h2 id="item-title"></h2>
       <div id="item-picture" aria-hidden="true"></div>
       <p id="item-text"></p>

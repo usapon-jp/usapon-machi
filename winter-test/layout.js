@@ -279,7 +279,7 @@ export const easels=santaDestinations.flatMap(santa=>{
   if(!entry)return [];
   const {u=entry.x+entry.doorWidth/2+.80,v=entry.end+.30,turn=-.25}=santa.easel??{};
   const s=Math.sin(house.yaw),c=Math.cos(house.yaw);
-  return [{id:santa.id,house,u,v,x:house.x+u*c+v*s,z:house.z-u*s+v*c,yaw:house.yaw+turn,w:.74,d:.46}];
+  return [{id:santa.id,house,u,v,x:house.x+u*c+v*s,z:house.z-u*s+v*c,yaw:house.yaw+turn,w:1.10,d:.66,shown:false}];
 });
 
 export function bridgeHeight(z) {
@@ -318,7 +318,7 @@ export function canWalk(x,z,r=.29) {
   if(inHouse(x,z,teaBay,r)||inHouse(x,z,giftDisplay,r))return false;
   if(inHouse(x,z,teaStall,r))return false;
   if(benches.some(h=>inHouse(x,z,{...h,w:1.72,d:.56},r)))return false;
-  if(easels.some(e=>inHouse(x,z,e,r)))return false;
+  if(easels.some(e=>e.shown&&inHouse(x,z,e,r)))return false; // only once its sign is up (christmas-pictures.js)
   if(Math.abs(z-hillGate.z)<hillGate.depth/2+r && Math.abs(x-hillGate.x)<hillGate.width/2+r &&
     Math.abs(x-hillGate.x)>hillGate.halfOpening-r)return false;
   if(squaredDistanceToPath(x,z,squareBank)<(.22+r)**2 || squaredDistanceToPath(x,z,terraceRail)<(.22+r)**2 || builtTerraceWalls.some(line=>{

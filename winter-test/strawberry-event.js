@@ -101,7 +101,7 @@ function makeParticles(scene,heart,count) {
   });
 }
 
-function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,canInteract,refreshCamera,completed,onDelivered,canMeet,definition,onJoin}) {
+function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,canInteract,refreshCamera,completed,onDelivered,canMeet,definition,onJoin,onSign}) {
   const talk=$('santa-talk'),speech=$('santa-speech');
   const next=$('santa-next'),later=$('santa-later'),skip=$('santa-skip'),speaker=$('santa-speaker'),line=$('santa-line');
   const modal=$('mSanta');
@@ -117,7 +117,7 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
   const actor=new T.Group();scene.add(actor);
   actor.position.set(meeting.x,walkHeight(meeting.x,meeting.y),meeting.y);
   let state=completed?'done':'waiting',mixer,envelope,hearts,stars,doorStars,loading=false,failed=false;
-  let lineIndex=0,saidFound=false,saidFarewell=false,bubbleTime=0;
+  let lineIndex=0,saidFound=false,saidFarewell=false,signShown=false,bubbleTime=0;
   const sparkleSpot=new T.Vector3();
   const question=makeQuestion();actor.add(question);actor.visible=!completed;
   let phaseTime=0,hopTime=0,playerYaw=0,detourCooldown=0;
@@ -182,10 +182,12 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
     playerYaw=player.rotation.y;
     hud.input.keys.clear();
     state='request';lineIndex=0;talk.hidden=true;question.visible=false;
+    window.SantaGuide?.look.begin();
     hud.openModal('mSanta');
     showLine('いちごサンタ',requestLines[0],'つぎへ');
   }
   function closeScene() {
+    window.SantaGuide?.look.end();
     hud.closeModal('mSanta');
     refreshCamera();
   }
@@ -255,7 +257,7 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
   }
 
   function startArrival() {
-    state='arrival';phaseTime=0;saidFound=saidFarewell=false;
+    state='arrival';phaseTime=0;saidFound=saidFarewell=signShown=false;
     for(const sprite of doorStars)sprite.visible=false;
     savedPlayer={position:player.position.clone(),yaw:player.rotation.y};
     arrivalStart=actor.position.clone();
@@ -317,6 +319,8 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
     }
     actor.visible=t<3.88||t>=4.61;
     if(t>=6.05&&!saidFarewell){saidFarewell=true;hud.toast(farewell,2900);window.WinterAudio?.sfx('letter');}
+    // Her house's picture sign pops up by the door as she hops goodbye (christmas-pictures.js).
+    if(t>=6.9&&!signShown){signShown=true;onSign?.();}
     const vanish=phase(t,8.02,8.34);
     actor.scale.setScalar(1-vanish);
     if(vanish===1)actor.visible=false;
@@ -393,8 +397,13 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
       const distance=Math.hypot(dx,dz)||1;
       const x=(actor.position.x+player.position.x)*.5,z=(actor.position.z+player.position.z)*.5;
       const y=(actor.position.y+player.position.y)*.5;
-      point.set(x+dx/distance*1.34-dz/distance*3.86,y+1.70,z+dz/distance*1.34+dx/distance*3.86);
-      look.set(x,y+.77,z);
+      // Close to their eye level, so both faces show (it used to look down from 1.7); the viewer can turn,
+      // raise and pinch the view (santa-guide.js look).
+      const view=window.SantaGuide?.look??{orbit:0,lift:0,zoom:1};
+      const ux=dx/distance,uz=dz/distance,c=Math.cos(view.orbit),s=Math.sin(view.orbit);
+      const ox=ux*1.34-uz*3.86,oz=uz*1.34+ux*3.86;
+      point.set(x+(ox*c+oz*s)*view.zoom,y+1.18+view.lift,z+(oz*c-ox*s)*view.zoom);
+      look.set(x,y+.66,z);
       const towardPlayer=facing(dx,dz);
       const santaToCamera=facing(point.x-actor.position.x,point.z-actor.position.z);
       const piyoToCamera=facing(point.x-player.position.x,point.z-player.position.z);
@@ -429,7 +438,9 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
       }
     },
     locationLabel:()=>state==='arrival'?destination:null,
-    inspect:()=>({state,loaded:!!mixer,actor:actor.position.toArray(),visible:actor.visible,phaseTime})};
+    inspect:()=>({state,loaded:!!mixer,actor:actor.position.toArray(),visible:actor.visible,phaseTime}),
+    // ?inspect only: play the arrival at the door now, to check the scene
+    testArrival:async()=>{if(!mixer)await mount();actor.visible=true;state='escort';startArrival();}};
 }
 
 export function createSantaParty({definitions,doors,completed,canMeet,onDelivered,...options}){
@@ -471,6 +482,7 @@ export function createSantaParty({definitions,doors,completed,canMeet,onDelivere
     const santa=createStrawberryEvent({...options,definition,letterDoor:doors.get(definition.houseId??definition.id),
       completed:completed(definition.id),canMeet:()=>canMeet(definition.id),
       onJoin:()=>party.push(santa),
+      onSign:()=>options.onSign?.(definition.id),
       onDelivered:farewell=>{
         party.splice(party.indexOf(santa),1);
         onDelivered(definition.id,farewell);
@@ -508,6 +520,7 @@ export function createSantaParty({definitions,doors,completed,canMeet,onDelivere
     frameCamera:()=>active()?.frameCamera(),locationLabel:()=>active()?.locationLabel(),
     reset(){for(const event of events)event.reset();party.length=0;footprint.length=0;},
     companion:()=>party[0]?.companion()??null,
-    inspect:()=>({...events[0]?.inspect(),party:party.map(event=>event.destination),santas:events.map(event=>event.inspect())})
+    inspect:()=>({...events[0]?.inspect(),party:party.map(event=>event.destination),santas:events.map(event=>event.inspect())}),
+    testArrival:index=>{const event=events[index];party.push(event);return event.testArrival();}
   };
 }
