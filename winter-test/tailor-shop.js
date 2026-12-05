@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { canWalk, entranceFor, houses } from './layout.js';
+import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
 
 export const tailorHouse = houses.find(house => house.id === 'tailor');
 const entry = entranceFor(tailorHouse);
@@ -40,6 +41,38 @@ function arch(Path, x, y, w, h) {
   path.bezierCurveTo(x - w * .30, y + h / 2, x - w / 2, y + h * .38, x - w / 2, y + h * .18);
   path.closePath();
   return path;
+}
+
+// The Halloween variety shop uses these existing parts on the same nine-bone rig.
+async function loadShopkeeper(holder) {
+  const loader = new GLTFLoader();
+  const names = ['piyo_base_rig', 'apron_store', 'scarf_felt', 'hat_store', 'star_hat', 'star_scarf'];
+  const [model, ...clothes] = await Promise.all(names.map(async name => {
+    const url = new URL(`./2026/assets/piyo/${name}.glb`, import.meta.url);
+    return (await loader.loadAsync(url.href)).scene;
+  }));
+  const body = model.getObjectByProperty('isSkinnedMesh', true);
+  if (!body) throw new Error('Shopkeeper rig is missing');
+  const bones = new Map(body.skeleton.bones.map(bone => [bone.name, bone]));
+  for (const garment of clothes) {
+    const mesh = garment.getObjectByProperty('isSkinnedMesh', true);
+    if (!mesh) throw new Error('Shopkeeper clothing mesh is missing');
+    const joints = mesh.skeleton.bones.map(bone => bones.get(bone.name));
+    if (joints.some(bone => !bone)) throw new Error('Shopkeeper clothing does not match the rig');
+    body.parent.add(mesh);
+    mesh.bind(new T.Skeleton(joints, mesh.skeleton.boneInverses), mesh.bindMatrix.clone());
+    if (mesh.name === 'hat_store' || mesh.name === 'scarf_felt') {
+      mesh.material.color.setRGB(.63, .40, .86);
+    }
+  }
+  body.geometry.computeBoundingBox();
+  const bounds = body.geometry.boundingBox;
+  const center = bounds.getCenter(new T.Vector3());
+  const scale = .79 / (bounds.max.y - bounds.min.y);
+  model.scale.setScalar(scale);
+  model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+  model.name = 'Halloween variety shopkeeper';
+  holder.add(model);
 }
 
 function texture(draw, size = 128) {
@@ -349,17 +382,22 @@ export function buildTailorShop() {
   staff.position.set(staffX, stepHeight, staffZ);
   staff.rotation.y = -1.19;
   scene.add(staff);
+  const staffFallback = new T.Group();
+  staff.add(staffFallback);
   const yellow = 0xf9c759;
-  ball(staff, yellow, 0, .34, 0, .55, .56, .47);
-  ball(staff, 0xffd76e, 0, .51, .057, .49, .42, .44);
-  ball(staff, 0xa8664b, 0, .490, .276, .104, .064, .089);
+  ball(staffFallback, yellow, 0, .34, 0, .55, .56, .47);
+  ball(staffFallback, 0xffd76e, 0, .51, .057, .49, .42, .44);
+  ball(staffFallback, 0xa8664b, 0, .490, .276, .104, .064, .089);
   for (const side of [-1, 1]) {
-    ball(staff, 0x493335, side * .122, .542, .244, .045, .052, .022);
-    ball(staff, 0xf59172, side * .156, .47, .226, .072, .040, .026);
-    ball(staff, 0xeeae4e, side * .10, .056, .08, .145, .084, .173);
-    ball(staff, yellow, side * .25, .307, -.008, .13, .23, .26);
+    ball(staffFallback, 0x493335, side * .122, .542, .244, .045, .052, .022);
+    ball(staffFallback, 0xf59172, side * .156, .47, .226, .072, .040, .026);
+    ball(staffFallback, 0xeeae4e, side * .10, .056, .08, .145, .084, .173);
+    ball(staffFallback, yellow, side * .25, .307, -.008, .13, .23, .26);
   }
-  ball(staff, 0xc28076, 0, .252, .216, .29, .29, .075);
+  ball(staffFallback, 0xc28076, 0, .252, .216, .29, .29, .075);
+  loadShopkeeper(staff).then(() => staffFallback.removeFromParent()).catch(error => {
+    console.warn('Could not load the tailor shopkeeper', error);
+  });
   stopAt(staffX, staffZ, .49, .50);
 
   const partitionZ = (-halfD + booth.front) / 2;
