@@ -68,7 +68,7 @@ async function play() {
   // On the broom: sit almost upright with the handle under her belly, wings folded at her sides and
   // feet on the handle (ride = 0..1 blends it in).
   const BROOM_POSE={hips:.05,lean:.12,head:-.08,armX:0,armY:0,armZ:.1,leg:-.55};
-  const WAND_ARM={pitch:-.55,raise:.55,len:.27,grip:.2,rest:new T.Vector3(-.85,-.45,.2).normalize(),dir:new T.Vector3(-.32,1,.35).normalize()};
+  const WAND_ARM={tuck:0,push:.06,pitch:-.55,raise:.55,len:.27,grip:.2,rest:new T.Vector3(-.85,-.45,.2).normalize(),dir:new T.Vector3(-.32,1,.35).normalize()};
   let wandArmW=0;
   // The rig has no hand bone (same as the Halloween village): the stick sits at the tip of the short right wing.
   const wq1=new T.Quaternion(),wq2=new T.Quaternion(),wq3=new T.Quaternion(),wv=new T.Vector3(),wd=new T.Vector3();
@@ -81,7 +81,7 @@ async function play() {
     body.getWorldQuaternion(wq3);
     o.b.getWorldPosition(wv);
     wd.copy(WAND_ARM.rest).applyQuaternion(wq1).applyQuaternion(wq3).multiplyScalar(WAND_ARM.len).add(wv);
-    wd.addScaledVector(wv.copy(WAND_ARM.dir).applyQuaternion(wq3).normalize(),WAND_ARM.grip);
+    wd.addScaledVector(wv.copy(WAND_ARM.dir).applyQuaternion(wq3).normalize(),WAND_ARM.grip+(outfit.wearing()?WAND_ARM.push:0));
     player.worldToLocal(wd);
     hand.x=wd.x;hand.y=wd.y;hand.z=wd.z;
     player.getWorldQuaternion(wq1).invert();
@@ -258,7 +258,7 @@ async function play() {
     ride+=((season.height()>.07?1:0)-ride)*Math.min(1,dt*5);
     wandArmW+=((season.wandHeld()&&!season.flying()?1:0)-wandArmW)*Math.min(1,dt*8);
     walkPose(dt,jumpY>0?'air':speed>5.5?'run':speed>.4?'walk':'idle',bob,t,wave,ride,wandArmW);
-    outfit.tuck(wandArmW>.5?1:0); // the cape's right flap is rolled up while she holds the stick
+    outfit.tuck(wandArmW>.5?WAND_ARM.tuck:0); // the cape's right flap is rolled up while she holds the stick
     placeWand();
     if(arm)arm.bone.rotation[WAVE.axis]+=wave*(WAVE.amt+Math.sin(t*9)*.12);
     // Feet are placed first with the body at rest, then the hop only lifts her (never into the paving).
