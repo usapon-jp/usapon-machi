@@ -98,10 +98,23 @@ async function play() {
 
   // camera: the town's own blockers (ground and banks, the big tree, houses, the north wall)
   const isBlocked=(x,y,z,housePad=.16)=>inTailor?y<.25||!tailor.cameraClear(x,y,z):y<groundHeight(x,z)+.55||
-    (Math.hypot(x-tree.x,z-tree.z)<tree.radius+.28&&y<groundHeight(tree.x,tree.z)+tree.planterHeight+tree.height-tree.sink)||
+    treeBlocks(x,y,z)||
     houses.some(a=>inHouse(x,z,a,housePad)&&y<groundHeight(a.x,a.z)+a.h+1.8)||
     (z>-42.1&&z<-40.1&& (Math.abs(x)>1.85 || y>8.0))||
     firBlocks(x,y,z,housePad);
+  // The plaza tree is a cone: as wide as its planter at the bottom, narrowing to the star. Treating it as a
+  // tall cylinder pulled the walking camera right in to Piyo whenever the tree was anywhere behind her.
+  // (Grown after the last Santa, it is 1.2 times bigger: tree-celebration.js.)
+  let treeGrow=1,treeGrowAt=-1e9;
+  function treeBlocks(x,y,z){
+    const now=performance.now();
+    if(now-treeGrowAt>1000){treeGrowAt=now;treeGrow=window.VillageSeasons?.owns?.('tree-grown')?1.2:1;}
+    const grow=treeGrow,foot=groundHeight(tree.x,tree.z);
+    const h=y-foot-tree.planterHeight,top=(tree.height-tree.sink)*grow;
+    if(y<foot-.2||h>top)return false;
+    const r=h<0?tree.radius+.28:Math.max(.35,(tree.radius+.45)*grow*(1-h/top));
+    return Math.hypot(x-tree.x,z-tree.z)<r;
+  }
   // the big fir by the north gate (a cone of branches over a short trunk): keeps the cameras out of it.
   // The follow camera passes a bigger pad (its branches reach past the simple cone).
   function firBlocks(x,y,z,pad=.16){
@@ -160,6 +173,7 @@ async function play() {
   const pictures=createChristmasPictures({scene,definitions:santaList,walkHeight,isHome:santaHome,
     shopOpen:()=>window.VillageSeasons.owns('coins-told')});
   const santa=createSantaParty({scene,camera,player,walkHeight,doors:town.letterDoors,hud,
+    cameraClear:(x,y,z,pad=.3)=>!isBlocked(x,y,z,pad),
     definitions:santaList,
     canInteract:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!season.meeting.active()&&!season.teaching(), // no other Santa during the stick lesson
     completed:santaHome,

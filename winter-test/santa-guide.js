@@ -152,7 +152,8 @@
           let side=Math.atan2(pair.x-position.x,pair.z-position.z)+Math.PI/2;
           if(Math.sin(side)*(original.x-mx)+Math.cos(side)*(original.z-mz)<0)side+=Math.PI; // the side the camera is already on
           side+=look.orbit;
-          const distance=(camera.aspect<.8?4.3:3.2)+Math.hypot(pair.x-position.x,pair.z-position.z)*.4;
+          // フミオ 2026-12-05: further out (was 4.3 / 3.2), so the two and the place around them show.
+          const distance=(camera.aspect<.8?5.3:3.8)+Math.hypot(pair.x-position.x,pair.z-position.z)*.4;
           // opts.clear(x,z): false where the camera would end up in a wall, a tree or a planter; then turn to the nearest clear side.
           let reach=distance*look.zoom;
           const spot=a=>[mx+Math.sin(a)*reach,mz+Math.cos(a)*reach];
@@ -179,7 +180,7 @@
           }
           const [cx,cz]=spot(side);
           // Nearly level with their faces (under the Santa's hat brim), raised or lowered by a vertical drag.
-          close.set(cx,Math.max(position.y,pair.y)+.6+look.lift,cz);
+          close.set(cx,Math.max(position.y,pair.y)+.85+look.lift,cz);
           target.set(mx,(position.y+pair.y)/2+.55,mz);
           // opts.shot(aspect): a fixed camera for a scene staged at a known spot ({from,to}); dragging still turns it a little.
           if(opts.shot){const shot=opts.shot(camera.aspect);close.set(...shot.from);target.set(...shot.to);
@@ -194,7 +195,7 @@
             opts.facePair(old=>old+wrap(toSanta+wrap(Math.atan2(close.x-pair.x,close.z-pair.z)-toSanta)*.5-old)*turn);
           }
         }else{
-          const distance=(camera.aspect<.8?2.6:2.15)*look.zoom;
+          const distance=(camera.aspect<.8?3.3:2.6)*look.zoom;
           close.set(position.x+Math.sin(heading+swing+look.orbit)*distance,position.y+.8+look.lift,position.z+Math.cos(heading+swing+look.orbit)*distance);
           target.set(position.x,position.y+.6,position.z);
         }

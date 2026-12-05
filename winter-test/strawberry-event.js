@@ -101,7 +101,7 @@ function makeParticles(scene,heart,count) {
   });
 }
 
-function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,canInteract,refreshCamera,completed,onDelivered,canMeet,definition,onJoin,onSign}) {
+function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,canInteract,refreshCamera,completed,onDelivered,canMeet,definition,onJoin,onSign,cameraClear}) {
   const talk=$('santa-talk'),speech=$('santa-speech');
   const next=$('santa-next'),later=$('santa-later'),skip=$('santa-skip'),speaker=$('santa-speaker'),line=$('santa-line');
   const modal=$('mSanta');
@@ -172,6 +172,8 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
     modal.setAttribute('aria-labelledby','santa-speaker');
     speech.hidden=false;skip.hidden=true;
     later.hidden=!laterLabel;later.textContent=laterLabel;
+    // Taps still landing from the line before do not count as "later".
+    if(laterLabel)later.dataset.readyAt=String(performance.now()+800);
     speaker.textContent=name;line.textContent=text;next.textContent=button;
     next.focus();
   }
@@ -181,7 +183,7 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
     if(!mixer)return;
     playerYaw=player.rotation.y;
     hud.input.keys.clear();
-    state='request';lineIndex=0;talk.hidden=true;question.visible=false;
+    state='request';lineIndex=0;talk.hidden=true;question.visible=false;talkView=null;
     window.SantaGuide?.look.begin();
     hud.openModal('mSanta');
     showLine('いちごサンタ',requestLines[0],'つぎへ');
@@ -381,6 +383,15 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
       sprite.material.opacity=glow;
     });
   }
+  // Where a scene camera may stand and see from (game.js: walls, roofs, the big tree). Sampled densely along the
+  // sight line so a corner or the tree cannot slip between two samples.
+  const SIGHT=Array.from({length:18},(_,i)=>.08+i*.05);
+  const heads=[new T.Vector3(),new T.Vector3()],spare=new T.Vector3();
+  const sees=(from,to)=>SIGHT.every(u=>cameraClear(from.x+(to.x-from.x)*u,from.y+(to.y-from.y)*u,from.z+(to.z-from.z)*u,.12));
+  const standsClear=(at,targets)=>!cameraClear||cameraClear(at.x,at.y,at.z,.3)&&targets.every(to=>sees(at,to));
+  // Turns tried around the two (0 = the usual side; PI = the other side of the line between them).
+  const NEAR=[0,.3,-.3,Math.PI,Math.PI+.3,Math.PI-.3,.6,-.6,Math.PI+.6,Math.PI-.6],FAR=[.95,-.95,Math.PI+.95,Math.PI-.95];
+  let talkView=null;
   function frameCamera() {
     const narrow=camera.aspect<.8;
     if(state==='arrival'){
@@ -391,7 +402,17 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
       const z=blend(7.10,6.57,close)-(narrow?0:.27);
       local(entry.x+x,y,z,point);
       local(entry.x+(narrow?blend(-.20,-.52,close):-.54),blend(1.24,blend(.56,.46,end),close),blend(2.05,3.42,close),look);
-      camera.fov=narrow?82:blend(67,55,close);
+      // フミオ 2026-12-05: further back so the whole move shows, but never behind a wall or the tree:
+      // come back in along the same line until the door and the two can be seen.
+      spare.copy(point);
+      // (The Santa's head is checked, not the door: the aim point sits right at the wall.)
+      heads[0].set(actor.position.x,actor.position.y+.6,actor.position.z);
+      heads[1].set(player.position.x,player.position.y+.6,player.position.z);
+      for(let k=narrow?1.5:1.3;;k-=.06){
+        point.lerpVectors(look,spare,Math.max(1,k));
+        if(k<=1||standsClear(point,heads))break;
+      }
+      camera.fov=narrow?78:blend(67,55,close);
     }else{
       const dx=player.position.x-actor.position.x,dz=player.position.z-actor.position.z;
       const distance=Math.hypot(dx,dz)||1;
@@ -400,17 +421,33 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
       // Close to their eye level, so both faces show (it used to look down from 1.7); the viewer can turn,
       // raise and pinch the view (santa-guide.js look).
       const view=window.SantaGuide?.look??{orbit:0,lift:0,zoom:1};
-      const ux=dx/distance,uz=dz/distance,c=Math.cos(view.orbit),s=Math.sin(view.orbit);
-      const ox=ux*1.34-uz*3.86,oz=uz*1.34+ux*3.86;
-      point.set(x+(ox*c+oz*s)*view.zoom,y+1.18+view.lift,z+(oz*c-ox*s)*view.zoom);
-      look.set(x,y+.66,z);
+      const ux=dx/distance,uz=dz/distance;
+      // フミオ 2026-12-05: further out than before (3.9 m to the side), so both show whole with room around them.
+      const side=narrow?5.3:4.6,along=narrow?1.6:1.34;
+      const ox=ux*along-uz*side,oz=uz*along+ux*side;
+      const spot=(turn,scale)=>{
+        const c=Math.cos(view.orbit+turn),s=Math.sin(view.orbit+turn),k=scale*view.zoom;
+        return point.set(x+(ox*c+oz*s)*k,y+(narrow?1.55:1.3)*Math.min(1,.4+scale*.6)+view.lift,z+(oz*c-ox*s)*k);
+      };
+      heads[0].set(actor.position.x,actor.position.y+.62,actor.position.z);
+      heads[1].set(player.position.x,player.position.y+.62,player.position.z);
+      // Keep the side found last while it still stands clear; otherwise look for the nearest clear one
+      // (walls and the tree used to fill the whole screen when one stood at the usual side).
+      if(!talkView||!standsClear(spot(talkView.turn,talkView.scale),heads)){
+        talkView={turn:0,scale:1};
+        // Nearly side-on views first (one hides the other when the camera is close to the line between them).
+        found:for(const [scales,turns] of [[[1,.82],NEAR],[[.66,.5],NEAR],[[1,.82,.66],FAR]])
+          for(const scale of scales)for(const turn of turns)if(standsClear(spot(turn,scale),heads)){talkView={turn,scale};break found;}
+      }
+      spot(talkView.turn,talkView.scale);
+      look.set(x,y+.62,z);
       const towardPlayer=facing(dx,dz);
       const santaToCamera=facing(point.x-actor.position.x,point.z-actor.position.z);
       const piyoToCamera=facing(point.x-player.position.x,point.z-player.position.z);
       actor.rotation.y=firstSanta?towardPlayer:towardPlayer+wrap(santaToCamera-towardPlayer)*.74;
       const towardSanta=towardPlayer+Math.PI;
       player.rotation.y=towardSanta+wrap(piyoToCamera-towardSanta)*.54;
-      camera.fov=narrow?72:37;
+      camera.fov=narrow?68:40;
     }
     camera.position.copy(point);camera.lookAt(look);camera.updateProjectionMatrix();
   }
@@ -494,7 +531,7 @@ export function createSantaParty({definitions,doors,completed,canMeet,onDelivere
   let candidate;
   talk.addEventListener('click',()=>{if(candidate)window.WinterAudio?.sfx('talk');candidate?.begin();});
   $('santa-next').addEventListener('click',()=>active()?.advance());
-  $('santa-later').addEventListener('click',()=>active()?.decline());
+  $('santa-later').addEventListener('click',event=>{if(performance.now()<Number(event.currentTarget.dataset.readyAt||0))return;active()?.decline();});
   $('santa-skip').addEventListener('click',()=>active()?.finish());
   addEventListener('keydown',event=>{
     if(event.code==='Escape'&&active()){

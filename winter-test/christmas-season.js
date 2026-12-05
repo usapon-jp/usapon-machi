@@ -36,10 +36,13 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   const guideMotion=window.SantaGuide.create(T,guide,walkHeight,
     [[-1.3,-47],[2.35,-47],[4.65,-50.4],[4.8,-54],[4.8,-66],[5.35,-68]]);
   scene.add(guide);
+  // Where a scene camera may stand: open ground, not a raised terrace behind a wall (also keeps walls and the
+  // tree's planter out from between the camera and the two).
+  const sceneClear=(x,z,room=.4)=>canWalk(x,z,room)&&walkHeight(x,z)<player.position.y+.35;
   const meeting=window.SantaGuide.encounter(T,camera,guide,'いちごサンタ',[
     fromGate?'来てくれたんだね！\nお手紙を取りに行きたいの。':'こんにちは！\nいちごサンタだよ。',
     fromGate?'お願いがあるの。\n橋の先の ツリー広場まで来てくれる？':'お手紙を とりに行きたいの。\n橋の先の ツリー広場まで 来てくれる？'
-  ],{pair:()=>player.position,facePair:yaw=>{player.rotation.y=yaw(player.rotation.y);}});
+  ],{clear:sceneClear,pair:()=>player.position,facePair:yaw=>{player.rotation.y=yaw(player.rotation.y);}});
   let dressed=seasons.owns('santa-outfit');
   // Already dressed (a reload): the guide has done her part, so the town Santas show at once.
   let retired=dressed||delivered;
@@ -54,7 +57,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   ];
   const lateGift=['まって〜！\nやっと 追いついた。',...gift.slice(1)];
   const dressing=window.SantaGuide.encounter(T,camera,guide,'いちごサンタ',gift,{
-    last:'ありがとう',
+    last:'ありがとう',clear:sceneClear,
     pair:()=>player.position,facePair:yaw=>{player.rotation.y=yaw(player.rotation.y);},
     onLine:index=>{
       if(index!==2||dressed)return;
@@ -97,7 +100,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     giftAfter=onDone;
     giftScene=window.SantaGuide.encounter(T,camera,guide,'いちごサンタ',lines,{
       // open ground, not a raised terrace behind a wall, and not right by another Santa waiting in the town
-      last,clear:(x,z,room=.4)=>canWalk(x,z,room)&&walkHeight(x,z)<player.position.y+.35&&!nearOthers.some(([ox,,oz])=>Math.hypot(x-ox,z-oz)<.75+room),
+      last,clear:(x,z,room=.4)=>sceneClear(x,z,room)&&!nearOthers.some(([ox,,oz])=>Math.hypot(x-ox,z-oz)<.75+room),
       pair:()=>player.position,facePair:yaw=>{player.rotation.y=yaw(player.rotation.y);},shot,
       onLine:index=>{if(index===handAt&&item)handOver.start(item(),guide.position,player.position,()=>sparkle.start(player.position),handSize);}
     });
@@ -706,7 +709,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     const want=!!step&&(lesson.steps===practice&&SHOW_STICK.has(step.event)||lesson.steps===flightSteps&&step.event==='ride')&&!giftScene&&!flying&&stillFor>.25&&!hud.anyModal();
     camBlend=Math.max(0,Math.min(1,camBlend+(want?dt/.8:-dt/.5)));
     if(!want&&camBlend===0){camSide=null;return;}
-    const heading=player.rotation.y,portrait=camera.aspect<.8,reach=portrait?3.1:2.5;
+    const heading=player.rotation.y,portrait=camera.aspect<.8,reach=portrait?3.8:3;
     const spot=a=>[p.x+Math.sin(heading+a)*reach,p.z+Math.cos(heading+a)*reach];
     const good=a=>{const [x,z]=spot(a);return openAt(x,z)&&SIGHT.every(u=>openAt(x+(p.x-x)*u,z+(p.z-z)*u,.1));};
     if(camSide===null||(want&&!good(camSide)))camSide=[.7,.45,1,-.5,1.3,-.8,.2,-1.2].find(good)??.7;
