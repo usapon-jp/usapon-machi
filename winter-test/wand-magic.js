@@ -57,8 +57,12 @@ export function createWandMagic({scene,camera,player,wandModel}){
   }
 
   // The stick in Piyo's right wing while she holds it.
-  const wand=wandModel();wand.visible=false;wand.scale.setScalar(.95);player.add(wand);
-  const rest={x:.66,y:.8,z:.3}; // out at the tip of her wing, clear of her round body
+  // The stick turns about the spot her wing grips (near the bottom of the handle, as in the Halloween village):
+  // `wand` is that grip point, so in a swing the handle stays in her wing and the star draws the arc.
+  const GRIP=.2,TILT=-.18,stick=wandModel(); // TILT: star leans out a little from her side
+  stick.position.y=GRIP;
+  const wand=new T.Group();wand.add(stick);wand.visible=false;wand.scale.setScalar(.95);player.add(wand);
+  const rest={x:.53,y:.35,z:.1}; // at the end of her wing (wing tip is about x .55 y .34 z .05), the handle laid against it
   let holding=false,swing=-1,cooldown=0,pending=null,rocket=null;
   const tip=new T.Vector3(),forward=new T.Vector3();
 
@@ -72,25 +76,32 @@ export function createWandMagic({scene,camera,player,wandModel}){
     pending={fire,at:player.position.clone().addScaledVector(forward,fire?9:2.6).add(new T.Vector3(0,fire?4.2:1.5,0))};
     return true;
   }
+  // 0..1 swing, after the Halloween village: the star tips back over her head (lift), flicks forward
+  // past upright (the spell goes off), then eases back. Only the angle changes; the grip stays put.
+  function swingPose(u){
+    const ease=t=>t*t*(3-2*t);
+    const s=u<.35?ease(u/.35):u<.6?1-1.6*ease((u-.35)/.25):-.6*(1-ease((u-.6)/.4));
+    wand.rotation.set(-s*.9,0,TILT+Math.max(0,s)*.1);
+    wand.position.set(rest.x,rest.y+Math.max(0,s)*.03,rest.z);
+  }
+  if(location.search.includes('inspect'))window.__wandSwing=u=>{wand.visible=true;u<0?(wand.rotation.set(0,0,TILT),wand.position.set(rest.x,rest.y,rest.z)):swingPose(u);};
   function update(dt){
     cooldown=Math.max(0,cooldown-dt);
     // swing: lift, flick forward, settle
     if(swing>=0){
       swing+=dt/.6;
-      const s=swing<.35?swing/.35:swing<.6?1-(swing-.35)/.25*1.6:-.6+(swing-.6)/.4*.6;
-      wand.rotation.set(-s*1.1,0,-.35);
-      wand.position.set(rest.x,rest.y+Math.max(0,s)*.25,rest.z+Math.max(0,s)*.1);
-      wand.updateWorldMatrix(true,false);
-      tip.set(0,.34,0).applyMatrix4(wand.matrixWorld);
+      swingPose(swing);
+      wand.updateWorldMatrix(true,true);
+      tip.set(0,.34,0).applyMatrix4(stick.matrixWorld);
       if(swing<.7)spark({x:tip.x,y:tip.y,z:tip.z,life:.35,size:.1,drag:3,color:COLORS[Math.floor(swing*20)%COLORS.length]});
       if(pending&&swing>=.55){
         if(pending.fire)rocket={p:tip.clone(),to:pending.at,age:0};
         else ring(pending.at,.5);
         pending=null;
       }
-      if(swing>=1){swing=-1;wand.rotation.set(0,0,-.35);wand.position.set(rest.x,rest.y,rest.z);}
+      if(swing>=1){swing=-1;wand.rotation.set(0,0,TILT);wand.position.set(rest.x,rest.y,rest.z);}
     }else if(holding){
-      wand.rotation.set(Math.sin(performance.now()*.002)*.05,0,-.35);wand.position.set(rest.x,rest.y,rest.z);
+      wand.rotation.set(Math.sin(performance.now()*.002)*.05,0,TILT);wand.position.set(rest.x,rest.y,rest.z);
     }
     if(rocket){
       rocket.age+=dt;const u=Math.min(1,rocket.age/.7);
