@@ -67,7 +67,7 @@ async function play() {
   }
   // On the broom: sit almost upright with the handle under her belly, wings folded at her sides and
   // feet on the handle (ride = 0..1 blends it in).
-  const BROOM_POSE={hips:.3,lean:.45,head:-.4,armX:-.3,armY:0,armZ:-.2,leg:-1.2};
+  const BROOM_POSE={hips:.3,lean:.45,head:-.4,armX:-.3,armY:0,armZ:-.2,leg:-.9};
   const WAND_ARM={tuck:0,push:.06,pitch:-.55,raise:.55,len:.27,grip:.2,rest:new T.Vector3(-.85,-.45,.2).normalize(),dir:new T.Vector3(-.32,1,.35).normalize()};
   let wandArmW=0;
   // The rig has no hand bone (same as the Halloween village): the stick sits at the tip of the short right wing.
@@ -90,9 +90,9 @@ async function play() {
   }
   // On the broom the shoulders move in and forward-down (body space, x is her left), so the short wings
   // can reach the handle that runs diagonally in front of her.
-  const RIDE_ARM={x:.15,y:.05,z:.35};
+  const RIDE_ARM={x:.22,y:0,z:.2};
   const shoulder=new T.Vector3();
-  const RIDE_LEG={x:.12,y:.08,z:.1}; // feet move up and forward to where the wings used to rest (body space)
+  const RIDE_LEG={x:.14,y:0,z:.3}; // feet move up and forward to where the wings used to rest (body space)
   function moveLegs(r){
     for(const [name,side] of [['LeftUpLeg',1],['RightUpLeg',-1]]){
       const o=bones[name];if(!o)continue;
