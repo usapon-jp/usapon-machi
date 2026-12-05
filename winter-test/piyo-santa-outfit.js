@@ -189,14 +189,15 @@ export function createSantaOutfit(body){
   }
   // Holding the stick: roll the cape's right flap up and back by letting the right wing pull the cloth less,
   // so the cloth stays out of the stick. amount 0..1, eased in update().
-  let tuckGoal=0,tuck=0,tuckApplied=0;
+  let tuckGoal=0,tuck=0,tuckApplied=0,tuckBoth=false,tuckDirty=false;
   function applyTuck(cape,amount){
     cape.traverse(mesh=>{
       if(!mesh.isSkinnedMesh)return;
       const geo=mesh.geometry,index=geo.getAttribute('skinIndex'),weight=geo.getAttribute('skinWeight');
       if(!index||!weight)return;
-      const names=mesh.skeleton.bones.map(boneName),right=names.indexOf('RightArm'),spine=names.indexOf('Spine');
-      if(right<0||spine<0)return;
+      const names=mesh.skeleton.bones.map(boneName),spine=names.indexOf('Spine');
+      const arms=(tuckBoth?['LeftArm','RightArm']:['RightArm']).map(n=>names.indexOf(n)).filter(i=>i>=0);
+      if(!arms.length||spine<0)return;
       if(!geo.userData.tuckBase)geo.userData.tuckBase=Float32Array.from(weight.array);
       const base=geo.userData.tuckBase,keep=1-amount*.75;
       for(let v=0;v<weight.count;v++){
@@ -205,19 +206,20 @@ export function createSantaOutfit(body){
           const w=base[v*4+k],id=index.getComponent(v,k);
           weight.array[v*4+k]=w;
           if(id===spine)spineSlot=k;
-          else if(id===right&&w>0){weight.array[v*4+k]=w*keep;moved+=w*(1-keep);}
+          else if(arms.includes(id)&&w>0){weight.array[v*4+k]=w*keep;moved+=w*(1-keep);}
         }
         if(moved>0){
-          if(spineSlot<0){for(let k=0;k<4;k++){if(weight.array[v*4+k]<=1e-4&&index.getComponent(v,k)!==right){spineSlot=k;index.setComponent(v,k,spine);break;}}}
+          if(spineSlot<0){for(let k=0;k<4;k++){if(weight.array[v*4+k]<=1e-4&&!arms.includes(index.getComponent(v,k))){spineSlot=k;index.setComponent(v,k,spine);break;}}}
           if(spineSlot>=0)weight.array[v*4+spineSlot]+=moved;
-          else for(let k=0;k<4;k++)if(index.getComponent(v,k)===right)weight.array[v*4+k]+=moved;
+          else for(let k=0;k<4;k++)if(arms.includes(index.getComponent(v,k)))weight.array[v*4+k]+=moved;
         }
       }
       weight.needsUpdate=true;index.needsUpdate=true;
     });
   }
   function update(dt){
-    if(tuck!==tuckGoal){
+    if(tuck!==tuckGoal||tuckDirty){
+      tuckDirty=false;
       tuck+=(tuckGoal-tuck)*Math.min(1,dt*8);
       if(Math.abs(tuck-tuckGoal)<.01)tuck=tuckGoal;
       if(Math.abs(tuck-tuckApplied)>.02||tuck===tuckGoal){tuckApplied=tuck;for(const cape of capes.values())applyTuck(cape,tuck);}
@@ -234,5 +236,5 @@ export function createSantaOutfit(body){
   loadHat();
   wearCape(preferred,false);
   show(false);
-  return {show,update,wearing:()=>wearing,tuck:amount=>{tuckGoal=amount;}};
+  return {show,update,wearing:()=>wearing,tuck:(amount,both=false)=>{tuckGoal=amount;if(both!==tuckBoth){tuckBoth=both;tuckDirty=true;}}};
 }
