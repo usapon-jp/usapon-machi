@@ -113,7 +113,7 @@
     const text=document.createElement('p');text.setAttribute('aria-live','polite');
     const button=document.createElement('button');button.type='button';
     box.append(speaker,text,button);document.body.append(box);
-    const original=new T.Vector3(),target=new T.Vector3(),close=new T.Vector3(),originalView=new T.Quaternion();
+    const original=new T.Vector3(),target=new T.Vector3(),close=new T.Vector3(),originalView=new T.Quaternion(),up=new T.Vector3(0,1,0);
     let active=false,index=0,elapsed=0,heading=0,swing=.22,done=null;
     function show(){
       text.textContent=lines[index];
@@ -181,6 +181,9 @@
           // Nearly level with their faces (under the Santa's hat brim), raised or lowered by a vertical drag.
           close.set(cx,Math.max(position.y,pair.y)+.6+look.lift,cz);
           target.set(mx,(position.y+pair.y)/2+.55,mz);
+          // opts.shot(aspect): a fixed camera for a scene staged at a known spot ({from,to}); dragging still turns it a little.
+          if(opts.shot){const shot=opts.shot(camera.aspect);close.set(...shot.from);target.set(...shot.to);
+            close.sub(target).applyAxisAngle(up,look.orbit*.6).multiplyScalar(look.zoom).add(target);close.y+=look.lift;}
           // Face each other, turned part of the way toward the camera so both faces show.
           const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=Math.min(1,dt*6);
           const toPair=Math.atan2(pair.x-position.x,pair.z-position.z);

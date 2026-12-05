@@ -147,6 +147,8 @@ async function play() {
   const seedTotal=()=>3+2*santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id)&&
     (definition.id==='letter'?window.VillageSeasons.owns('letter-found'):window.VillageSeasons.owns('santa-letter-'+definition.id))).length;
   const season=createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,letterDoor:town.letterDoor,fir:town.fir,seedTotal,
+    tailorOpen:()=>pictures.reveal('tailor-open'), // the 営業中 sign pops up as the coin scene ends (M2)
+    otherSantas:()=>santa.inspect().santas.filter(other=>other.visible).map(other=>other.actor),
     canInteract:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!santa.busy()});
   const santaList=santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id));
   const santaHome=id=>id==='letter'?season.delivered():window.VillageSeasons.owns('santa-letter-'+id);
@@ -155,7 +157,8 @@ async function play() {
   const checkAllHome=(wait=0)=>{if(santaList.every(definition=>santaHome(definition.id)))season.allSantasHome(wait);};
   const postcards=createPostcards({hud,definitions:santaList,isHome:santaHome,
     canOpen:()=>!rig.camMode&&!santa.busy()&&!season.meeting.active()&&!season.teaching()});
-  const pictures=createChristmasPictures({scene,definitions:santaList,walkHeight,isHome:santaHome});
+  const pictures=createChristmasPictures({scene,definitions:santaList,walkHeight,isHome:santaHome,
+    shopOpen:()=>window.VillageSeasons.owns('coins-told')});
   const santa=createSantaParty({scene,camera,player,walkHeight,doors:town.letterDoors,hud,
     definitions:santaList,
     canInteract:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!season.meeting.active()&&!season.teaching(), // no other Santa during the stick lesson
@@ -165,10 +168,11 @@ async function play() {
     onDelivered:(id,farewell)=>{
       pictures.reveal(id); // when the scene was skipped before the sign popped
       postcards.give(id); // お礼の はがき (postcards.js)
-      if(id==='letter'){season.deliver(farewell);checkAllHome();return;}
+      if(id==='letter'){season.deliver(farewell);season.letterHome();checkAllHome();return;}
       const saved=window.VillageSeasons.grant('santa-letter-'+id);
       if(farewell)hud.toast(farewell,3200);
       if(!saved)setTimeout(()=>hud.toast('このブラウザでは進み具合を保存できませんでした'),3300);
+      season.letterHome(); // the 2nd letter opens coins (movie M2)
       checkAllHome(farewell?3.4:0); // the broom talk waits until the goodbye bubble is gone
     },
     refreshCamera:yaw=>{
@@ -177,9 +181,10 @@ async function play() {
       camera.fov=rig.wantedFov(camera.aspect);
       camera.updateProjectionMatrix();
     }});
+  season.letterHome(); // saves from before coins: the coin scene comes once
   checkAllHome(); // saves from before the broom moved to the last Santa
   // ログインボーナス（login-bonus.js）: shown only while Piyo is free, never during a talk or a scene.
-  const loginBonus=createLoginBonus({hud,calm:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!santa.busy()&&!season.meeting.active()});
+  const loginBonus=createLoginBonus({hud,calm:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!santa.busy()&&!season.meeting.active()&&!season.teaching()});
 
 
   const mapButton=$('#map-button'),miniToggle=$('#mini-toggle'),mapPanel=$('#map-panel');

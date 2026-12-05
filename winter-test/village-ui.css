@@ -13,7 +13,7 @@
 .santa-meeting[hidden]{display:none}
 .santa-meeting{position:fixed;z-index:90;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(370px,calc(100% - 36px));border-radius:20px;border:1px solid #dcb2a4;background:#fff3e5;color:#57323b;text-align:center;padding:12px 16px;box-shadow:0 5px 20px #35223767}
 .santa-meeting strong{font-size:13px;color:#854951}
-.santa-meeting p{margin:5px 0 9px;font-size:clamp(14px,3.8vw,17px);line-height:1.55;white-space:pre-line;line-break:strict}
+.santa-meeting p{margin:5px 0 9px;font-size:clamp(14px,3.8vw,17px);line-height:1.55;white-space:pre-line;line-break:strict;word-break:keep-all;overflow-wrap:anywhere}
 .santa-meeting button{font:inherit;background:#57323b;color:#fff3e5;border:0;border-radius:999px;padding:8px 20px;min-height:38px}
 .santa-meeting-open #game :is(nav,#mini-toggle,#map-panel,#joystick,#tbtns,#photoBtn,#help,#season-actions,#viewpoint),
 .santa-meeting-open :is(#hud,#season-act,#broom-variant,#joy,#tbtns,#photoBtn){visibility:hidden}
@@ -34,7 +34,7 @@
 .santa-coach[hidden]{display:none}
 .santa-coach{position:fixed;z-index:30;top:max(62px,calc(env(safe-area-inset-top) + 52px));left:50%;transform:translateX(-50%);width:min(340px,calc(100% - 32px));box-sizing:border-box;border-radius:18px;border:1px solid #dcb2a4;background:#fff3e5f2;color:#57323b;text-align:center;padding:8px 44px 10px;box-shadow:0 4px 16px #35223755}
 .santa-coach strong{font-size:12px;color:#854951}
-.santa-coach p{margin:3px 0 0;font-size:clamp(14px,3.8vw,16px);line-height:1.5;white-space:pre-line;line-break:strict;font-weight:700}
+.santa-coach p{margin:3px 0 0;font-size:clamp(14px,3.8vw,16px);line-height:1.5;white-space:pre-line;line-break:strict;word-break:keep-all;overflow-wrap:anywhere;font-weight:700}
 .santa-coach button{position:absolute;right:8px;top:8px;font:inherit;font-size:11px;background:none;color:#8a6560;border:1px solid #dcb2a4;border-radius:999px;padding:2px 8px;min-height:0}
 @media(max-width:520px){.santa-coach{top:max(111px,calc(env(safe-area-inset-top) + 101px))}}
 body.cammode .santa-coach{display:none}
