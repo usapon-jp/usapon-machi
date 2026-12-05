@@ -22,25 +22,25 @@
 
 #postcardSheet{width:min(400px,100%)}
 .pc-stage{perspective:1200px;display:flex;justify-content:center}
-.pc-card{position:relative;padding:0;border:0;background:none;width:min(300px,calc((100dvh - 190px)*512/723),100%);aspect-ratio:512/723;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.3,.5,1);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pc-card{position:relative;container-type:size;padding:0;border:0;background:none;width:min(300px,max(170px,calc((100dvh - 190px)*512/723)),100%);aspect-ratio:512/723;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.3,.5,1);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pc-card.flip{transform:rotateY(180deg)}
 .pc-face{position:absolute;inset:0;border-radius:8px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:5px solid #fffaf1;box-shadow:0 8px 24px #0007;background:#fdf3e4}
 .pc-front img{width:100%;height:100%;object-fit:cover;border-radius:0;max-height:none;background:none}
-.pc-back{transform:rotateY(180deg);color:#5a3438;text-align:left;padding:14px 14px 12px;box-sizing:border-box;display:flex;flex-direction:column;
-  background:repeating-linear-gradient(#fdf3e4 0 31px,#ecd9c0 31px 32px) 0 120px/100% calc(100% - 150px) no-repeat,#fdf3e4}
+.pc-back{transform:rotateY(180deg);color:#5a3438;text-align:left;padding:3.3cqh 3.3cqh 2.8cqh;box-sizing:border-box;display:flex;flex-direction:column;
+  background:repeating-linear-gradient(#fdf3e4 0 7.3cqh,#ecd9c0 7.3cqh 7.55cqh) 0 28cqh/100% 62cqh no-repeat,#fdf3e4}
 .pc-stamp{position:absolute;right:12px;top:12px;width:21%;aspect-ratio:3/4;padding:4px;background:#fff;box-shadow:0 1px 3px #0003;outline:2px dashed #e7c9a8;outline-offset:-2px;transform:rotate(3deg)}
 .pc-stamp img{width:100%;height:100%;object-fit:cover;border-radius:0;max-height:none}
-.pc-mark{position:absolute;right:21%;top:46px;width:84px;height:84px;border:2.5px solid #b8404c;border-radius:50%;color:#b8404c;opacity:.8;transform:rotate(-14deg);
+.pc-mark{position:absolute;right:21%;top:11cqh;width:20cqh;height:20cqh;border:max(1.5px,.6cqh) solid #b8404c;border-radius:50%;color:#b8404c;opacity:.8;transform:rotate(-14deg);
   display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;line-height:1.2;text-align:center;mix-blend-mode:multiply}
-.pc-mark span{font-size:9.5px;max-width:74px;white-space:nowrap;overflow:hidden}
-.pc-mark b{font-size:12px;border-top:1.5px solid;border-bottom:1.5px solid;padding:1px 0;margin:2px 0;width:100%}
+.pc-mark span{font-size:2.25cqh;max-width:17.5cqh;white-space:nowrap;overflow:hidden}
+.pc-mark b{font-size:2.85cqh;border-top:max(1px,.35cqh) solid;border-bottom:max(1px,.35cqh) solid;padding:1px 0;margin:2px 0;width:100%}
 .pc-back p{margin:0}
-.pc-back .pc-to{margin-top:118px;font-size:15px;font-weight:900}
-.pc-back .pc-note{margin-top:10px;font-size:clamp(12px,3.6vw,14px);line-height:32px;white-space:pre-line;font-weight:700}
-.pc-back .pc-from{margin-top:auto;text-align:right;font-size:11.5px;line-height:1.5;white-space:pre-line;font-weight:800;color:#a8323e}
+.pc-back .pc-to{margin-top:24.5cqh;font-size:3.6cqh;font-weight:900}
+.pc-back .pc-note{margin-top:2.4cqh;font-size:3.2cqh;line-height:7.55cqh;white-space:pre-line;font-weight:700}
+.pc-back .pc-from{margin-top:auto;text-align:right;font-size:2.75cqh;line-height:1.5;white-space:pre-line;font-weight:800;color:#a8323e}
 .pc-yose{background:#fdf3e4}
-.pc-notes{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:center;align-content:center;flex:1;margin:6px 0}
-.pc-notes span{display:inline-block;transform:rotate(var(--r));font-size:clamp(11px,3.2vw,13px);font-weight:900;padding:3px 7px;border-radius:8px;background:#fff8;border:1.5px dashed currentColor}
+.pc-notes{display:flex;flex-wrap:wrap;gap:1.4cqh 2.4cqh;justify-content:center;align-content:center;flex:1;margin:1.4cqh 0}
+.pc-notes span{display:inline-block;transform:rotate(var(--r));font-size:3cqh;font-weight:900;padding:.7cqh 1.7cqh;border-radius:1.9cqh;background:#fff8;border:1.5px dashed currentColor}
 
 #postcardGet{position:absolute;z-index:14;left:50%;top:max(58px,calc(env(safe-area-inset-top) + 52px));transform:translate(-50%,-16px) scale(.96);opacity:0;transition:opacity .3s,transform .35s cubic-bezier(.3,1.5,.5,1);
   display:flex;align-items:center;gap:10px;padding:8px 16px 8px 8px;border-radius:16px;border:2px solid #ffe2a8;background:#fff6e8;color:#5a3438;box-shadow:0 6px 20px #0005;max-width:min(88vw,360px);text-align:left}
