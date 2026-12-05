@@ -143,7 +143,7 @@ async function play() {
   const santaHome=id=>id==='letter'?season.delivered():window.VillageSeasons.owns('santa-letter-'+id);
   // When every Santa is home, the last one gives Piyo the broom (christmas-season.js).
   window.SantaLetters={total:()=>santaList.length,done:()=>santaList.filter(definition=>santaHome(definition.id)).length};
-  const checkAllHome=()=>{if(santaList.every(definition=>santaHome(definition.id)))season.allSantasHome();};
+  const checkAllHome=(wait=0)=>{if(santaList.every(definition=>santaHome(definition.id)))season.allSantasHome(wait);};
   const postcards=createPostcards({hud,definitions:santaList,isHome:santaHome,
     canOpen:()=>!rig.camMode&&!santa.busy()&&!season.meeting.active()&&!season.teaching()});
   const pictures=createChristmasPictures({scene,definitions:santaList,walkHeight,isHome:santaHome});
@@ -160,7 +160,7 @@ async function play() {
       const saved=window.VillageSeasons.grant('santa-letter-'+id);
       if(farewell)hud.toast(farewell,3200);
       if(!saved)setTimeout(()=>hud.toast('このブラウザでは進み具合を保存できませんでした'),3300);
-      checkAllHome();
+      checkAllHome(farewell?3.4:0); // the broom talk waits until the goodbye bubble is gone
     },
     refreshCamera:yaw=>{
       if(yaw!==undefined){rig.reset();rig.yaw=yaw;}
