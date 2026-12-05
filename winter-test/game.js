@@ -136,6 +136,7 @@ async function play() {
   const seedTotal=()=>3+2*santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id)&&
     (definition.id==='letter'?window.VillageSeasons.owns('letter-found'):window.VillageSeasons.owns('santa-letter-'+definition.id))).length;
   const season=createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,letterDoor:town.letterDoor,fir:town.fir,seedTotal,
+    otherSantas:()=>santa.inspect().santas.filter(other=>other.visible).map(other=>other.actor),
     canInteract:()=>!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!santa.busy()});
   const santaList=santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id));
   const santaHome=id=>id==='letter'?season.delivered():window.VillageSeasons.owns('santa-letter-'+id);
@@ -151,10 +152,11 @@ async function play() {
     onSign:id=>pictures.reveal(id),
     onDelivered:(id,farewell)=>{
       pictures.reveal(id); // when the scene was skipped before the sign popped
-      if(id==='letter'){season.deliver(farewell);checkAllHome();return;}
+      if(id==='letter'){season.deliver(farewell);season.letterHome();checkAllHome();return;}
       const saved=window.VillageSeasons.grant('santa-letter-'+id);
       if(farewell)hud.toast(farewell,3200);
       if(!saved)setTimeout(()=>hud.toast('このブラウザでは進み具合を保存できませんでした'),3300);
+      season.letterHome(); // the 2nd letter opens coins (movie M2)
       checkAllHome();
     },
     refreshCamera:yaw=>{
@@ -163,6 +165,7 @@ async function play() {
       camera.fov=rig.wantedFov(camera.aspect);
       camera.updateProjectionMatrix();
     }});
+  season.letterHome(); // saves from before coins: the coin scene comes once
   checkAllHome(); // saves from before the broom moved to the last Santa
 
 

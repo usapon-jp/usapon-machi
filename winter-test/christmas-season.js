@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
-import {canWalk} from './layout.js';
+import {canWalk,houses,front} from './layout.js';
 import {createWandMagic} from './wand-magic.js';
 import {createLights} from './lights.js';
 import {tree} from './layout.js';
@@ -9,7 +9,7 @@ import {createTreeCelebration} from './tree-celebration.js';
 const seasons=window.VillageSeasons;
 // Small star used for ひかりのたね (no emoji in the UI).
 const SEED='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z"/></svg>';
-export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,canInteract,letterDoor,fir,busy=()=>false,seedTotal=()=>3}){
+export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,canInteract,letterDoor,fir,busy=()=>false,seedTotal=()=>3,otherSantas=()=>[]}){
   const fromGate=new URLSearchParams(location.search).get('from')==='gate';
   if(!fromGate&&!seasons.owns('halloween-visited'))seasons.grant('started-christmas');
   const inventory=seasons.inventory();
@@ -89,12 +89,14 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   // then a card shows how to use it.
   const handOver=makeHandOver(T,scene);
   let giftScene=null,giftAfter=null;
+  let nearOthers=[];
   function giveGift(lines,handAt,item,onDone,{last='ありがとう',keep=false}={}){
     guideToPlayer();
     guide.rotation.y=Math.atan2(player.position.x-guide.position.x,player.position.z-guide.position.z);
     giftAfter=onDone;
     giftScene=window.SantaGuide.encounter(T,camera,guide,'いちごサンタ',lines,{
-      last,clear:(x,z,room=.4)=>canWalk(x,z,room)&&walkHeight(x,z)<player.position.y+.35, // open ground, not a raised terrace behind a wall
+      // open ground, not a raised terrace behind a wall, and not right by another Santa waiting in the town
+      last,clear:(x,z,room=.4)=>canWalk(x,z,room)&&walkHeight(x,z)<player.position.y+.35&&!nearOthers.some(([ox,,oz])=>Math.hypot(x-ox,z-oz)<.75+room),
       pair:()=>player.position,facePair:yaw=>{player.rotation.y=yaw(player.rotation.y);},
       onLine:index=>{if(index===handAt&&item)handOver.start(item(),guide.position,player.position,()=>sparkle.start(player.position));}
     });
@@ -173,7 +175,70 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     sparkle.start(guide.position);guide.visible=false;
     hud.toast(`おてがみ ${lettersDone()}/${lettersTotal()}\nほかの いちごサンタも さがしてみよう`,3600);
   }
-  coach.onSkip(()=>{if(lesson&&!giftScene){lesson.steps=[];endLesson();showCard('seeds');}});
+  coach.onSkip(()=>{
+    if(!lesson||giftScene)return;
+    if(lesson.steps===tailorSteps){endCoins();return;}
+    lesson.steps=[];endLesson();showCard('seeds');
+  });
+  // 2nd letter (movie M2): coins open. The Santa comes back out with coins (and the seeds), tells Piyo
+  // about the tailor, hops along beside her to its door (a glowing ring marks it) and says "ここだよ！".
+  // Coins only exist in the Christmas town (window.WinterCoins, winter-coins.js); without it the scene still plays.
+  const COIN_GIFT=3;
+  const tailor=houses.find(h=>h.id==='tailor');
+  const tailorSpot=front(tailor,1.7);
+  let pendingCoins=false,bankCoins=0;
+  // Called after each Santa is taken home: from the 2nd letter on, coins are open.
+  function letterHome(){
+    if(lettersDone()<2||seasons.owns('coins-told'))return;
+    pendingCoins=true;
+    // Login-bonus coins saved in the piggy bank come along in this scene (no separate card).
+    bankCoins+=window.WinterCoins?.openBank?.()||0;
+  }
+  function giveCoins(){
+    lesson={steps:[],index:0,then:null,waiting:false};
+    giveGift([
+      'まって、ピヨちゃん！\nおれいを わすれてた！',
+      'おれいに コインと\nひかりのたねを あげるね。',
+      'これは この町で\nつかえる コインだよ！',
+      '仕立て屋さんで かわいい\nおようふくと こうかん できるの。\nいっしょに いこ！'
+    ],1,()=>coinModel(T),()=>{
+      if(!seasons.owns('coin-gift')&&window.WinterCoins?.add(COIN_GIFT))seasons.grant('coin-gift');
+      showCard('coins',()=>runSteps(tailorSteps,atTailor));
+    },{last:'いこう！',keep:true});
+  }
+  const tailorSteps=[{say:'仕立て屋さんへ いこう！\nひかる わっかの ところだよ',event:'tailor',praise:'ついたね！'}];
+  function atTailor(){
+    // Side by side along the shop front, both turned to it, so the camera (behind Piyo, on the street)
+    // shows the shop and its door behind the two.
+    const p=player.position,outX=Math.sin(tailor.yaw),outZ=Math.cos(tailor.yaw);
+    player.rotation.y=Math.atan2(-outX,-outZ);
+    placed:for(const room of [.7,.45])for(const reach of [1.45,1.2,1.7])for(const side of [1,-1]){
+      const x=p.x+outZ*reach*side,z=p.z-outX*reach*side;
+      if(canWalk(x,z,room)&&Math.abs(walkHeight(x,z)-p.y)<.4){guide.position.set(x,walkHeight(x,z),z);break placed;}
+    }
+    giveGift([
+      'ここが 仕立て屋さんだよ！',
+      'コインで すきな おようふくと\nこうかん してね。',
+      'じゃあ、またね！\nほかの サンタも よろしくね。'
+    ],-1,null,endCoins,{last:'またね！'});
+  }
+  function endCoins(){
+    if(!lesson)return;
+    lesson=null;coach.hide();tailorMark.visible=false;seasons.grant('coins-told');
+    if(!seasons.owns('coin-gift')&&window.WinterCoins?.add(COIN_GIFT))seasons.grant('coin-gift');
+    if(giftScene)return;
+    sparkle.start(guide.position);guide.visible=false;
+    hud.toast(`おてがみ ${lettersDone()}/${lettersTotal()}\nほかの いちごサンタも さがしてみよう`,3600);
+  }
+  // The glowing ring (and a soft beam seen from afar) at the tailor's door while the two walk there.
+  const tailorMark=new T.Group();
+  {
+    const glow=new T.MeshBasicMaterial({color:0xffe29a,transparent:true,opacity:.85,fog:false,depthWrite:false});
+    const disc=new T.Mesh(new T.TorusGeometry(.85,.09,8,48),glow);disc.rotation.x=Math.PI/2;disc.position.y=.08;
+    const beam=new T.Mesh(new T.CylinderGeometry(.5,.75,7,24,1,true),new T.MeshBasicMaterial({color:0xfff1c4,transparent:true,opacity:.22,side:T.DoubleSide,depthWrite:false,fog:false}));
+    beam.position.y=3.5;tailorMark.add(disc,beam);tailorMark.userData={disc,beam};
+    tailorMark.position.set(tailorSpot[0],walkHeight(...tailorSpot),tailorSpot[1]);tailorMark.visible=false;scene.add(tailorMark);
+  }
   // Last Santa (movies M3 + M4): the broom, then the two fly to the big tree together (Piyo learns the
   // broom on the way), land in front of it, and the tree grows bigger and fancier with every Santa around it.
   function giveBroom(){
@@ -220,6 +285,17 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   card.addEventListener('click',event=>{if(event.target===card)closeCard();});
   function showCard(kind,then=null){
     afterCard=then;window.WinterAudio?.sfx('fanfare');
+    if(kind==='coins'){
+      const total=window.WinterCoins?.total?.();
+      card.querySelector('#item-title').textContent='コイン';
+      card.querySelector('#item-picture').innerHTML=coinPicture();
+      card.querySelector('#item-text').textContent=`コインを ${COIN_GIFT}まい もらったよ！`
+        +(bankCoins?`\nちょきんばこの コイン ${bankCoins}まいも いっしょに おさいふへ。`:'')
+        +(total!==undefined?`\nいま もっている コイン：${total}まい`:'')
+        +'\n仕立て屋さんで おようふくと こうかん できるよ。\nこれからも いちごサンタを 送りとどけると もらえるよ。\nコインは この 城下町だけで つかえるよ。';
+      bankCoins=0;
+      hud.openModal('mItem');return;
+    }
     if(kind==='seeds'){
       card.querySelector('#item-title').textContent='ひかりのたね';
       card.querySelector('#item-picture').innerHTML=seedPicture();
@@ -239,7 +315,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   let guiding=false,guideCalled=false,guideReady=false,guidePose=null;
   const guideDone=delivered;
   guide.visible=!guideDone;
-  if(!guideDone||!hasBroom){
+  if(!guideDone||!hasBroom||!seasons.owns('coins-told')){
     new GLTFLoader().loadAsync(new URL('./assets/strawberry-santa.glb',import.meta.url).href).then(({scene:model,animations})=>{
       const box=new T.Box3().setFromObject(model);
       const scale=1/(box.max.y-box.min.y);
@@ -468,10 +544,12 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       if(dressed||guideDone)retired=true;
       else startDressing(guiding);
     }
+    nearOthers=giftScene?otherSantas():[];
     outfit.update(dt);sparkle.update(dt);handOver.update(dt);celebration.update(dt);
     const calm=interactive&&!hud.anyModal()&&!meeting.active()&&!dressing.active()&&!giftScene&&!celebration.active()&&(!lesson||lesson.ready)&&guideReady&&!busy();
     if(calm&&lesson?.ready){const next=lesson.ready;lesson.ready=null;next();}
     else if(calm&&pendingStick){pendingStick=false;giveStick();}
+    else if(calm&&pendingCoins){pendingCoins=false;giveCoins();}
     else if(calm&&pendingBroom&&!pendingStick){pendingBroom=false;giveBroom();}
     guideButton.hidden=!interactive||!nearGuide||guiding||guideDone||retired;
     if(interactive&&nearGuide&&!guideCalled&&!guideDone){
@@ -487,8 +565,14 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
         if(flying&&nearTree(4.5))lessonEvent('tree');
         if(!flying&&flightHeight<.15&&nearTree(9))lessonEvent('land');
       }
+      tailorMark.visible=lesson.steps===tailorSteps&&lesson.waiting;
+      if(tailorMark.visible){
+        const {disc,beam}=tailorMark.userData;
+        disc.material.opacity=.6+.25*Math.sin(t*4);disc.scale.setScalar(1+.06*Math.sin(t*3));beam.material.opacity=.18+.06*Math.sin(t*2.4);
+        if(!flying&&Math.hypot(p.x-tailorSpot[0],p.z-tailorSpot[1])<1.6)lessonEvent('tailor');
+      }
     }else{
-      ring.visible=false;
+      ring.visible=false;tailorMark.visible=false;
       if((delivered||retired)&&!giftScene&&!lesson&&!celebration.active())guide.visible=false;
     }
     const lanternReady=delivered&&!lit&&nearLantern();
@@ -547,18 +631,20 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     return true;
   }
   function startMovie(id){
-    lesson=null;coach.hide();ring.visible=false;pendingStick=pendingBroom=false;
+    lesson=null;coach.hide();ring.visible=false;pendingStick=pendingBroom=pendingCoins=false;
     if(flying){flying=false;flightHeight=0;level=1;document.body.classList.remove('flying');}
     if(magic.holding()){magic.hold(false);wandButton.setAttribute('aria-pressed','false');}
     if(santaBroom)santaBroom.visible=false;
+    tailorMark.visible=false;
     if(id==='m0'){dressed=false;outfit.show(false);retired=false;guideToPlayer();startDressing(true);}
     else if(id==='m1'){delivered=true;hasWand=true;lit=false;letterDoor.lanternColor(0xd8b26a,false);light.intensity=0;giveStick();}
+    else if(id==='m2'){delivered=true;hasWand=true;bankCoins=0;giveCoins();}
     else if(id==='m3'){hasBroom=false;giveBroom();}
     else if(id==='m4'){guideToPlayer();celebration.start(celebrated);}
   }
   const scenes={active:()=>meeting.active()||dressing.active()||!!giftScene||celebration.active(),
     frame:dt=>{meeting.frame(dt);dressing.frame(dt);giftScene?.frame(dt);celebration.frame(dt);}};
-  return {update,deliver,allSantasHome,up,down,teaching:()=>!!lesson,celebration,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,movie,
+  return {update,deliver,allSantasHome,letterHome,up,down,teaching:()=>!!lesson,celebration,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,movie,
     land:()=>{flying=false;flightHeight=0;document.body.classList.remove('flying');}};
 }
 
@@ -588,6 +674,25 @@ function seedModel(T){
   }
   shape.closePath();
   return new T.Mesh(new T.ShapeGeometry(shape),new T.MeshBasicMaterial({color:0xffd36b,side:T.DoubleSide}));
+}
+
+// The coins handed over at the 2nd letter: three gold coins with a star, fanned out, and a seed star.
+function coinModel(T){
+  const group=new T.Group();
+  const gold=new T.MeshStandardMaterial({color:0xffcf3f,metalness:.35,roughness:.35,emissive:0x5a3a00,emissiveIntensity:.35});
+  const rim=new T.MeshStandardMaterial({color:0xd99a12,metalness:.35,roughness:.4});
+  const star=new T.Shape();
+  for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.045:.1;if(i)star.lineTo(Math.cos(a)*r,Math.sin(a)*r);else star.moveTo(Math.cos(a)*r,Math.sin(a)*r);}
+  const starGeometry=new T.ShapeGeometry(star),face=new T.MeshBasicMaterial({color:0xfff4c4,side:T.DoubleSide});
+  [[-.17,-.04,.25],[0,.04,0],[.17,-.04,-.25]].forEach(([x,y,roll])=>{
+    const coin=new T.Group();
+    const body=new T.Mesh(new T.CylinderGeometry(.16,.16,.035,28),[rim,gold,gold]);body.rotation.x=Math.PI/2;
+    const front=new T.Mesh(starGeometry,face);front.position.z=.019;
+    const back=front.clone();back.position.z=-.019;
+    coin.add(body,front,back);coin.position.set(x,y,Math.abs(x)*.3);coin.rotation.z=roll;group.add(coin);
+  });
+  const seed=seedModel(T);seed.scale.setScalar(.7);seed.position.set(0,.27,.05);group.add(seed);
+  return group;
 }
 
 // A small burst of stars around Piyo when she puts the clothes on.
@@ -683,6 +788,20 @@ function broomPicture(touch){
   ${key(60,broom,touch?'のる・おりる':'のる・おりる（Q）')}
   ${key(160,arrow('M0 14V-14M-11 -3 0-14 11-3'),touch?'うえへ':'うえへ（Space）')}
   ${key(260,arrow('M0-14V14M-11 3 0 14 11 3'),touch?'したへ':'したへ（C）')}</svg>`;
+}
+
+function coinPicture(){
+  const coin=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><circle r="13" fill="#ffcf3f" stroke="#d99a12" stroke-width="2"/><circle r="9.5" fill="none" stroke="#e8ab1e" stroke-width="1.2"/><path d="m0-6.5 1.9 4 4.4.5-3.3 3 .9 4.3L0 3.1l-3.9 2.2.9-4.3-3.3-3 4.4-.5z" fill="#fff4c4"/></g>`;
+  return `<svg viewBox="0 0 320 150" role="img"><rect width="320" height="150" rx="16" fill="#fbf0d6"/>
+  ${coin(46,70,2)}${coin(82,58,2.2)}${coin(66,92,1.7)}
+  <text x="70" y="136" text-anchor="middle" font-size="13" font-weight="700" fill="#7b3e51">コイン</text>
+  <path d="M120 70h36" stroke="#d9a548" stroke-width="4" stroke-dasharray="6 6"/><path d="M152 62l10 8-10 8" fill="none" stroke="#d9a548" stroke-width="4" stroke-linecap="round"/>
+  <g transform="translate(238 18)"><path d="M-30 30 0 8l30 22" fill="#9b5456"/><rect x="-26" y="30" width="52" height="56" rx="3" fill="#f3e2c6" stroke="#9b5456" stroke-width="3"/>
+  <rect x="-18" y="40" width="36" height="22" rx="3" fill="#ffe9a8" stroke="#a67552" stroke-width="2"/>
+  ${['#a14e58','#537475','#d6b884','#685281'].map((c,i)=>`<path transform="translate(${-13+i*9} 44)" d="M-3 0h6l2 4-2 1v10h-6V5l-2-1z" fill="${c}"/>`).join('')}
+  <rect x="-7" y="66" width="14" height="20" rx="2" fill="#a67552"/></g>
+  <text x="238" y="124" text-anchor="middle" font-size="13" font-weight="700" fill="#7b3e51">仕立て屋さんで</text>
+  <text x="238" y="141" text-anchor="middle" font-size="13" font-weight="700" fill="#7b3e51">おようふくと こうかん</text></svg>`;
 }
 
 function seedPicture(){
