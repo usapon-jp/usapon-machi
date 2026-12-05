@@ -40,8 +40,9 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     fromGate?'来てくれたんだね！\nお手紙を取りに行きたいの。':'こんにちは！\nいちごサンタだよ。',
     fromGate?'お願いがあるの。\n橋の先の ツリー広場まで来てくれる？':'お手紙を とりに行きたいの。\n橋の先の ツリー広場まで 来てくれる？'
   ],{pair:()=>player.position,facePair:yaw=>{player.rotation.y=yaw(player.rotation.y);}});
-  let retired=false;
   let dressed=seasons.owns('santa-outfit');
+  // Already dressed (a reload): the guide has done her part, so the town Santas show at once.
+  let retired=dressed||delivered;
   outfit.show(dressed);
   // At the tree plaza the Santa gives Piyo her clothes in a short scene (no sudden change on the bridge).
   const gift=[
@@ -114,7 +115,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     'はい、どうぞ！',
     'ふってみて！\nつかいかたを おしえるね。'
   ];
-  let pendingStick=false,pendingBroom=false;
+  let pendingStick=false,pendingBroom=false,broomWait=0;
   const coach=makeCoach();
   let lesson=null;
   // Each step waits for Piyo to do it; the Santa's words stay at the top, and the button to press glows.
@@ -173,6 +174,33 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     sparkle.start(guide.position);guide.visible=false;
     hud.toast(`おてがみ ${lettersDone()}/${lettersTotal()}\nほかの いちごサンタも さがしてみよう`,3600);
   }
+  // あそびかた: what Piyo carries so far, each with a button to see its card again. Things not yet given stay a secret.
+  const helpItems=document.querySelector('#helpItems');
+  function fillHelp(){
+    if(!helpItems)return;
+    const seeds=Math.max(0,seedTotal()-lights.used());
+    const rows=[
+      {name:'おてがみ',have:dressed,text:`まいごの いちごサンタに 話しかけて、お手紙の お家まで 送りとどけよう（いま ${lettersDone()}/${lettersTotal()}）。`},
+      {name:'まほうの スティック',have:hasWand,card:'stick',text:'杖の ボタンで もつと、キラキラと 花火が つかえるよ。'},
+      {name:'ひかりのたね',have:hasWand&&seasons.owns('seed-told'),card:'seeds',text:`スティックを もって 街灯や もみの木の そばで「ひからせる」。のこり ${seeds}こ。`},
+      {name:'まほうの ほうき',have:hasBroom,card:'broom',text:coarse?'ほうきの ボタンで のって、▲▼で 上へ・下へ。屋根の 上も とべるよ。':'ほうきの ボタン（Q）で のって、Space・C で 上へ・下へ。屋根の 上も とべるよ。'}
+    ];
+    helpItems.innerHTML='<h3>もちもの</h3>';
+    for(const row of rows){
+      const item=document.createElement('div');item.className='help-item'+(row.have?'':' locked');
+      const text=document.createElement('p');
+      text.innerHTML=row.have?`<b>${row.name}</b><br>`:'<b>？？？</b><br>';
+      text.append(row.have?row.text:'まだ もっていないよ');
+      item.append(text);
+      if(row.have&&row.card){
+        const button=document.createElement('button');button.type='button';button.className='btn sub';button.textContent='カードを見る';
+        button.addEventListener('click',()=>{hud.closeModal('mHelp');showCard(row.card,null,true);});
+        item.append(button);
+      }
+      helpItems.append(item);
+    }
+  }
+  document.querySelector('#help-button')?.addEventListener('click',fillHelp);
   coach.onSkip(()=>{if(lesson&&!giftScene){lesson.steps=[];endLesson();showCard('seeds');}});
   // Last Santa (movies M3 + M4): the broom, then the two fly to the big tree together (Piyo learns the
   // broom on the way), land in front of it, and the tree grows bigger and fancier with every Santa around it.
@@ -218,8 +246,8 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   document.querySelector('#item-close').addEventListener('click',closeCard);
   document.querySelector('#item-x').addEventListener('click',closeCard);
   card.addEventListener('click',event=>{if(event.target===card)closeCard();});
-  function showCard(kind,then=null){
-    afterCard=then;window.WinterAudio?.sfx('fanfare');
+  function showCard(kind,then=null,quiet=false){
+    afterCard=then;if(!quiet)window.WinterAudio?.sfx('fanfare');
     if(kind==='seeds'){
       card.querySelector('#item-title').textContent='ひかりのたね';
       card.querySelector('#item-picture').innerHTML=seedPicture();
@@ -366,7 +394,8 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     if(!saved||!gotWand)setTimeout(()=>hud.toast('このブラウザでは道具を保存できませんでした'),4700);
   }
   // Called after each Santa is taken home; the broom comes when every Santa is home.
-  function allSantasHome(){if(!hasBroom)pendingBroom=true;}
+  // wait: seconds to let the last Santa's goodbye bubble finish before the broom talk starts.
+  function allSantasHome(wait=0){if(!hasBroom){pendingBroom=true;broomWait=Math.max(broomWait,wait);}}
   guideButton.onclick=()=>{
     guiding=true;guideMotion.greetClose();window.WinterAudio?.sfx('talk');
     meeting.begin(player.position,()=>guideMotion.start());
@@ -472,7 +501,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     const calm=interactive&&!hud.anyModal()&&!meeting.active()&&!dressing.active()&&!giftScene&&!celebration.active()&&(!lesson||lesson.ready)&&guideReady&&!busy();
     if(calm&&lesson?.ready){const next=lesson.ready;lesson.ready=null;next();}
     else if(calm&&pendingStick){pendingStick=false;giveStick();}
-    else if(calm&&pendingBroom&&!pendingStick){pendingBroom=false;giveBroom();}
+    else if(calm&&pendingBroom&&!pendingStick&&(broomWait-=dt)<=0){pendingBroom=false;giveBroom();}
     guideButton.hidden=!interactive||!nearGuide||guiding||guideDone||retired;
     if(interactive&&nearGuide&&!guideCalled&&!guideDone){
       guideCalled=true;guideMotion.greet();
