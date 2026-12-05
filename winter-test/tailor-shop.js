@@ -43,14 +43,40 @@ function arch(Path, x, y, w, h) {
   return path;
 }
 
-// The Halloween variety shop uses these existing parts on the same nine-bone rig.
+function christmasApron(source) {
+  const canvas = document.createElement('canvas');
+  canvas.width = source.image.width;
+  canvas.height = source.image.height;
+  const context = canvas.getContext('2d');
+  context.drawImage(source.image, 0, 0);
+  const image = context.getImageData(0, 0, canvas.width, canvas.height);
+  const pixels = image.data;
+  // Shift the purple cloth to evergreen while retaining the cream pockets and brass buttons.
+  for (let i = 0; i < pixels.length; i += 4) {
+    const red = pixels[i], green = pixels[i + 1], blue = pixels[i + 2];
+    const strength = T.MathUtils.clamp((Math.min(red, blue) - green - 8) / 24, 0, 1);
+    const lightness = (red + green + blue) / 3 - 108;
+    pixels[i] = T.MathUtils.lerp(red, 46 + lightness * .72, strength);
+    pixels[i + 1] = T.MathUtils.lerp(green, 98 + lightness * .82, strength);
+    pixels[i + 2] = T.MathUtils.lerp(blue, 71 + lightness * .73, strength);
+  }
+  context.putImageData(image, 0, 0);
+  const map = new T.CanvasTexture(canvas);
+  map.flipY = source.flipY;
+  map.colorSpace = source.colorSpace;
+  return map;
+}
+
+// The apron and scarf use the Halloween variety shop's nine-bone rig.
 async function loadShopkeeper(holder) {
   const loader = new GLTFLoader();
-  const names = ['piyo_base_rig', 'apron_store', 'scarf_felt', 'hat_store', 'star_hat', 'star_scarf'];
-  const [model, ...clothes] = await Promise.all(names.map(async name => {
-    const url = new URL(`./2026/assets/piyo/${name}.glb`, import.meta.url);
-    return (await loader.loadAsync(url.href)).scene;
-  }));
+  const directory = new URL('./2026/assets/piyo/', import.meta.url);
+  const load = async url => (await loader.loadAsync(url.href)).scene;
+  const [model, hat, ...clothes] = await Promise.all([
+    load(new URL('piyo_base_rig.glb', directory)),
+    load(new URL('./assets/piyo-outfit/santa-hat-fitted.glb', import.meta.url)),
+    ...['apron_store', 'scarf_felt', 'star_scarf'].map(name => load(new URL(`${name}.glb`, directory)))
+  ]);
   const body = model.getObjectByProperty('isSkinnedMesh', true);
   if (!body) throw new Error('Shopkeeper rig is missing');
   const bones = new Map(body.skeleton.bones.map(bone => [bone.name, bone]));
@@ -61,17 +87,25 @@ async function loadShopkeeper(holder) {
     if (joints.some(bone => !bone)) throw new Error('Shopkeeper clothing does not match the rig');
     body.parent.add(mesh);
     mesh.bind(new T.Skeleton(joints, mesh.skeleton.boneInverses), mesh.bindMatrix.clone());
-    if (mesh.name === 'hat_store' || mesh.name === 'scarf_felt') {
-      mesh.material.color.setRGB(.63, .40, .86);
-    }
+    if (mesh.name === 'scarf_felt') mesh.material.color.setRGB(.70, .030, .035);
+    if (mesh.name === 'apron_store') mesh.material.map = christmasApron(mesh.material.map);
   }
+  // Seat the miniature cap on the same side as the shopkeeper's original top hat.
+  const cap = new T.Group();
+  cap.name = 'Mini Santa cap';
+  cap.position.set(.34, .875, .030);
+  cap.rotation.z = -.37;
+  cap.scale.set(.59, .70, .59);
+  hat.position.y = -.83;
+  cap.add(hat);
+  model.add(cap);
   body.geometry.computeBoundingBox();
   const bounds = body.geometry.boundingBox;
   const center = bounds.getCenter(new T.Vector3());
   const scale = .79 / (bounds.max.y - bounds.min.y);
   model.scale.setScalar(scale);
   model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
-  model.name = 'Halloween variety shopkeeper';
+  model.name = 'Tailor shopkeeper';
   holder.add(model);
 }
 
