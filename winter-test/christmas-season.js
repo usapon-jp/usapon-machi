@@ -206,7 +206,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       showCard('coins',()=>runSteps(tailorSteps,atTailor));
     },{last:'いこう！',keep:true});
   }
-  const tailorSteps=[{say:'仕立て屋さんへ いこう！\nひかる わっかの ところだよ',event:'tailor',praise:'ついたね！'}];
+  const tailorSteps=[{say:'仕立て屋さんへ いこう！\n窓辺に 糸が かざってある お店だよ',event:'tailor',praise:'ついたね！'}];
   function atTailor(){
     // Side by side along the shop front, both turned to it, so the camera (behind Piyo, on the street)
     // shows the shop and its door behind the two.
@@ -217,8 +217,8 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       if(canWalk(x,z,room)&&Math.abs(walkHeight(x,z)-p.y)<.4){guide.position.set(x,walkHeight(x,z),z);break placed;}
     }
     giveGift([
-      'ここが 仕立て屋さんだよ！',
-      'コインで すきな おようふくと\nこうかん してね。',
+      'ここだよ！ 窓辺に\n糸が かざってあるでしょ？',
+      'ここが 仕立て屋さん！ コインで\nすきな おようふくと こうかん してね。',
       'じゃあ、またね！\nほかの サンタも よろしくね。'
     ],-1,null,endCoins,{last:'またね！'});
   }
