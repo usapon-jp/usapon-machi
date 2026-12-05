@@ -51,6 +51,8 @@ if(new URLSearchParams(location.search).has('movies'))try{
   </div>
   <button id="photoBtn" type="button" aria-label="カメラモード"><svg class="mk-ic" aria-hidden="true"><use href="#mk-camera"/></svg></button>
   <button id="viewpoint" type="button" hidden>景色を見る</button>
+  <button id="tailor-action" type="button" hidden></button>
+  <div id="tailor-fade" aria-hidden="true"></div>
   <p id="help">WASD・矢印で歩く　Shiftでダッシュ　スペースでジャンプ　ドラッグで視点　Pでカメラ</p>
   <div id="camUI">
     <button class="cbtn" id="camBack" type="button" aria-label="カメラモードをおわる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -125,7 +127,6 @@ if(new URLSearchParams(location.search).has('movies'))try{
       <div id="albumPostcards" hidden>
         <p class="pc-lead">いちごサンタを お家に とどけると、お礼の はがきが もらえるよ</p>
         <div id="postcardGrid"></div>
-        <button type="button" id="postcardAll" class="pc-all"></button>
       </div>
       <div class="actions"><button class="btn sub" id="btnAlbumListClose" type="button">とじる</button></div>
     </div>

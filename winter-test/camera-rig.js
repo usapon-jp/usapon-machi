@@ -45,6 +45,7 @@ export function createCameraRig({camera,canvas,player,body,isBlocked,groundHeigh
     if(rig.eyeView)return tall?88:68;
     if(rig.camMode&&rig.selfie)return selfieFov(aspect);
     if(rig.camMode)return (tall?66:58)*rig.zoom;
+    if(rig.room)return tall?72:55;
     return tall?66:58;
   };
 
@@ -117,16 +118,16 @@ export function createCameraRig({camera,canvas,player,body,isBlocked,groundHeigh
       camera.lookAt(look);return;
     }
     if(rig.camMode&&!rig.selfie){
-      const ey=p.y+1.02,q=rig.fp,cq=Math.cos(q),s=Math.sin(rig.yaw),c=Math.cos(rig.yaw);
+      const ey=p.y+(rig.room ? .61 : 1.02),q=rig.fp,cq=Math.cos(q),s=Math.sin(rig.yaw),c=Math.cos(rig.yaw);
       camera.position.set(p.x,ey,p.z);
       camera.lookAt(look.set(p.x+s*cq,ey-Math.sin(q),p.z-c*cq));
       pivot.ok=false;return;
     }
     if(rig.camMode&&rig.selfie){
-      const minDistance=selfieMinDistance(camera.aspect);
-      const distance=Math.max(rig.sd,minDistance);
-      const onDeck=onBridge(p.x,p.z);
-      target.set(p.x,p.y+.66,p.z);
+      const minDistance=rig.room ? .80 : selfieMinDistance(camera.aspect);
+      const distance=rig.room?clamp(rig.sd,minDistance,1.65):Math.max(rig.sd,minDistance);
+      const onDeck=!rig.room&&onBridge(p.x,p.z);
+      target.set(p.x,p.y+(rig.room ? .39 : .66),p.z);
       function clearAngle(angle,distance){
         const x=p.x-Math.sin(angle)*distance,z=p.z+Math.cos(angle)*distance;
         desired.set(x,Math.max(groundHeight(x,z)+.60,p.y+.78+rig.sp*2.2),z);
@@ -160,6 +161,19 @@ export function createCameraRig({camera,canvas,player,body,isBlocked,groundHeigh
       rig.selfieYaw=angle;
       camera.position.copy(desired);
       camera.lookAt(target);
+      pivot.ok=false;return;
+    }
+    if(rig.room){
+      const portrait=camera.aspect<.84;
+      const distance=clamp(rig.dist-(portrait?0:2.20),portrait?6.65:4.8,portrait?9:7);
+      const pitch=clamp(rig.pitch,.58,1.15);
+      target.set(p.x*.17,.64,p.z*.18);
+      desired.set(-Math.sin(rig.yaw)*Math.cos(pitch)*distance,Math.sin(pitch)*distance,
+        Math.cos(rig.yaw)*Math.cos(pitch)*distance).add(target);
+      const amount=snap?1:1-Math.exp(-dt*16);
+      camera.position.lerp(desired,amount);
+      look.lerp(target,amount);
+      camera.lookAt(look);
       pivot.ok=false;return;
     }
     // follow: the pivot trails Piyo a little (it catches up at once after a jump of more than 4 m)

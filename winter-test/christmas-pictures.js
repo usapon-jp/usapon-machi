@@ -163,42 +163,20 @@ export function createChristmasPictures({scene,definitions,walkHeight,isHome=()=
 }
 
 // The sparrow plush sits on a little shelf in the left ground-floor window of the sparrow house.
-// It is Piyo's model with sparrow colours: brown cap and wings, white face and front, pink cheeks.
+// A plush sparrow model (assets/sparrow-plush.glb, built from the Sorakun illustration).
 function addSparrow(scene){
   const h=houses.find(house=>house.id==='shelter');if(!h)return;
-  new GLTFLoader().load(new URL('./assets/piyo.glb',import.meta.url).href,({scene:model})=>{
-    let source;model.traverse(o=>{if(o.isSkinnedMesh||o.isMesh)source??=o;});
-    if(!source)return;
-    const geometry=source.geometry.clone();
-    const position=geometry.attributes.position,color=geometry.attributes.color;
-    const brown=new T.Color('#9a6a45').convertSRGBToLinear(),dark=new T.Color('#5c3a26').convertSRGBToLinear();
-    const cream=new T.Color('#fbf3e6').convertSRGBToLinear(),pink=new T.Color('#f4a3ad').convertSRGBToLinear();
-    const beak=new T.Color('#4a3a33').convertSRGBToLinear(),feet=new T.Color('#b07a5c').convertSRGBToLinear();
-    const c=new T.Color();
-    for(let i=0;i<position.count;i++){
-      const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
-      c.setRGB(color.getX(i),color.getY(i),color.getZ(i));
-      let out=null;
-      if(c.r>.9&&c.g>.35){ // yellow body
-        const head=y>.5;
-        if(head)out=(y>.8||z<.12||Math.abs(x)>.3&&z<.2)?brown:cream;
-        else if(Math.abs(x)>.3)out=((Math.floor(y*22)+Math.floor(z*14))%3===0)?dark:brown; // wings
-        else out=z>-.02?cream:brown;
-      }else if(c.r>.9&&c.g<.3)out=beak;
-      else if(c.r>.6&&c.g<.2)out=y<.2?feet:pink; // feet and cheeks
-      if(out)color.setXYZ(i,out.r,out.g,out.b);
-    }
-    color.needsUpdate=true;
-    const sparrow=new T.Mesh(geometry,new T.MeshLambertMaterial({vertexColors:true}));
-    const size=.40;geometry.computeBoundingBox();
-    const bounds=geometry.boundingBox;sparrow.scale.setScalar(size/(bounds.max.y-bounds.min.y));
+  new GLTFLoader().load(new URL('./assets/sparrow-plush.glb',import.meta.url).href,({scene:model})=>{
+    const sparrow=new T.Group();sparrow.add(model);
+    const box=new T.Box3().setFromObject(model),size=.40;
+    const k=size/(box.max.y-box.min.y);sparrow.scale.setScalar(k);
     const face=h.d/2+.09,windowX=-1.15,sill=.86;
     const holder=new T.Group();
     const [x,z]=toWorld(h,windowX,face+.17);
     holder.position.set(x,groundHeight(h.x,h.z)+sill,z);holder.rotation.y=h.yaw+.18;
     const shelf=new T.Mesh(new T.BoxGeometry(.62,.05,.30),matte(0x80523b));shelf.position.set(0,-.025,-.02);
     const snow=new T.Mesh(new T.BoxGeometry(.6,.02,.26),matte(0xf6f8fb));snow.position.set(0,.002,-.02);snow.scale.x=.4;snow.position.x=.2;
-    sparrow.position.set(-.04,-bounds.min.y*sparrow.scale.y,0);
+    sparrow.position.set(-.04,-box.min.y*k,0);
     holder.add(shelf,snow,sparrow);scene.add(holder);
   });
 }

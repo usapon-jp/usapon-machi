@@ -1,12 +1,11 @@
 // お礼の はがき: each Santa taken home gives Piyo a picture postcard (front = the picture on that
 // house's sign, back = her thank-you note and a postmark with the house name and the date).
-// The album gets a "クリスマスのはがき" page with one slot per Santa; with all of them,
-// "みんなの寄せ書きはがき" arrives (later it leads into the papercraft ending).
+// The album gets a "クリスマスのはがき" page with one slot per Santa.
+// (The papercraft ending movie, once made, is to be replayable from this page.)
 // Saved in localStorage (usapon-winter-postcards-v1: {santaId: time}); はじめからやり直す clears it.
 // Test: ?postcards shows every card, ?postcards=3 the first three (only on screen, nothing is saved).
 const $ = id => document.getElementById(id);
 const KEY='usapon-winter-postcards-v1';
-const ALL='all';
 
 // Keyed by the Santa id in santa-destinations.js. mark = the short name on the postmark.
 const NOTES={
@@ -21,11 +20,6 @@ const NOTES={
   firewood:{mark:'薪のお家',note:'薪の お家は ぽかぽか あったかいよ。\nとどけてくれて ありがとう！\nピヨちゃんも あたたまっていってね。'}
 };
 const noteFor=d=>NOTES[d.id]||{mark:d.name.replace(/のお家.*$/,'').slice(0,6),note:'お家まで とどけてくれて\nほんとうに ありがとう！'};
-// Short words for the 寄せ書き, one per Santa.
-const SHORT={letter:'さいしょの おともだち！',gift:'くまさんと まってるね',books:'また 本屋さんで あおうね',lanterns:'あかりを ありがとう',
-  'rabbit-pair-left':'ふたりで ありがとう！','rabbit-pair-right':'ふたりで ありがとう！',bell:'カランコロン♪',sparrow:'ちゅんちゅん！',firewood:'ぽかぽかを ありがとう'};
-const INK=['#a8323e','#2f6b4b','#6b4a8a','#b0662a','#2b6a8a','#8a3d6b','#7a5a1e','#3d6b2f','#a8323e'];
-
 const dateText=ts=>{const d=new Date(ts);return d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate();};
 
 function placeholder(name){
@@ -51,7 +45,6 @@ export function createPostcards({hud,definitions,isHome,canOpen=()=>true}){
   if(preview){
     const n=Math.min(definitions.length,Number(params.get('postcards'))||definitions.length);
     definitions.slice(0,n).forEach((d,i)=>{got[d.id]=Date.now()-(n-i)*864e5;});
-    if(n===definitions.length)got[ALL]=Date.now();
   }else{
     try{got=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch{got={};}
   }
@@ -62,12 +55,11 @@ export function createPostcards({hud,definitions,isHome,canOpen=()=>true}){
   if(!preview){
     let changed=false;
     for(const d of definitions)if(!got[d.id]&&isHome(d.id)){got[d.id]=Date.now();changed=true;}
-    if(complete()&&!got[ALL]){got[ALL]=Date.now();changed=true;}
     if(changed)save();
   }
 
   // ---- album page ----
-  let page='photos',current=null,flipped=false,allFront=null;
+  let page='photos',current=null,flipped=false;
   function setPage(p){
     page=p;
     $('albumPhotos').hidden=p!=='photos';$('albumPostcards').hidden=p!=='postcards';
@@ -88,21 +80,10 @@ export function createPostcards({hud,definitions,isHome,canOpen=()=>true}){
       }
       grid.append(b);
     });
-    const all=$('postcardAll');all.textContent='';
-    const ok=complete()&&got[ALL];
-    all.classList.toggle('locked',!ok);all.disabled=!ok;
-    if(ok){
-      const im=document.createElement('img');im.alt='みんなの寄せ書きはがき';allCard().then(url=>{im.src=url;});all.append(im);
-      const t=document.createElement('b');t.textContent='みんなの 寄せ書きはがき';all.append(t);
-    }else{
-      const t=document.createElement('b');t.textContent='？';all.append(t);
-      const s=document.createElement('small');s.textContent=`はがきが ${definitions.length}まい そろうと…`;all.append(s);
-    }
   }
   $('albumPages').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setPage(b.dataset.page);});
   $('album-button').addEventListener('click',()=>setPage(page));
   $('postcardGrid').addEventListener('click',e=>{const b=e.target.closest('.pc-slot');if(b&&!b.disabled)show(b.dataset.id);});
-  $('postcardAll').addEventListener('click',()=>{if(got[ALL])show(ALL);});
 
   // ---- one card, front and back ----
   function back(id){
@@ -110,20 +91,6 @@ export function createPostcards({hud,definitions,isHome,canOpen=()=>true}){
     const stamp=document.createElement('div');stamp.className='pc-stamp';
     const im=document.createElement('img');im.alt='';stamp.append(im);
     const mark=document.createElement('div');mark.className='pc-mark';
-    if(id===ALL){
-      box.classList.add('pc-yose');
-      im.src=front(definitions[0]);
-      mark.innerHTML='<span>うさぽん村</span><b></b><span>みんな</span>';mark.querySelector('b').textContent=dateText(got[ALL]);
-      const h=document.createElement('p');h.className='pc-to';h.textContent='ピヨちゃんへ';
-      const notes=document.createElement('div');notes.className='pc-notes';
-      definitions.forEach((d,i)=>{
-        const n=document.createElement('span');n.textContent=SHORT[d.id]||'ありがとう！';
-        n.style.color=INK[i%INK.length];n.style.setProperty('--r',(((i*37)%9)-4)+'deg');notes.append(n);
-      });
-      const f=document.createElement('p');f.className='pc-from';f.textContent='いちごサンタ みんなより';
-      box.append(stamp,mark,h,notes,f);
-      return;
-    }
     const d=definitions.find(q=>q.id===id),info=noteFor(d);
     im.src=front(d);
     mark.innerHTML='<span>うさぽん村</span><b></b><span></span>';
@@ -136,10 +103,10 @@ export function createPostcards({hud,definitions,isHome,canOpen=()=>true}){
   async function show(id){
     current=id;flipped=false;$('postcardCard').classList.remove('flip');
     const d=definitions.find(q=>q.id===id);
-    $('postcardFront').src=id===ALL?await allCard():front(d);
-    $('postcardFront').alt=id===ALL?'みんなの寄せ書きはがき':d.name+'の はがき';
+    $('postcardFront').src=front(d);
+    $('postcardFront').alt=d.name+'の はがき';
     back(id);
-    $('postcardCap').textContent=(id===ALL?'みんなの 寄せ書きはがき':d.name+'の はがき')+'　'+dateText(got[id]);
+    $('postcardCap').textContent=d.name+'の はがき'+'　'+dateText(got[id]);
     hud.closeModal('mAlbumList');hud.openModal('mPostcard');
   }
   const flip=()=>{flipped=!flipped;$('postcardCard').classList.toggle('flip',flipped);};
@@ -147,40 +114,15 @@ export function createPostcards({hud,definitions,isHome,canOpen=()=>true}){
   $('btnPostcardFlip').addEventListener('click',flip);
   $('btnPostcardClose').addEventListener('click',()=>{hud.closeModal('mPostcard');setPage('postcards');hud.openModal('mAlbumList');});
 
-  // The front of the 寄せ書き: every postcard picture on one card.
-  function allCard(){
-    if(allFront)return allFront;
-    allFront=(async()=>{
-      const c=document.createElement('canvas');c.width=512;c.height=723;
-      const g=c.getContext('2d');
-      g.fillStyle='#fdf3e4';g.fillRect(0,0,512,723);
-      g.fillStyle='#a8323e';g.textAlign='center';g.font='bold 38px sans-serif';g.fillText('メリークリスマス！',256,72);
-      const load=src=>new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=src;});
-      const ims=await Promise.all(definitions.map(d=>load(front(d))));
-      const cols=3,rows=Math.ceil(ims.length/cols),w=136,h=192,gx=18,top=100;
-      const gy=Math.min(18,(723-top-70-rows*h)/Math.max(1,rows-1));
-      ims.forEach((im,i)=>{
-        const r=Math.floor(i/cols),k=i%cols,inRow=Math.min(cols,ims.length-r*cols);
-        const x=256-(inRow*w+(inRow-1)*gx)/2+k*(w+gx),y=top+r*(h+gy);
-        g.save();g.translate(x+w/2,y+h/2);g.rotate(((i*37)%9-4)*Math.PI/360);
-        g.fillStyle='#fff';g.shadowColor='#0003';g.shadowBlur=8;g.fillRect(-w/2-5,-h/2-5,w+10,h+10);g.shadowBlur=0;
-        if(im)g.drawImage(im,-w/2,-h/2,w,h);g.restore();
-      });
-      g.fillStyle='#2f6b4b';g.font='bold 26px sans-serif';g.fillText('ピヨちゃん ありがとう',256,700);
-      return c.toDataURL('image/jpeg',.9);
-    })();
-    return allFront;
-  }
-
   // ---- the "GET" banner after a Santa is home ----
   const banner=$('postcardGet');let bannerTimer=0;
   function announce(id,title,delay){
     setTimeout(()=>{
       const d=definitions.find(q=>q.id===id);
       banner.querySelector('b').textContent=title;
-      banner.querySelector('em').textContent=id===ALL?'アルバムで 見てみよう':d.name;
+      banner.querySelector('em').textContent=d.name;
       const img=banner.querySelector('img');
-      if(id===ALL)allCard().then(url=>{img.src=url;});else img.src=front(d);
+      img.src=front(d);
       banner.dataset.id=id;banner.hidden=false;
       requestAnimationFrame(()=>banner.classList.add('on'));
       window.WinterAudio?.sfx?.('letter');
@@ -197,12 +139,9 @@ export function createPostcards({hud,definitions,isHome,canOpen=()=>true}){
   function give(id){
     if(!definitions.some(d=>d.id===id))return;
     const first=!got[id];
-    if(first){got[id]=Date.now();allFront=null;}
-    let all=false;
-    if(complete()&&!got[ALL]){got[ALL]=Date.now();all=true;}
-    if((first||all)&&!save())setTimeout(()=>hud.toast('このブラウザでは はがきを保存できませんでした'),3500);
+    if(first)got[id]=Date.now();
+    if(first&&!save())setTimeout(()=>hud.toast('このブラウザでは はがきを保存できませんでした'),3500);
     if(first)announce(id,'「ありがとう！」の はがき GET！',900);
-    if(all)announce(ALL,'みんなの 寄せ書きはがきが とどいたよ！',7000);
   }
   return {give,count,total:()=>definitions.length,complete,show:id=>{setPage('postcards');show(id);},announce};
 }

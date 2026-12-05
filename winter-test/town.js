@@ -855,16 +855,28 @@ function buildHouses(scene,batch,winter,tex,G,M) {
             add(G.sprig,M.foliage,side===1?0x8c8662:0x8e7168,xx,2.10,face+.38,.22,.41,.19,0,Math.PI+side*.16);
           }
         }else if(h.id==='tailor'){
-          add(mold,M.plain,0xe8c496,signX,iy,iz,.221,.265,.07);
-          for(const side of [-1,1]){
-            add(mold,M.plain,0xf2d9a6,signX,iy+side*.126,iz,.325,.056,.077);
-          }
-          for(let j=-2;j<=2;j++)box(0xa56051,signX,iy+j*.034,iz+.033,.18,.013,.028);
-          timber(0xa67552,center,1.03,face+.26,shopWindowW+.17,.12,.37);
-          for(const [j,color] of [0xa14e58,0x537475,0xd6b884,0x685281].entries()){
-            const xx=center+(j-1.5)*.221,yy=1.245+(j%2)*.035;
-            add(mold,M.plain,color,xx,yy,face+.29,.153,.31,.135,0,(j-1.5)*.13);
-            add(mold,M.plain,0xcb9c69,xx,yy+.15,face+.29,.087,.043,.078,0,(j-1.5)*.13);
+          // 糸まき（お店の目印）：上下のつば＋巻いた糸＋糸のしま＋たれた糸の端。つり看板は大きな糸まきに針と糸。
+          const spool=(px,py,pz,r,hgt,thread,stripe,tail=true,zk=1)=>{
+            const rim=0xedd29c,rimEdge=0xc9965c;
+            for(const sg of [-1,1]){
+              add(signDisk,M.plain,rimEdge,px,py+sg*hgt*.43,pz,r*2.1,hgt*.14,r*2.1*zk);
+              add(signDisk,M.plain,rim,px,py+sg*hgt*.365,pz,r*1.96,hgt*.035,r*1.96*zk);
+            }
+            add(signDisk,M.plain,thread,px,py,pz,r*1.55,hgt*.72,r*1.55*zk);
+            for(const k of [-.24,-.08,.08,.24])add(signDisk,M.plain,stripe,px,py+hgt*k,pz,r*1.6,hgt*.03,r*1.6*zk);
+            if(tail){
+              add(G.box,M.plain,thread,px+r*.9,py-hgt*.12,pz+r*.82*zk,r*.16,hgt*.5,r*.16*zk,0,-.22);
+              add(G.ball,M.plain,thread,px+r*.99,py-hgt*.40,pz+r*.82*zk,r*.34,r*.22,r*.30*zk);
+            }
+          };
+          const ts=1.84;
+          spool(signX,iy+.01,iz-.02,.115*ts,.30*ts,0xc7616b,0xe9a0a5,true,.18);
+          // 針（つり看板の糸まきにさして糸を通す）
+          add(G.box,M.plain,0xd9d9d6,signX+.136,iy+.16,iz+.02,.012,.29,.012,0,.55);
+          timber(0xa67552,center,.862,face+.17,shopWindowW+.20,.08,.30);
+          for(const [j,[color,stripe]] of [[0xc9384a,0xf0a0a8],[0x2f8f8a,0xa5e0d8],[0xf0c35a,0xfff0b8],[0x7a4fb5,0xc9b0ee]].entries()){
+            const xx=center+(j-1.5)*.265,big=j%2?1.25:1.5;
+            spool(xx,.902+.15*big,face+.19,.083*big,.30*big,color,stripe);
           }
         }else if(h.id==='lanterns'){
           const domed=lanternGeometry(10,[[.296,.235],[.347,.255],[.343,.291],[.296,.33],[.265,.405],

@@ -4,7 +4,7 @@ const store={get:k=>{try{return localStorage.getItem(k);}catch(e){return null;}}
 // winter keys: the Halloween game on the same site keeps its own
 const K_TOUR='usapon-winter-camtour', K_FRAME='usapon-winter-photo-frame', K_GUIDE='usapon-winter-photo-guide';
 
-export function createPhoto({renderer,scene,camera,rig,hud,album,coarse,resize,beforeLeave}) {
+export function createPhoto({renderer,scene,currentScene=()=>scene,camera,rig,hud,album,coarse,resize,beforeLeave}) {
   const {toast,openModal,closeModal}=hud;
   let fx=null,last=null;
   const ui={};
@@ -54,7 +54,7 @@ export function createPhoto({renderer,scene,camera,rig,hud,album,coarse,resize,b
     let url=null,shot=null;
     try{
       renderer.setPixelRatio(1);renderer.setSize(PW,PH,false);camera.aspect=PW/PH;camera.updateProjectionMatrix();
-      renderer.render(scene,camera);
+      renderer.render(currentScene(),camera);
       shot=document.createElement('canvas');shot.width=IW;shot.height=IH;
       shot.getContext('2d').drawImage(renderer.domElement,0,0,PW,PH,0,0,IW,IH);
       const framed=frameOn();

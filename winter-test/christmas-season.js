@@ -258,7 +258,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     giveGift([
       'ここだよ！ 窓辺に\n糸が かざってあるでしょ？',
       'ここが 仕立て屋さん！ コインで\nすきな おようふくと こうかん してね。',
-      'じゃあ、またね！\nほかの サンタも よろしくね。'
+      'なかに はいってみてね！\nじゃあ、またね！'
     ],-1,null,endCoins,{last:'またね！',placed,shot});
   }
   function endCoins(){
