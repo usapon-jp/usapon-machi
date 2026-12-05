@@ -225,7 +225,7 @@ body.flying #tbJump::after { content:''; width:26px; height:26px; background:cur
 /* Item card: what Piyo got and how to use it. */
 .item-card { text-align:center; background:#fff4e6; color:#57323b; border-color:#e5c3ae; }
 .item-card h2 { color:#7b3e51; }
-.item-card p { white-space:pre-line; font-size:14px; }
+.item-card p { white-space:pre-line; font-size:14px; word-break:keep-all; overflow-wrap:anywhere; } /* break only at the spaces between words */
 #item-picture svg { width:100%; max-width:320px; height:auto; display:block; margin:4px auto; }
 
 /* ひかりのたね: the light button (by something that can be lit) and the seeds left. */

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { canWalk, entranceFor, houses } from './layout.js';
+import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
 
 export const tailorHouse = houses.find(house => house.id === 'tailor');
 const entry = entranceFor(tailorHouse);
@@ -40,6 +41,72 @@ function arch(Path, x, y, w, h) {
   path.bezierCurveTo(x - w * .30, y + h / 2, x - w / 2, y + h * .38, x - w / 2, y + h * .18);
   path.closePath();
   return path;
+}
+
+function christmasApron(source) {
+  const canvas = document.createElement('canvas');
+  canvas.width = source.image.width;
+  canvas.height = source.image.height;
+  const context = canvas.getContext('2d');
+  context.drawImage(source.image, 0, 0);
+  const image = context.getImageData(0, 0, canvas.width, canvas.height);
+  const pixels = image.data;
+  // Shift the purple cloth to evergreen while retaining the cream pockets and brass buttons.
+  for (let i = 0; i < pixels.length; i += 4) {
+    const red = pixels[i], green = pixels[i + 1], blue = pixels[i + 2];
+    const strength = T.MathUtils.clamp((Math.min(red, blue) - green - 8) / 24, 0, 1);
+    const lightness = (red + green + blue) / 3 - 108;
+    pixels[i] = T.MathUtils.lerp(red, 46 + lightness * .72, strength);
+    pixels[i + 1] = T.MathUtils.lerp(green, 98 + lightness * .82, strength);
+    pixels[i + 2] = T.MathUtils.lerp(blue, 71 + lightness * .73, strength);
+  }
+  context.putImageData(image, 0, 0);
+  const map = new T.CanvasTexture(canvas);
+  map.flipY = source.flipY;
+  map.colorSpace = source.colorSpace;
+  return map;
+}
+
+// The apron and scarf use the Halloween variety shop's nine-bone rig.
+async function loadShopkeeper(holder) {
+  const loader = new GLTFLoader();
+  const directory = new URL('./2026/assets/piyo/', import.meta.url);
+  const load = async url => (await loader.loadAsync(url.href)).scene;
+  const [model, hat, ...clothes] = await Promise.all([
+    load(new URL('piyo_base_rig.glb', directory)),
+    load(new URL('./assets/piyo-outfit/santa-hat-fitted.glb', import.meta.url)),
+    ...['apron_store', 'scarf_felt', 'star_scarf'].map(name => load(new URL(`${name}.glb`, directory)))
+  ]);
+  const body = model.getObjectByProperty('isSkinnedMesh', true);
+  if (!body) throw new Error('Shopkeeper rig is missing');
+  const bones = new Map(body.skeleton.bones.map(bone => [bone.name, bone]));
+  for (const garment of clothes) {
+    const mesh = garment.getObjectByProperty('isSkinnedMesh', true);
+    if (!mesh) throw new Error('Shopkeeper clothing mesh is missing');
+    const joints = mesh.skeleton.bones.map(bone => bones.get(bone.name));
+    if (joints.some(bone => !bone)) throw new Error('Shopkeeper clothing does not match the rig');
+    body.parent.add(mesh);
+    mesh.bind(new T.Skeleton(joints, mesh.skeleton.boneInverses), mesh.bindMatrix.clone());
+    if (mesh.name === 'scarf_felt') mesh.material.color.setRGB(.70, .030, .035);
+    if (mesh.name === 'apron_store') mesh.material.map = christmasApron(mesh.material.map);
+  }
+  // Seat the miniature cap on the same side as the shopkeeper's original top hat.
+  const cap = new T.Group();
+  cap.name = 'Mini Santa cap';
+  cap.position.set(.34, .875, .030);
+  cap.rotation.z = -.37;
+  cap.scale.set(.59, .70, .59);
+  hat.position.y = -.83;
+  cap.add(hat);
+  model.add(cap);
+  body.geometry.computeBoundingBox();
+  const bounds = body.geometry.boundingBox;
+  const center = bounds.getCenter(new T.Vector3());
+  const scale = .79 / (bounds.max.y - bounds.min.y);
+  model.scale.setScalar(scale);
+  model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+  model.name = 'Tailor shopkeeper';
+  holder.add(model);
 }
 
 function texture(draw, size = 128) {
@@ -338,22 +405,34 @@ export function buildTailorShop() {
   const tape = shape(scene, new T.TorusGeometry(.081, .012, 8, 32), 0xeac18a, 1.64, .713, .15);
   tape.rotation.x = -Math.PI / 2;
 
-  const staff = new T.Group();
-  staff.position.set(1.86, 0, .66);
-  staff.rotation.y = -Math.PI / 2;
-  scene.add(staff);
-  const yellow = 0xf9c759;
-  ball(staff, yellow, 0, .34, 0, .55, .56, .47);
-  ball(staff, 0xffd76e, 0, .51, .057, .49, .42, .44);
-  ball(staff, 0xa8664b, 0, .490, .276, .104, .064, .089);
-  for (const side of [-1, 1]) {
-    ball(staff, 0x493335, side * .122, .542, .244, .045, .052, .022);
-    ball(staff, 0xf59172, side * .156, .47, .226, .072, .040, .026);
-    ball(staff, 0xeeae4e, side * .10, .056, .08, .145, .084, .173);
-    ball(staff, yellow, side * .25, .307, -.008, .13, .23, .26);
+  const staffX = 1.86, staffZ = .66, stepHeight = .49;
+  box(scene, trim, staffX, stepHeight - .04, staffZ, .49, .08, .50);
+  const legHeight = stepHeight - .08;
+  for (const dx of [-.182, .182]) for (const dz of [-.19, .19]) {
+    box(scene, darkWood, staffX + dx, legHeight / 2, staffZ + dz, .064, legHeight, .068);
   }
-  ball(staff, 0xc28076, 0, .252, .216, .29, .29, .075);
-  stopAt(1.86, .66, .43, .43);
+  box(scene, wood, staffX, .17, staffZ, .40, .06, .38);
+  const staff = new T.Group();
+  staff.position.set(staffX, stepHeight, staffZ);
+  staff.rotation.y = -1.19;
+  scene.add(staff);
+  const staffFallback = new T.Group();
+  staff.add(staffFallback);
+  const yellow = 0xf9c759;
+  ball(staffFallback, yellow, 0, .34, 0, .55, .56, .47);
+  ball(staffFallback, 0xffd76e, 0, .51, .057, .49, .42, .44);
+  ball(staffFallback, 0xa8664b, 0, .490, .276, .104, .064, .089);
+  for (const side of [-1, 1]) {
+    ball(staffFallback, 0x493335, side * .122, .542, .244, .045, .052, .022);
+    ball(staffFallback, 0xf59172, side * .156, .47, .226, .072, .040, .026);
+    ball(staffFallback, 0xeeae4e, side * .10, .056, .08, .145, .084, .173);
+    ball(staffFallback, yellow, side * .25, .307, -.008, .13, .23, .26);
+  }
+  ball(staffFallback, 0xc28076, 0, .252, .216, .29, .29, .075);
+  loadShopkeeper(staff).then(() => staffFallback.removeFromParent()).catch(error => {
+    console.warn('Could not load the tailor shopkeeper', error);
+  });
+  stopAt(staffX, staffZ, .49, .50);
 
   const partitionZ = (-halfD + booth.front) / 2;
   const partitionD = halfD + booth.front;
