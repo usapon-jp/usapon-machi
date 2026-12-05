@@ -117,7 +117,7 @@ async function play() {
   }
   // On the broom the wing roots slide forward and down along the body (body space, z is forward),
   // so the wing tips reach the handle from both sides.
-  const RIDE_ARM={x:0,y:-.03,z:.08};
+  const RIDE_ARM={x:.09,y:-.03,z:.08};
   const shoulder=new T.Vector3();
   function moveShoulders(r){
     for(const [name,side] of [['LeftArm',1],['RightArm',-1]]){
