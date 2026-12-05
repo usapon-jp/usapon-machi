@@ -8,7 +8,7 @@ const MOVIES=[
     const p=door.house.localToWorld(door.house.position.clone().set(door.entry.x,0,door.frontZ+2.2));
     return [p.x,p.z];
   }},
-  {id:'m3',label:'M3　さいごのサンタ：ほうき',spot:()=>[-12,-73]},
+  {id:'m3',label:'M3　さいごのサンタ：ほうき',spot:()=>[-15,-83]},
   {id:'m4',label:'M4　ツリーが 大きく なる',spot:()=>[tree.x+tree.radius+4.5,tree.z]},
 ];
 

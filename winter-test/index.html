@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./hud.css">
 <link rel="stylesheet" href="./village-ui.css">
+<link rel="stylesheet" href="./postcards.css">
 <script>
 // Test build: with ?movies the progress lives only in memory, so watching scenes never changes the real save.
 if(new URLSearchParams(location.search).has('movies'))try{
@@ -113,10 +114,18 @@ if(new URLSearchParams(location.search).has('movies'))try{
   <div class="modal" id="mAlbumList">
     <div class="sheet" id="albumListSheet">
       <h2>アルバム</h2>
+      <div id="albumPages" role="tablist"><button type="button" class="on" data-page="photos" role="tab" aria-selected="true">しゃしん</button><button type="button" data-page="postcards" role="tab" aria-selected="false">クリスマスのはがき <span id="postcardCount"></span></button></div>
+      <div id="albumPhotos">
       <div id="albumChips"></div>
       <div id="albumGrid"></div>
       <p id="albumEmpty" hidden>まだ写真がないよ。カメラのボタンで とってみよう</p>
       <p class="small">この端末のブラウザに 季節ごとに新しい順で60まいまで のこります（★は のこります）</p>
+      </div>
+      <div id="albumPostcards" hidden>
+        <p class="pc-lead">いちごサンタを お家に とどけると、お礼の はがきが もらえるよ</p>
+        <div id="postcardGrid"></div>
+        <button type="button" id="postcardAll" class="pc-all"></button>
+      </div>
       <div class="actions"><button class="btn sub" id="btnAlbumListClose" type="button">とじる</button></div>
     </div>
   </div>
@@ -133,6 +142,22 @@ if(new URLSearchParams(location.search).has('movies'))try{
       </div>
     </div>
   </div>
+
+  <div class="modal" id="mPostcard">
+    <div class="sheet" id="postcardSheet">
+      <div class="pc-stage"><button type="button" class="pc-card" id="postcardCard" aria-label="はがきを うらがえす">
+        <div class="pc-face pc-front"><img id="postcardFront" alt=""></div>
+        <div class="pc-face pc-back" id="postcardBack"></div>
+      </button></div>
+      <p id="postcardCap"></p>
+      <div class="actions">
+        <button class="btn" id="btnPostcardFlip" type="button">うらがえす</button>
+        <button class="btn sub" id="btnPostcardClose" type="button">もどる</button>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" id="postcardGet" hidden><img alt=""><span><b>おれいの はがき GET！</b><em></em></span></button>
 
   <div class="modal" id="mHelp">
     <div class="sheet" id="helpSheet">
