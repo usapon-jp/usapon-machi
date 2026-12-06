@@ -111,7 +111,7 @@ async function play() {
   // stretched the wings and pulled the feet off the body (ride = 0..1 blends it in).
   const BROOM_POSE={hips:.1,lean:.15,head:-.15,armX:-.34,armY:-1.78,armZ:.2,armRoll:-1.05,leg:-.2,legOut:-.1};
   // wand-magic.js already offsets stick.position.y = GRIP (0.2), so `wand` origin is the wing-tip grip pivot.
-  const WAND_ARM={tuck:.95,push:.04,pitch:-.55,raise:.55,len:.27,grip:.01,rest:new T.Vector3(-.85,-.45,.2).normalize(),dir:new T.Vector3(-.32,1,.35).normalize()};
+  const WAND_ARM={tuck:.85,push:.06,pitch:-.45,raise:.22,len:.27,grip:.01,rest:new T.Vector3(-.85,-.45,.2).normalize(),dir:new T.Vector3(-.32,1,.35).normalize()};
   let wandArmW=0;
   // The rig has no hand bone (same as the Halloween village): the stick sits at the tip of the short right wing.
   const wq1=new T.Quaternion(),wq2=new T.Quaternion(),wq3=new T.Quaternion(),wv=new T.Vector3(),wd=new T.Vector3();
