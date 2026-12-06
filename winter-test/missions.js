@@ -91,10 +91,11 @@ export function createMissions({hud,lights,player,camera,calm,lettersDone}){
 
   function complete(m){
     if(isDone(m.id)||!open(m))return;
+    // coins first, then the save; if either fails both are undone, so the mission can clear again later
+    const r=REWARD[m.kind],coins=window.WinterCoins;
+    if(r.coins&&coins&&!coins.add(r.coins))return;
     state.done.push(m.id);
-    if(!save(state)){state.done.pop();return;}
-    const r=REWARD[m.kind];
-    if(r.coins)window.WinterCoins?.add(r.coins);
+    if(!save(state)){state.done.pop();if(r.coins)coins?.add(-r.coins);return;}
     announce({icon:icon(m.kind),title:'やってみよう クリア！',text:`${m.title}\n${rewardText(m.kind)} もらったよ`});
     refresh();
   }
@@ -105,9 +106,10 @@ export function createMissions({hud,lights,player,camera,calm,lettersDone}){
     if(!seasons.owns('coins-told'))return;
     const owed=Math.max(0,lettersDone()-2)-state.paid;
     if(owed<=0)return;
+    const coins=window.WinterCoins;
+    if(coins&&!coins.add(owed*LETTER_COINS))return;
     state.paid+=owed;
-    if(!save(state)){state.paid-=owed;return;}
-    window.WinterCoins?.add(owed*LETTER_COINS);
+    if(!save(state)){state.paid-=owed;coins?.add(-owed*LETTER_COINS);return;}
     announce({icon:icon('both'),title:'おてがみの おれい',text:`コイン ${owed*LETTER_COINS}まい＋たね ${owed*2}こ もらったよ`,sound:'seed'});
   }
 
