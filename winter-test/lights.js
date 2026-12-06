@@ -147,5 +147,5 @@ export function createLights({scene}){
     time+=dt;
     haloMaterials.forEach(m=>{m.opacity=.4+.25*Math.sin(time*2.2+m.userData.k*1.3);});
   }
-  return {nearest,toggle,used,isLit:id=>lit.has(id),update};
+  return {nearest,toggle,used,isLit:id=>lit.has(id),count:()=>lit.size,update};
 }

@@ -72,6 +72,7 @@ export function createPhoto({renderer,scene,currentScene=()=>scene,camera,rig,hu
     const first=store.get(K_GUIDE)!=='1';store.set(K_GUIDE,'1');note.classList.toggle('first',first);
     const fl=$('flash');fl.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>fl.classList.remove('on')));
     openModal('mPhoto');
+    dispatchEvent(new CustomEvent('winter-photo',{detail:{selfie:capture.selfie}})); // やってみよう (missions.js)
   }
   frameToggle.addEventListener('click',async()=>{
     const capture=last;
