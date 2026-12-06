@@ -12,6 +12,7 @@ import {createChristmasSeason} from './christmas-season.js';
 import {createMissions} from './missions.js';
 import {createSantaParty} from './strawberry-event.js';
 import {santaDestinations} from './santa-destinations.js';
+import {createHintTrail} from './hint-trail.js';
 import {buildTailorShop, nearTailorDoor, tailorExit, tailorHouse} from './tailor-shop.js';
 import {createChristmasPictures} from './christmas-pictures.js';
 import {createLoginBonus} from './login-bonus.js';
@@ -223,6 +224,23 @@ async function play() {
   photo.setFx(fx);
   const outfit=createSantaOutfit(body);
   const wardrobe=createWardrobeUI({hud,outfit});
+  const hintTrail=createHintTrail({scene,walkHeight});
+  const hintButton=$('#hint-button'), menuButton=$('#menu-button');
+  const hintBox=$('#hint-box'), hintArrow=$('#hint-arrow'), hintText=$('#hint-text');
+  let hintUntil=0, hintTarget=null;
+  function showHintBanner(text,target,ms=8500){
+    hintText.textContent=text;
+    hintTarget=target??null;
+    hintBox.classList.toggle('no-arrow',!hintTarget);
+    hintUntil=performance.now()+ms;
+    hintBox.classList.add('on');
+  }
+  function clearHint(){
+    hintUntil=0;hintTarget=null;
+    hintBox.classList.remove('on');
+    hintTrail.clear();
+  }
+  const markMenuNew=()=>menuButton.classList.add('has-badge');
   // ひかりのたね: 5 trial seeds with the stick (the first letter), then 2 more for each other Santa taken home,
   // and 2 for each やってみよう that gives seeds (missions.js).
   let missions=null;
@@ -232,6 +250,8 @@ async function play() {
   const season=createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,closet:wardrobe,letterDoor:town.letterDoor,fir:town.fir,seedTotal,
     tailorOpen:()=>pictures.reveal('tailor-open'), // the 営業中 sign pops up as the coin scene ends (M2)
     otherSantas:()=>santa.inspect().santas.filter(other=>other.visible).map(other=>other.actor),
+    actionBlocked:()=>santa.talkVisible()||!tailorButton.hidden,
+    onUnlock:markMenuNew,
     canInteract:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!santa.busy()});
   const santaList=santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id));
   const santaHome=id=>id==='letter'?season.delivered():window.VillageSeasons.owns('santa-letter-'+id);
@@ -249,7 +269,13 @@ async function play() {
     completed:santaHome,
     canMeet:season.canMeet,
     onSign:id=>pictures.reveal(id),
+    onEscortStart:info=>{
+      const text=info.isFirst?'ツリーの むこう側、\nキラキラ光る 緑のドアへ':info.hint;
+      showHintBanner(text,info.doorPos,info.isFirst?7500:5000);
+      if(info.isFirst)hintTrail.show(player.position,info.doorPos,{duration:10.5,beacon:true});
+    },
     onDelivered:(id,farewell)=>{
+      clearHint();
       pictures.reveal(id); // when the scene was skipped before the sign popped
       postcards.give(id); // お礼の はがき (postcards.js)
       if(id==='letter'){season.deliver(farewell);season.letterHome();checkAllHome();return;}
@@ -267,6 +293,102 @@ async function play() {
     }});
   season.letterHome(); // saves from before coins: the coin scene comes once
   checkAllHome(); // saves from before the broom moved to the last Santa
+
+  // Menu (もちもの + あそびかた): tapping an owned item opens its outfit picker or illustrated how-to-use card.
+  const ITEM_ICONS={
+    outfit:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.5h8l4.5 13.3c-2.4 1.6-5.1 2.1-8.5 2.1s-6.1-.5-8.5-2.1L8 4.5Zm0 0c.6 2.1 1.9 3.2 4 3.2s3.4-1.1 4-3.2"/></svg>',
+    stick:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 21 9-12m1-7 2 3 4 .5-3 2.5.6 4-3.6-2-3.5 2 .6-4L8 5.5 12 5z"/></svg>',
+    seeds:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z"/></svg>',
+    coins:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m12 7.5 1.3 2.8 3 .3-2.3 2 .7 3-2.7-1.6-2.7 1.6.7-3-2.3-2 3-.3z"/></svg>',
+    broom:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 11 13m0 0c-2.2-1-5.2.2-7 3.2L3 21l4.8-1c3-1.8 4.2-4.8 3.2-7z"/></svg>'
+  };
+  function renderMenu(){
+    const {done,total}=santa.counts();
+    $('#menu-santa-count').textContent=`${done} / ${total}人`;
+    const dots=$('#menu-santa-dots');dots.textContent='';
+    for(let i=0;i<total;i++){const d=document.createElement('i');if(i<done)d.className='on';dots.append(d);}
+    const escort=santa.escorting();
+    const note=$('#menu-santa-note');
+    if(escort)note.textContent=`いま「${escort.name}」へ 案内中（？で道が光るよ）`;
+    else if(!season.canMeet())note.textContent='北門の いちごサンタに 話しかけてみよう';
+    else if(done<total)note.textContent=`町の あちこちに あと ${total-done}人 まってるよ`;
+    else note.textContent='みんなを 送りとどけたよ！ 冬の町を たのしもう';
+
+    const list=$('#menu-item-list');list.textContent='';
+    const coins=window.WinterCoins?.total?.()??0;
+    const items=[
+      {kind:'outfit',owned:outfit.wearing(),name:'おきがえ',sub:wardrobe.summary(),chev:'きがえる ›',
+        action:()=>{hud.closeModal('mMenu');wardrobe.openCloset(()=>hud.openMenu('bag'));}},
+      {kind:'stick',owned:season.hasWand(),name:'まほうの スティック',sub:'キラキラ・花火・ランタンの まほう',chev:'つかいかた ›',
+        action:()=>{hud.closeModal('mMenu');season.showItemCard('stick',()=>hud.openMenu('bag'));}},
+      {kind:'seeds',owned:season.hasSeeds(),name:'ひかりのたね',sub:`のこり ${season.seedsLeft()}こ（ぜんぶで ${season.seedsTotal()}こ）`,chev:'つかいかた ›',
+        action:()=>{hud.closeModal('mMenu');season.showItemCard('seeds',()=>hud.openMenu('bag'));}},
+      {kind:'coins',owned:season.hasCoins(),name:'コイン',sub:`いま ${coins}まい（仕立て屋さんで つかえるよ）`,chev:'つかいかた ›',
+        action:()=>{hud.closeModal('mMenu');season.showItemCard('coins',()=>hud.openMenu('bag'));}},
+      {kind:'broom',owned:season.hasBroom(),name:'まほうの ほうき',sub:'お空から 城下町を さんぽ',chev:'つかいかた ›',
+        action:()=>{hud.closeModal('mMenu');season.showItemCard('broom',()=>hud.openMenu('bag'));}}
+    ];
+    for(const item of items){
+      const b=document.createElement('button');b.type='button';
+      b.className='menu-item'+(item.owned?'':' locked');
+      b.disabled=!item.owned;
+      b.innerHTML=`<span class="menu-item-ic">${ITEM_ICONS[item.kind]}</span>`+
+        `<span class="menu-item-body"><span class="menu-item-name">${item.owned?item.name:'？？？'}</span>`+
+        `<span class="menu-item-sub">${item.owned?item.sub:'まだ もっていないよ'}</span></span>`+
+        (item.owned?`<span class="menu-item-chev">${item.chev}</span>`:'');
+      if(item.owned)b.addEventListener('click',item.action);
+      list.append(b);
+    }
+
+    const broomRow=$('#menu-broom-style');broomRow.textContent='';
+    if(season.hasBroom()&&season.hasOldBroom()){
+      broomRow.hidden=false;
+      for(const [val,label] of [['white','赤いリボンの白いほうき'],['halloween','ハロウィンのほうき']]){
+        const b=document.createElement('button');b.type='button';b.textContent=label;
+        b.classList.toggle('on',season.broomStyle()===val);
+        b.addEventListener('click',()=>{season.setBroomStyle(val);renderMenu();});
+        broomRow.append(b);
+      }
+    }else broomRow.hidden=true;
+  }
+  hud.setMenuOpen(()=>{menuButton.classList.remove('has-badge');renderMenu();});
+
+  // "?" hint button: shows current request/hint + glowing stardust road trail + map pin.
+  hintButton.addEventListener('click',()=>{
+    if(inTailor){
+      hud.toast(window.WinterCoins?.open?.()?'店員さんで こうかん、奥のカーテンで お着替えできるよ':'店員さんに 話しかけてみよう',2800);
+      return;
+    }
+    if(tailorTransition||rig.camMode||hud.anyModal()||santa.active()||season.meeting.active())return;
+    const escort=santa.escorting();
+    if(escort){
+      const text=escort.isFirst?'ツリーの むこう側、\nキラキラ光る 緑のドアへ':escort.hint;
+      showHintBanner(text,escort.doorPos,11000);
+      hintTrail.show(player.position,escort.doorPos,{duration:12,beacon:true});
+      return;
+    }
+    const tailorTarget=season.tailorLessonTarget();
+    if(tailorTarget){
+      showHintBanner('仕立て屋さんへ いこう！',tailorTarget,10000);
+      hintTrail.show(player.position,tailorTarget,{duration:11,beacon:true});
+      return;
+    }
+    const guideTarget=season.guideTarget();
+    if(guideTarget){
+      showHintBanner(guideTarget.guiding?'橋の先の ツリー広場へ いこう':'北門の いちごサンタに\nはなしかけてみよう',guideTarget,9000);
+      hintTrail.show(player.position,guideTarget,{duration:9.5,beacon:true});
+      return;
+    }
+    const near=santa.nearestWaiting(player.position);
+    if(near){
+      const {done,total}=santa.counts(), remain=total-done;
+      const msg=(near.distance<15?'すぐそばに いちごサンタがいるよ！':'この先に いちごサンタがいるよ')+`\n（あと ${remain}人）`;
+      showHintBanner(msg,near.pos,9500);
+      hintTrail.show(player.position,near.pos,{duration:10,beacon:true});
+      return;
+    }
+    showHintBanner(season.hasSeeds()?`みんなを 送りとどけたよ！\nひかりのたね のこり ${season.seedsLeft()}こ`:'みんなを 送りとどけたよ！',null,6000);
+  });
   // ログインボーナス（login-bonus.js）: shown only while Piyo is free, never during a talk or a scene.
   // やってみよう（missions.js）: the banner waits for the same quiet moments as the login bonus.
   missions=createMissions({hud,lights:season.lights,player,camera,lettersDone:()=>window.SantaLetters.done(),
@@ -290,7 +412,8 @@ async function play() {
   miniToggle.addEventListener('click',()=>{
     mapPanel.hidden=!mapPanel.hidden;
     miniToggle.setAttribute('aria-expanded',String(!mapPanel.hidden));
-    map(player.position,player.rotation.y);
+    const mapHint=hintTrail.active()?{target:hintTrail.target(),route:hintTrail.route()}:null;
+    map(player.position,player.rotation.y,mapHint,performance.now()*.001);
   });
   function tailorAction(){
     if(tailorTransition||rig.camMode||rig.eyeView||hud.anyModal()||season.meeting.active()||season.teaching()||santa.busy())return null;
@@ -316,6 +439,7 @@ async function play() {
       mapPanel.hidden=true;
       miniToggle.setAttribute('aria-expanded','false');
       if(enter){
+        clearHint();
         tailor.scene.add(player);
         player.scale.setScalar(TAILOR_PLAYER_SCALE);
         player.position.set(0,0,1.25);
@@ -367,7 +491,7 @@ async function play() {
   });
   $('#home').addEventListener('click',()=>{
     if(inTailor||tailorTransition)return;
-    leaveView();
+    leaveView();clearHint();
     mapPanel.hidden=true;miniToggle.setAttribute('aria-expanded','false');
     season.land();
     player.position.set(spawn.x,walkHeight(spawn.x,spawn.z),spawn.z);
@@ -448,6 +572,18 @@ async function play() {
       season.update(dt,t);
       santa.update(dt);pictures.update(dt);
       loginBonus.update(dt);missions.update(dt);
+      if(!inTailor)hintTrail.update(dt);
+      const escortNow=santa.escorting(), guideNow=season.guideTarget(), tailorNow=season.tailorLessonTarget();
+      hintButton.classList.toggle('has-quest',!inTailor&&(!!escortNow||!!tailorNow||(!!guideNow&&guideNow.guiding)));
+      if(hintUntil){
+        if(now>hintUntil){hintUntil=0;hintTarget=null;hintBox.classList.remove('on');}
+        else if(hintTarget&&!inTailor){
+          const dx=hintTarget.x-player.position.x, dz=hintTarget.z-player.position.z;
+          const fx=Math.sin(rig.yaw), fz=-Math.cos(rig.yaw), rx=Math.cos(rig.yaw), rz=Math.sin(rig.yaw);
+          const a=Math.atan2(dx*rx+dz*rz,dx*fx+dz*fz);
+          hintArrow.style.transform=`rotate(${a}rad)`;
+        }
+      }
       if(santa.active())santa.frameCamera();
       else{
         if(!window.__shotCamera){rig.update(dt,false,santa.companion());season.lessonCamera(dt);}
@@ -463,7 +599,7 @@ async function play() {
       const shopAction=tailorAction();
       const shopLabel=shopAction==='enter'?'仕立て屋さんに はいる':shopAction==='exit'?'お店を でる':
         shopAction==='staff'?'店員さんと はなす':shopAction==='fitting'?(outfit.wearing()?'おきがえ する':tailor.curtainLabel()):null;
-      tailorButton.hidden=!shopLabel;
+      tailorButton.hidden=!shopLabel||santa.talkVisible()||season.guideActionVisible();
       if(shopLabel&&tailorButton.textContent!==shopLabel)tailorButton.textContent=shopLabel;
       mapTimer+=dt;
       if(mapTimer>.12){
@@ -474,10 +610,12 @@ async function play() {
           z>-64?'小川のほとり':z>-76?'ツリー広場':onTerrace?'展望テラス':z>-92&&x>9.15?'商店街':
           z>court.z+5?'城へ続く小道':'城前の広場';
         nearView=inTailor||rig.camMode?null:viewpoints.find(v=>Math.hypot(v.x-x,v.z-z)<=v.radius)??null;
-        viewButton.hidden=!nearView&&!rig.eyeView;
+        const otherAction=santa.talkVisible()||season.guideActionVisible()||!tailorButton.hidden||season.lightActionVisible();
+        viewButton.hidden=(!nearView||otherAction)&&!rig.eyeView;
         const caption=inTailor?'仕立て屋さん':santa.locationLabel()??nearView?.name??current;
         if(place.textContent!==caption)place.textContent=caption;
-        if(!inTailor&&showMap&&!rig.camMode)map(player.position,player.rotation.y);
+        const mapHint=hintTrail.active()?{target:hintTrail.target(),route:hintTrail.route()}:null;
+        if(!inTailor&&showMap&&!rig.camMode)map(player.position,player.rotation.y,mapHint,t);
       }
       renderer.render(currentScene(),camera);
       if(coarse&&resCap>1&&elapsed<.5) {
@@ -562,13 +700,51 @@ function makeMap(){
     context.fillStyle='#795589';context.strokeStyle='#fff7e6';context.lineWidth=3;context.lineJoin='round';context.stroke();context.fill();
     context.restore();
   }
-  return (p,facing)=>{
+  function drawHint(context,hintInfo,ox,oy,time){
+    if(!hintInfo?.target)return;
+    if(hintInfo.route?.length>1){
+      context.save();
+      context.strokeStyle='rgba(255,212,92,.88)';
+      context.lineWidth=3;
+      context.lineCap='round';context.lineJoin='round';
+      context.setLineDash([4,5]);
+      context.beginPath();
+      hintInfo.route.forEach(([rx,rz],i)=>{
+        const [px,py]=out(rx,rz);
+        if(i)context.lineTo(px-ox,py-oy);else context.moveTo(px-ox,py-oy);
+      });
+      context.stroke();
+      context.restore();
+    }
+    const [tx,ty]=out(hintInfo.target.x,hintInfo.target.z);
+    const pulse=1+.18*Math.sin((time||0)*5);
+    context.save();
+    context.translate(tx-ox,ty-oy);
+    context.beginPath();context.arc(0,0,10*pulse,0,Math.PI*2);
+    context.fillStyle='rgba(255,212,92,.28)';context.fill();
+    context.beginPath();
+    for(let i=0;i<10;i++){
+      const a=Math.PI/2+i*Math.PI/5, r=(i%2?3.8:8.5)*pulse;
+      if(i===0)context.moveTo(Math.cos(a)*r,-Math.sin(a)*r);
+      else context.lineTo(Math.cos(a)*r,-Math.sin(a)*r);
+    }
+    context.closePath();
+    context.fillStyle='#ffd866';context.strokeStyle='#5a3444';context.lineWidth=1.8;
+    context.fill();context.stroke();
+    context.restore();
+  }
+  return (p,facing,hintInfo=null,time=0)=>{
     const [x,y]=out(p.x,p.z);
     const miniX=Math.max(0,Math.min(x-mini.width/2,base.width-mini.width));
     const miniY=Math.max(0,Math.min(y-mini.height/2,base.height-mini.height));
     small.drawImage(base,miniX,miniY,mini.width,mini.height,0,0,mini.width,mini.height);
+    drawHint(small,hintInfo,miniX,miniY,time);
     pin(small,x-miniX,y-miniY,facing);
-    if(!panel.hidden){g.drawImage(base,0,0);pin(g,x,y,facing);}
+    if(!panel.hidden){
+      g.drawImage(base,0,0);
+      drawHint(g,hintInfo,0,0,time);
+      pin(g,x,y,facing);
+    }
   };
 }
 
