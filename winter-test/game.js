@@ -96,7 +96,7 @@ async function play() {
   // hanging from the body on both sides of the handle and the wings in their own shape along her sides,
   // tips turned forward and down toward the handle like the reference sheet. Only bone rotations: moving the shoulder or hip bones
   // stretched the wings and pulled the feet off the body (ride = 0..1 blends it in).
-  const BROOM_POSE={hips:.1,lean:.15,head:-.15,armX:-.52,armY:-1.3,armZ:.25,armRoll:-.5,leg:-.2,legOut:-.1};
+  const BROOM_POSE={hips:.1,lean:.15,head:-.15,armX:-.34,armY:-1.78,armZ:.2,armRoll:-1.05,leg:-.2,legOut:-.1};
   const WAND_ARM={tuck:0,push:.06,pitch:-.55,raise:.55,len:.27,grip:.2,rest:new T.Vector3(-.85,-.45,.2).normalize(),dir:new T.Vector3(-.32,1,.35).normalize()};
   let wandArmW=0;
   // The rig has no hand bone (same as the Halloween village): the stick sits at the tip of the short right wing.
@@ -132,18 +132,18 @@ async function play() {
   function walkPose(dt,mode,phase,t,wave,ride=0,wandArm=0){
     stride+=((mode==='walk'?1:mode==='run'?1.35:0)-stride)*Math.min(1,dt*10);
     const mv=stride*(1-ride),air=mode==='air',sp=Math.sin(phase),sp2=sp; // wings swing once per step pair (the step rhythm is quicker than in the Halloween village)
-    const B=BROOM_POSE,r=ride,w=1-ride;
-    moveShoulders(r);
+    const B=BROOM_POSE,r=ride,w=1-ride,ar=outfit.wearing()?0:r; // wings rest naturally inside the cape when dressed so they never poke through
+    moveShoulders(ar);
     if(DENT.mesh)DENT.mesh.morphTargetInfluences[0]=r;
     poseXYZ('Hips',r*B.hips,0,sp*.07*mv);poseXYZ('Spine',r*B.lean,0,-sp*.05*mv);poseXYZ('Head',r*B.head,0,sp*.06*mv);
     // A cape amplifies wing motion. Keep its walking swing close to the body.
     const wingStride=mv*(outfit.wearing()?.33:1);
     const la=air?.95+Math.sin(t*14)*.25:.08+Math.sin(t*2.2)*.04+wingStride*(.35+.35*sp2);
     const ra=air?.95+Math.sin(t*14+1)*.25:.08+Math.sin(t*2.2+1.5)*.04+wingStride*(.35-.35*sp2);
-    poseXYZ('LeftArm',r*B.armX,r*B.armY,la*w+r*B.armZ,r*B.armRoll);
-    const rx=r*B.armX,rz=-ra*(1-wave)*w-r*B.armZ*(1-wave),k=wandArm*(1-wave)*(1-r);
+    poseXYZ('LeftArm',ar*B.armX,ar*B.armY,la*w+ar*B.armZ,ar*B.armRoll);
+    const rx=ar*B.armX,rz=-ra*(1-wave)*w-ar*B.armZ*(1-wave),k=wandArm*(1-wave)*(1-r);
     // holding the stick: the right wing lifts forward and out, the stick sits at its tip
-    poseXYZ('RightArm',rx+(WAND_ARM.pitch-rx)*k,-r*B.armY*(1-wave),rz+(-WAND_ARM.raise-rz)*k,-r*B.armRoll*(1-wave));
+    poseXYZ('RightArm',rx+(WAND_ARM.pitch-rx)*k,-ar*B.armY*(1-wave),rz+(-WAND_ARM.raise-rz)*k,-ar*B.armRoll*(1-wave));
     poseXYZ('LeftUpLeg',(air?.5:sp*.62*mv)*w+r*B.leg,0,r*B.legOut);poseXYZ('RightUpLeg',(air?-.3:-sp*.62*mv)*w+r*B.leg,0,-r*B.legOut);
   }
   const arm=bones.RightArm?{bone:bones.RightArm.b}:null;
@@ -300,7 +300,8 @@ async function play() {
     ride+=((season.height()>.07?1:0)-ride)*Math.min(1,dt*5);
     wandArmW+=((season.wandHeld()&&!season.flying()?1:0)-wandArmW)*Math.min(1,dt*8);
     walkPose(dt,jumpY>0?'air':speed>5.5?'run':speed>.4?'walk':'idle',bob,t,wave,ride,wandArmW);
-    if(ride>.5)outfit.tuck(0,true);else outfit.tuck(wandArmW>.5?WAND_ARM.tuck:0); // the cape's right flap is rolled up while she holds the stick
+    if(ride>.5)outfit.tuck(1,true);else outfit.tuck(wandArmW>.5?WAND_ARM.tuck:0); // drape along Spine while riding so wings do not twist the cape
+    outfit.ride(ride);
     placeWand();
     if(arm)arm.bone.rotation[WAVE.axis]+=wave*(WAVE.amt+Math.sin(t*9)*.12);
     // Feet are placed first with the body at rest, then the hop only lifts her (never into the paving).
