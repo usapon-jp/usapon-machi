@@ -110,7 +110,7 @@ export function createWardrobeUI({hud,outfit}){
     // もちもの（あそびかた）の1行
     summary:()=>{
       const have=ownedLooks().length,all=LOOKS.length;
-      return `${have}着 もっているよ（ぜんぶで ${all}着）。右上の ケープの ボタンで きがえられるよ。`;
+      return `${have}着 もっているよ（ぜんぶで ${all}着）`;
     }
   };
 }

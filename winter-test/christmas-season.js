@@ -11,7 +11,8 @@ const seasons=window.VillageSeasons;
 installChristmasBroom(seasons);
 // Small star used for ひかりのたね (no emoji in the UI).
 const SEED='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z"/></svg>';
-export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,canInteract,letterDoor,fir,busy=()=>false,seedTotal=()=>3,otherSantas=()=>[],tailorOpen=()=>{},closet=null}){
+const BROOM_STYLE_KEY='usapon-winter-broom-style';
+export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,canInteract,letterDoor,fir,busy=()=>false,seedTotal=()=>3,otherSantas=()=>[],tailorOpen=()=>{},closet=null,actionBlocked=()=>false,onUnlock}){
   const fromGate=new URLSearchParams(location.search).get('from')==='gate';
   if(!fromGate&&!seasons.owns('halloween-visited'))seasons.grant('started-christmas');
   const inventory=seasons.inventory();
@@ -20,6 +21,8 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   let lit=seasons.owns('lantern-lit')||inventory.winterBroom;
   let hasBroom=inventory.winterBroom;
   let hasWand=inventory.halloweenWand||inventory.winterWand;
+  let broomStyle='white';
+  try{if(localStorage.getItem(BROOM_STYLE_KEY)==='halloween')broomStyle='halloween';}catch{}
   let leaving=false,flying=false,flightHeight=0,liftTime=0,level=1;
   // Broom heights: the winter broom flies higher than the Halloween one (four steps up to 9 there),
   // six steps up to about 21 m here, scaled to Piyo. From the third step she clears the roofs.
@@ -31,10 +34,10 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   const RIDE_BROOM={pitch:-.36,y:BROOM_Y}; // handle under Piyo's belly, feet on both sides of it
   const coarse=matchMedia('(pointer: coarse)').matches;
   const wandButton=document.querySelector('#winter-wand');
+  const wandBadge=document.querySelector('#wand-seed-badge');
   const guideButton=document.querySelector('#north-guide');
   const lanternButton=document.querySelector('#letter-lantern');
   const broomButton=document.querySelector('#winter-broom');
-  const pickBroom=document.querySelector('#winter-broom-style');
   const fade=document.querySelector('#season-fade');
   const guide=new T.Group();
   const guideMotion=window.SantaGuide.create(T,guide,walkHeight,
@@ -67,6 +70,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       if(index!==2||dressed)return;
       dressed=true;outfit.show(true,true);seasons.grant('santa-outfit');
       sparkle.start(player.position);
+      onUnlock?.('outfit');
     }
   });
   const sparkle=makeSparkle(T,scene);
@@ -156,7 +160,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   }
   function lessonButton(){return lesson?.waiting?lesson.steps[lesson.index].button?.()??null:null;}
   function giveStick(){
-    hasWand=true;lanternHint=true;seasons.grant('seed-told');
+    hasWand=true;lanternHint=true;seasons.grant('seed-told');onUnlock?.('stick');
     lesson={steps:[],index:0,then:null,waiting:false};
     giveGift(stickLines,inventory.halloweenWand?-1:2,()=>wandModel(T,wandColor),()=>{
       // A new stick gets its own "GET！" card (what the buttons do) before the practice starts.
@@ -187,40 +191,6 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     sparkle.start(guide.position);guide.visible=false;
     hud.toast(`おてがみ ${lettersDone()}/${lettersTotal()}\nほかの いちごサンタも さがしてみよう`,3600);
   }
-  // あそびかた: what Piyo carries so far, each with a button to see its card again. Things not yet given stay a secret.
-  const helpItems=document.querySelector('#helpItems');
-  function fillHelp(){
-    if(!helpItems)return;
-    const seeds=Math.max(0,seedTotal()-lights.used());
-    const rows=[
-      {name:'おきがえ',have:dressed&&!!closet,text:closet?.summary()??'',open:()=>closet.openCloset(),button:'おきがえを ひらく'},
-      {name:'おてがみ',have:dressed,text:`まいごの いちごサンタに 話しかけて、お手紙の お家まで 送りとどけよう（いま ${lettersDone()}/${lettersTotal()}）。`},
-      {name:'まほうの スティック',have:hasWand,card:'stick',text:'杖の ボタンで もつと、キラキラと 花火が つかえるよ。'},
-      {name:'ひかりのたね',have:hasWand&&seasons.owns('seed-told'),card:'seeds',text:`スティックを もって 街灯や もみの木の そばで「ひからせる」。のこり ${seeds}こ。`},
-      {name:'コイン',have:seasons.owns('coins-told'),card:'coins',text:`仕立て屋さんで おようふくと こうかん できるよ（いま ${window.WinterCoins?.total?.()??0}まい）。`},
-      {name:'まほうの ほうき',have:hasBroom,card:'broom',text:coarse?'ほうきの ボタンで のって、▲▼で 上へ・下へ。屋根の 上も とべるよ。':'ほうきの ボタン（Q）で のって、Space・C で 上へ・下へ。屋根の 上も とべるよ。'}
-    ];
-    helpItems.innerHTML='<h3>もちもの</h3>';
-    for(const row of rows){
-      const item=document.createElement('div');item.className='help-item'+(row.have?'':' locked');
-      const text=document.createElement('p');
-      text.innerHTML=row.have?`<b>${row.name}</b><br>`:'<b>？？？</b><br>';
-      text.append(row.have?row.text:'まだ もっていないよ');
-      item.append(text);
-      if(row.have&&row.open){
-        const button=document.createElement('button');button.type='button';button.className='btn sub';button.textContent=row.button;
-        button.addEventListener('click',()=>{hud.closeModal('mHelp');row.open();});
-        item.append(button);
-      }
-      if(row.have&&row.card){
-        const button=document.createElement('button');button.type='button';button.className='btn sub';button.textContent='カードを見る';
-        button.addEventListener('click',()=>{hud.closeModal('mHelp');showCard(row.card,null,false,true);});
-        item.append(button);
-      }
-      helpItems.append(item);
-    }
-  }
-  document.querySelector('#help-button')?.addEventListener('click',fillHelp);
   coach.onSkip(()=>{
     if(!lesson||giftScene)return;
     if(lesson.steps===tailorSteps){endCoins();return;}
@@ -249,6 +219,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       '仕立て屋さんで かわいい\nおようふくと こうかん できるの。\nいっしょに いこ！'
     ],1,()=>coinModel(T),()=>{
       if(!seasons.owns('coin-gift')&&window.WinterCoins?.add(COIN_GIFT))seasons.grant('coin-gift');
+      onUnlock?.('coins');
       showCard('coins',()=>runSteps(tailorSteps,atTailor),true);
     },{last:'いこう！',keep:true});
   }
@@ -303,7 +274,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       'はい、まほうの ほうき！',
       'いっしょに ツリーまで\nとんでいこう！'
     ],2,()=>seasons.whiteBroom(T),()=>{
-      hasBroom=true;seasons.grant('winter-broom');seasons.grant('flight-told');
+      hasBroom=true;seasons.grant('winter-broom');seasons.grant('flight-told');onUnlock?.('broom');
       showCard('broom',()=>runSteps(flightSteps,()=>{if(santaBroom)santaBroom.visible=false;celebration.start(celebrated);}),true);
     },{last:'うん！',keep:true,handSize:1.7});
   }
@@ -481,10 +452,9 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       map.flipY=false;map.colorSpace=T.SRGBColorSpace;
       oldBroom=new T.Mesh(geometry,new T.MeshStandardMaterial({map,side:T.DoubleSide}));
       oldBroom.position.y=OLD_BROOM_Y;oldBroom.rotation.x=BROOM_PITCH;oldBroom.visible=false;player.add(oldBroom);
-      pickBroom.options[1].disabled=false;
     }catch(error){console.warn('ハロウィンのほうき',error);}
   }
-  if(inventory.halloweenBroom){pickBroom.options[1].disabled=true;void addOriginalBroom();}
+  if(inventory.halloweenBroom)void addOriginalBroom();
   const wand=new T.Group();
   const wandMaterial=new T.MeshStandardMaterial({color:0xfff1da});
   const stick=new T.Mesh(new T.CylinderGeometry(.021,.028,.57,8),wandMaterial);
@@ -567,11 +537,10 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     while(ay>70&&overlaps(left,ay,104,48))ay-=56;
     sparkButton.style.left=left+'px';sparkButton.style.top=ay+'px';
     fireButton.style.left=(left+56)+'px';fireButton.style.top=ay+'px';
-    seedCount.style.right=(innerWidth-x-48)+'px';seedCount.style.bottom=(innerHeight-ay+10)+'px';
   }
   // ひかりのたね: light up the thing Piyo stands by (lights.js).
   const lights=createLights({scene});
-  const lightButton=document.querySelector('#wand-light'),seedCount=document.querySelector('#seed-count');
+  const lightButton=document.querySelector('#wand-light');
   let lightSpot=null;
   lightButton.onclick=()=>{
     if(!lightSpot||!magic.holding())return;
@@ -599,6 +568,11 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       hud.toast(coarse?'ほうきで とんでるよ！\n▲で うえへ　▼で したへ':'ほうきで とんでるよ！\nSpace で うえへ　C で したへ　Q で おりる',4200);
     }
   };
+  function setBroomStyle(style){
+    if(style!=='white'&&style!=='halloween')return;
+    broomStyle=style;
+    try{localStorage.setItem(BROOM_STYLE_KEY,style);}catch{}
+  }
   // Jump and down while on the broom (game.js routes them here).
   function up(){if(flying){level=Math.min(FLY_LEVELS.length-1,level+1);if(level>=2)lessonEvent('high');}}
   function down(){
@@ -661,28 +635,34 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     for(const button of [broomButton,jumpButton,downButton])button.classList.toggle('lesson-glow',glow===button);
     updateSpotlight(lesson&&lesson.waiting&&interactive?glow:null);
     magic.update(dt);lights.update(dt);
-    lightSpot=magic.holding()&&!sparkButton.hidden?lights.nearest(p):null;
+    const inLightLesson=lesson?.steps===lightStep;
+    const seedsLeftNow=Math.max(0,seedTotal()-lights.used());
     // In the stick lesson the seeds only show once the Santa has handed them over.
-    const seedsGiven=!lesson||lesson.steps===lightStep;
-    if(!seedsGiven)lightSpot=null;
+    // Outside the lesson, avoid showing ひからせる on top of the green-door lantern step or higher-priority actions.
+    const seedsGiven=!lesson||inLightLesson;
+    lightSpot=magic.holding()&&!sparkButton.hidden&&seedsGiven&&(inLightLesson||(!lanternReady&&!actionBlocked()))?lights.nearest(p):null;
     lightButton.hidden=!lightSpot;
     lightButton.classList.toggle('ready',glow===lightButton);
     coach.visible(!!lesson&&!giftScene&&interactive);
     if(lightSpot&&!seasons.owns('seed-told')&&!hud.anyModal()){seasons.grant('seed-told');showCard('seeds');}
     if(lightSpot){
-      const on=lights.isLit(lightSpot.id),label=on?'あかりを けす':`${SEED}ひからせる（たね ${lightSpot.cost}こ）`;
+      const on=lights.isLit(lightSpot.id),label=on?'あかりを けす':`${SEED}ひからせる（たね ${lightSpot.cost}・のこり ${seedsLeftNow}）`;
       if(lightButton.dataset.label!==label){lightButton.dataset.label=label;lightButton.innerHTML=label;}
     }
-    seedCount.hidden=sparkButton.hidden||!seedsGiven;
-    const seeds=`${SEED}ひかりのたね のこり ${Math.max(0,seedTotal()-lights.used())}こ`;
-    if(seedCount.dataset.label!==seeds){seedCount.dataset.label=seeds;seedCount.innerHTML=seeds;}
+    const showSeedBadge=seedsGiven&&magic.holding()&&!wandButton.hidden&&(seasons.owns('seed-told')||inLightLesson);
+    if(wandBadge){
+      wandBadge.hidden=!showSeedBadge;
+      if(showSeedBadge){
+        const badgeText=String(seedsLeftNow);
+        if(wandBadge.textContent!==badgeText)wandBadge.textContent=badgeText;
+      }
+    }
     if(lanternReady&&interactive&&!lanternHint){lanternHint=true;hud.toast('杖の ボタンで スティックを もって\nキラキラで ランタンを ともそう',3200);}
     broomButton.hidden=!interactive||!hasBroom;
     broomButton.setAttribute('aria-label',flying?'ほうきからおりる':'ほうきにのる');
     broomButton.classList.toggle('on',flying);
     dockMagic();
     broomButton.querySelector('span').textContent=flying?'おりる':'ほうき';
-    pickBroom.hidden=!interactive||!hasBroom||!oldBroom;
     flightHeight+=((flying?FLY_LEVELS[level]:0)-flightHeight)*Math.min(1,dt*2.6);
     // Before the first ride (the broom lesson) Piyo holds the new broom upright at her side, so it shows.
     const holdBroom=flightLesson()&&!flying&&flightHeight<.07&&lesson.steps[lesson.index]?.event==='ride'&&!giftScene;
@@ -690,8 +670,9 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     if(whiteBroom){
       if(holdBroom){whiteBroom.position.set(.64,.84,.28);whiteBroom.rotation.set(-Math.PI/2+.25,0,-.32);whiteBroom.scale.setScalar(.72);}
       else{whiteBroom.position.set(0,RIDE_BROOM.y,0);whiteBroom.rotation.set(RIDE_BROOM.pitch,0,0);whiteBroom.scale.setScalar(1);}
-      whiteBroom.visible=holdBroom||flightHeight>.07&&pickBroom.value!=='halloween';
-      if(oldBroom)oldBroom.visible=flightHeight>.07&&pickBroom.value==='halloween';
+      const useHalloween=broomStyle==='halloween'&&!!oldBroom;
+      whiteBroom.visible=holdBroom||flightHeight>.07&&!useHalloween;
+      if(oldBroom)oldBroom.visible=flightHeight>.07&&useHalloween;
     }
     const pulse=liftTime?Math.max(0,1-(performance.now()-liftTime)/1300):0;
     wand.visible=pulse>0;
@@ -776,7 +757,14 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   const scenes={active:()=>meeting.active()||dressing.active()||!!giftScene||celebration.active(),
     frame:dt=>{meeting.frame(dt);dressing.frame(dt);giftScene?.frame(dt);celebration.frame(dt);}};
   return {RIDE_BROOM,lights,update,deliver,wandHeld:()=>magic.holding(),wandHand:magic.hand,allSantasHome,letterHome,up,down,teaching:()=>!!lesson,celebration,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,movie,lessonCamera,
-    land:()=>{flying=false;flightHeight=0;document.body.classList.remove('flying');}};
+    land:()=>{flying=false;flightHeight=0;document.body.classList.remove('flying');},
+    hasWand:()=>hasWand,hasSeeds:()=>hasWand&&seasons.owns('seed-told'),hasCoins:()=>seasons.owns('coins-told'),hasBroom:()=>hasBroom,
+    hasOldBroom:()=>!!oldBroom,broomStyle:()=>broomStyle,setBroomStyle,
+    seedsLeft:()=>Math.max(0,seedTotal()-lights.used()),seedsTotal:()=>seedTotal(),
+    showItemCard:(kind,then=null)=>showCard(kind,then,false,true),
+    guideTarget:()=>retired?null:{x:guiding?4.4:guide.position.x,z:guiding?-69.98:guide.position.z,guiding},
+    tailorLessonTarget:()=>lesson?.steps===tailorSteps&&lesson.waiting?{x:tailorSpot[0],z:tailorSpot[1]}:null,
+    lightActionVisible:()=>!lightButton.hidden,guideActionVisible:()=>!guideButton.hidden};
 }
 
 // The Santa's words while Piyo practises (not a modal: she can move and press the buttons).

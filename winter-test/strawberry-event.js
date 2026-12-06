@@ -131,6 +131,7 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
   const gap=()=>Math.hypot(player.position.x-actor.position.x,player.position.z-actor.position.z);
   const local=(x,y,z,out=new T.Vector3())=>house.localToWorld(out.set(x,y,z));
   const doorCenter=local(entry.x,0,letterDoor.frontZ);
+  const doorFront=local(entry.x,0,entry.end+.45);
   const yawOfHouse=house.rotation.y;
   const canStart=()=>canInteract()&&!hud.anyModal();
 
@@ -378,8 +379,8 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
       const glow=Math.sin(t*Math.PI)**1.4;
       const angle=i*1.9+sparkleTime*.4;
       sprite.visible=glow>.02;
-      sprite.position.set(sparkleSpot.x+Math.cos(angle)*.62,sparkleSpot.y+Math.sin(angle*1.3)*.22+t*.2,sparkleSpot.z);
-      sprite.scale.setScalar(.46*glow*(i===0?1.25:1));
+      sprite.position.set(sparkleSpot.x+Math.cos(angle)*.62,sparkleSpot.y+Math.sin(angle*1.3)*.22+t*.25,sparkleSpot.z);
+      sprite.scale.setScalar(.56*glow*(i===0?1.25:1));
       sprite.material.opacity=glow;
     });
   }
@@ -465,7 +466,10 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
     hud.closeModal('mSanta');
   }
   return {update,active,frameCamera,reset,begin,advance,decline,cancel,finish,destination,
-    hint:definition.hint,gap,ready:()=>state==='waiting'&&actor.visible&&gap()<=2.22&&canStart()&&(mixer||failed),
+    id:definition.id,isFirst:firstSanta,hint:definition.hint,doorPos:doorFront,
+    waitingPos:()=>state==='waiting'&&actor.visible?actor.position:null,
+    isDone:()=>state==='done',
+    gap,ready:()=>state==='waiting'&&actor.visible&&gap()<=2.22&&canStart()&&(mixer||failed),
     companion:()=>state==='escort'?actor.position:null,
     arrivalActive:()=>state==='arrival',
     showEscort(show){
@@ -480,7 +484,7 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
     testArrival:async()=>{if(!mixer)await mount();actor.visible=true;state='escort';startArrival();}};
 }
 
-export function createSantaParty({definitions,doors,completed,canMeet,onDelivered,...options}){
+export function createSantaParty({definitions,doors,completed,canMeet,onDelivered,onEscortStart,...options}){
   const party=[];
   const footprint=[];
   let previous=new T.Vector2();
@@ -518,7 +522,10 @@ export function createSantaParty({definitions,doors,completed,canMeet,onDelivere
   const events=definitions.map(definition=>{
     const santa=createStrawberryEvent({...options,definition,letterDoor:doors.get(definition.houseId??definition.id),
       completed:completed(definition.id),canMeet:()=>canMeet(definition.id),
-      onJoin:()=>party.push(santa),
+      onJoin:()=>{
+        party.push(santa);
+        onEscortStart?.({id:santa.id,name:santa.destination,hint:santa.hint,doorPos:santa.doorPos,isFirst:santa.isFirst});
+      },
       onSign:()=>options.onSign?.(definition.id),
       onDelivered:farewell=>{
         party.splice(party.indexOf(santa),1);
@@ -526,7 +533,7 @@ export function createSantaParty({definitions,doors,completed,canMeet,onDelivere
       }});
     return santa;
   });
-  const talk=$('santa-talk'),hint=$('santa-route');
+  const talk=$('santa-talk');
   const active=()=>events.find(event=>event.active());
   let candidate;
   talk.addEventListener('click',()=>{if(candidate)window.WinterAudio?.sfx('talk');candidate?.begin();});
@@ -548,12 +555,21 @@ export function createSantaParty({definitions,doors,completed,canMeet,onDelivere
       // One Santa at a time: the next one can be asked after the one following Piyo has been taken home.
       candidate=party.length?null:events.filter(event=>event.ready()).sort((a,b)=>a.gap()-b.gap())[0];
       talk.hidden=!candidate;
-      const canShowRoute=party.length>0&&options.canInteract()&&!options.hud.anyModal();
-      hint.hidden=!canShowRoute;
-      if(canShowRoute)hint.textContent=party.length===1?party[0].hint:
-        `いちごサンタ ${party.length}人  ·  ${party.map(event=>event.destination).join('、')}`;
     },
     active:()=>!!active(),busy:()=>!!active()||party.length>0,
+    talkVisible:()=>!talk.hidden,
+    escorting:()=>party[0]?{id:party[0].id,name:party[0].destination,hint:party[0].hint,doorPos:party[0].doorPos,isFirst:party[0].isFirst}:null,
+    nearestWaiting(pos){
+      let best=null,bd=Infinity;
+      for(const event of events){
+        const p=event.waitingPos();
+        if(!p)continue;
+        const d=Math.hypot(p.x-pos.x,p.z-pos.z);
+        if(d<bd){bd=d;best={id:event.id,name:event.destination,pos:p,distance:d};}
+      }
+      return best;
+    },
+    counts:()=>({done:events.filter(e=>e.isDone()).length,total:events.length}),
     frameCamera:()=>active()?.frameCamera(),locationLabel:()=>active()?.locationLabel(),
     reset(){for(const event of events)event.reset();party.length=0;footprint.length=0;},
     companion:()=>party[0]?.companion()??null,

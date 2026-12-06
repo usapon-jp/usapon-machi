@@ -70,16 +70,25 @@ export function createHud({coarse}) {
   addEventListener('blur',clear);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
 
-  // Help card: PC / phone tabs
+  // Menu card: もちもの / あそびかた tabs, plus PC / phone help sub-tabs.
+  const menuTabs=$('menuTabs');
+  const setMenuTab=t=>{
+    menuTabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.mt===t));
+    document.querySelectorAll('#menuSheet .mp').forEach(p=>p.classList.toggle('on',p.dataset.mt===t));
+  };
+  menuTabs.addEventListener('click',e=>{const b=e.target.closest('button[data-mt]');if(b)setMenuTab(b.dataset.mt);});
   const tabs=$('helpTabs');
   const setTab=t=>{
     tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-    document.querySelectorAll('#helpSheet .hp').forEach(p=>p.classList.toggle('on',p.dataset.t===t));
+    document.querySelectorAll('#menuSheet .hp').forEach(p=>p.classList.toggle('on',p.dataset.t===t));
   };
   tabs.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)setTab(b.dataset.t);});
   setTab(coarse?'sp':'pc');
-  $('help-button').addEventListener('click',()=>openModal('mHelp'));
-  $('btnHelpClose').addEventListener('click',()=>closeModal('mHelp'));
+  let onMenuOpen=null;
+  function openMenu(tab='bag'){setMenuTab(tab);onMenuOpen?.();openModal('mMenu');}
+  $('menu-button').addEventListener('click',()=>openMenu('bag'));
+  $('btnMenuClose').addEventListener('click',()=>closeModal('mMenu'));
+  $('mMenu').addEventListener('click',e=>{if(e.target.id==='mMenu')closeModal('mMenu');});
 
   // one frame of the stick + keys, camera-relative later in game.js
   function axes(dt){
@@ -92,5 +101,5 @@ export function createHud({coarse}) {
     if(running&&m>.05&&m<1){x/=m;y/=m;m=1;} // dashing: the slow ring also runs at full speed
     return {x,y,m,running};
   }
-  return {input,toast,openModal,closeModal,anyModal,axes,resetStick};
+  return {input,toast,openModal,closeModal,anyModal,axes,resetStick,openMenu,setMenuOpen:fn=>{onMenuOpen=fn;}};
 }

@@ -98,7 +98,7 @@ export function createPhoto({renderer,scene,currentScene=()=>scene,camera,rig,hu
   $('camBack').addEventListener('click',()=>setCamMode(false));
   $('camHelp').addEventListener('click',()=>{if(rig.camMode)showTour();});
   $('camTour').addEventListener('click',hideTour);
-  $('btnTourReplay').addEventListener('click',()=>{closeModal('mHelp');setCamMode(true);setTimeout(showTour,200);});
+  $('btnTourReplay').addEventListener('click',()=>{closeModal('mMenu');setCamMode(true);setTimeout(showTour,200);});
   addEventListener('keydown',e=>{
     if(e.code==='Escape'){
       const open=document.querySelector('.modal.on');

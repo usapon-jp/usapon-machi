@@ -218,8 +218,8 @@ export function createSantaOutfit(body){
       for(const extra of object.userData.extras??[])extra.visible=showIt;
     }
     picker.disabled=pending;
-    if(wearing&&menu){if(!picker.isConnected)menu.append(picker);}
-    else picker.remove();
+    // Outfits now open from the unified Menu (もちもの) and the tailor fitting room, keeping the top bar clean.
+    picker.remove();
   }
   async function loadHat(){
     const head=playerJoints.get('Head');
