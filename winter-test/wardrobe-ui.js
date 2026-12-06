@@ -2,7 +2,15 @@
 // 服のデータと保存は wardrobe.js、着せるのは piyo-santa-outfit.js（outfit.wear）。
 import {LOOKS,tailorLooks,owns,ownedLooks,buy} from './wardrobe.js';
 
-const capeIcon=color=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="${color}" stroke="#57323b" stroke-width="1.3" stroke-linejoin="round" d="M8 4.5h8l4.5 13.3c-2.4 1.6-5.1 2.1-8.5 2.1s-6.1-.5-8.5-2.1L8 4.5Z"/><path fill="#fff6e8" stroke="#57323b" stroke-width="1.1" d="M8 4.5c.6 2.1 1.9 3.2 4 3.2s3.4-1.1 4-3.2Z"/></svg>`;
+const INK='stroke="#57323b" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"';
+const ICONS={
+  cape:c=>`<path fill="${c}" ${INK} d="M8 4.5h8l4.5 13.3c-2.4 1.6-5.1 2.1-8.5 2.1s-6.1-.5-8.5-2.1L8 4.5Z"/><path fill="#fff6e8" ${INK} d="M8 4.5c.6 2.1 1.9 3.2 4 3.2s3.4-1.1 4-3.2Z"/>`,
+  scarf:c=>`<path fill="${c}" ${INK} d="M4 8.5c2.4 1.6 5 2.3 8 2.3s5.6-.7 8-2.3v3.2c-2.4 1.6-5 2.3-8 2.3s-5.6-.7-8-2.3Z"/><path fill="${c}" ${INK} d="M14 13.6l1.2 7.4h3l-1.2-7.9Z"/>`,
+  antlers:c=>`<path fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" d="M5 15a7 7 0 0 1 14 0"/><path fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7.5 10 6 5.5M6.6 7.4 4 6.5M6 5.5l.8-2.4M16.5 10 18 5.5M17.4 7.4 20 6.5M18 5.5l-.8-2.4"/>`,
+  hood:c=>`<path fill="${c}" ${INK} d="M8.4 9.5 7 2.8c-.2-1 1.3-1.4 1.8-.5l2 6.6M15.6 9.5 17 2.8c.2-1-1.3-1.4-1.8-.5l-2 6.6"/><path fill="#f4a9b8" d="M8.4 7.6 7.8 4l1.1 3.4ZM15.6 7.6l.6-3.6-1.1 3.4Z"/><path fill="${c}" ${INK} d="M12 8.2c4.6 0 7 3.1 7 6.8 0 3.3-2.5 5.3-7 5.3s-7-2-7-5.3c0-3.7 2.4-6.8 7-6.8Z"/><path fill="#f9c74f" ${INK} d="M12 11.6c2.6 0 4 1.5 4 3.4s-1.6 3-4 3-4-1.1-4-3 1.4-3.4 4-3.4Z"/>`,
+  lop:c=>`<path fill="${c}" ${INK} d="M6.8 10.5C4 10.8 2.5 14.6 3.4 18.3c.3 1 1.7.9 1.9-.1l1.9-5.6M17.2 10.5c2.8.3 4.3 4.1 3.4 7.8-.3 1-1.7.9-1.9-.1l-1.9-5.6"/><path fill="${c}" ${INK} d="M12 6.4c4.6 0 7 3.1 7 6.8 0 3.3-2.5 5.3-7 5.3s-7-2-7-5.3c0-3.7 2.4-6.8 7-6.8Z"/><path fill="#f9c74f" ${INK} d="M12 9.8c2.6 0 4 1.5 4 3.4s-1.6 3-4 3-4-1.1-4-3 1.4-3.4 4-3.4Z"/>`
+};
+const lookIcon=look=>`<svg viewBox="0 0 24 24" aria-hidden="true">${(ICONS[look.icon]??ICONS.cape)(look.swatch)}</svg>`;
 const coinIcon='<i class="wd-coin" aria-hidden="true"></i>';
 
 export function createWardrobeUI({hud,outfit}){
@@ -24,7 +32,7 @@ export function createWardrobeUI({hud,outfit}){
   function row(look,{price,action,label,disabled,on}){
     const item=document.createElement('div');
     item.className='wd-item'+(on?' on':'');
-    item.innerHTML=`<span class="wd-swatch">${capeIcon(look.swatch)}</span><span class="wd-name"></span>`;
+    item.innerHTML=`<span class="wd-swatch">${lookIcon(look)}</span><span class="wd-name"></span>`;
     item.querySelector('.wd-name').textContent=look.name+(look.temp?'（仮）':'');
     if(price!==undefined){
       const tag=document.createElement('span');tag.className='wd-price';tag.innerHTML=`${coinIcon}${price}`;

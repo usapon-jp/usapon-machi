@@ -144,10 +144,10 @@ export function createSantaOutfit(body){
       hatLoading=false;refresh();
     }
   }
-  // A small hard piece (a headband, a hood ...) made in Piyo's rest coordinates rides on the head bone.
-  function mountOnHead(scene){
-    const head=playerJoints.get('Head');
-    if(!head)throw new Error('Piyo has no head bone');
+  // A small hard piece (a headband, a hood, a scarf ...) made in Piyo's rest coordinates rides on one bone.
+  function mountOnBone(scene,name){
+    const head=playerJoints.get(name);
+    if(!head)throw new Error(`Piyo has no ${name} bone`);
     const mount=new T.Group();
     mount.matrix.copy(head.inverse);
     mount.matrixAutoUpdate=false;
@@ -168,8 +168,9 @@ export function createSantaOutfit(body){
       const url=new URL(`./assets/piyo-outfit/${part.file}`,import.meta.url);
       const {scene}=await loader.loadAsync(url.href);
       tint(scene,definition.tint);
-      if(part.mount==='head'){
-        const {mount,pop}=mountOnHead(scene);
+      if(part.mount==='head'||part.mount==='neck'){
+        // A scarf turns with the body (Spine), not with the head.
+        const {mount,pop}=mountOnBone(scene,part.mount==='head'?'Head':'Spine');
         loaded.objects.push(mount);loaded.rigid.push(pop);
         continue;
       }

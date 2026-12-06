@@ -7,8 +7,9 @@
    - 服のファイルは assets/piyo-outfit/ の下。parts の1つずつが GLB で、
        mount:'skin'（ふつう）… ピヨ（assets/piyo.glb）の骨にスキンした布。ケープと同じつけ方
        mount:'head'          … ピヨの座標で作った かたい小物を 頭の骨につける（帽子と同じつけ方）
-     hat:true なら いつものサンタ帽もかぶる。tint は布の色をぬりかえる（{材料の名前: 色}）。
-   - temp:true は Codex の本番データが届くまでの 仮の服（サンタケープの色ちがい）。 */
+       mount:'neck'          … 同じく 体（Spine）の骨につける（マフラー）
+     icon は画面の絵（cape/scarf/antlers/hood/lop、なければ cape）。hat:true なら いつものサンタ帽もかぶる。tint は布の色をぬりかえる（{材料の名前: 色}）。
+   - temp:true は 仮の服（いまは なし）。 */
 
 const OWNED_KEY='usapon-winter-wardrobe-v1';
 const WEAR_KEY='usapon-winter-cape';
@@ -16,19 +17,17 @@ const WEAR_KEY='usapon-winter-cape';
 export const LOOKS=[
   {id:'santa',name:'サンタケープ',hat:true,swatch:'#c52636',parts:[{file:'santa-cape-wing-follow.glb'}]},
   {id:'reindeer',name:'トナカイケープ',hat:true,swatch:'#9a6a43',parts:[{file:'reindeer-cape-wing-follow.glb'}]},
-  // 仕立て屋さん（仮）: 本番の服が届いたら、ここを差しかえる
+  // 仕立て屋さん: Codex（うーちゃん）作、assets/piyo-outfit/tailor/。5着で合計48まい
   {id:'tailor-reindeer-ribbon',name:'リボンのトナカイケープ',price:3,hat:true,swatch:'#b58a5e',
     parts:[{file:'tailor/reindeer-cape-light-brown-ribbon.glb'}]},
-  {id:'tailor-snow',name:'ゆきのケープ',price:7,temp:true,hat:true,swatch:'#eef3f6',
-    tint:{santa_red:0xdfe9ef},hatTint:0xdfe9ef,parts:[{file:'santa-cape-wing-follow.glb'}]},
-  {id:'tailor-night',name:'よぞらのケープ',price:8,temp:true,hat:true,swatch:'#2d3f78',
-    tint:{santa_red:0x2d3f78},hatTint:0x2d3f78,parts:[{file:'santa-cape-wing-follow.glb'}]},
-  {id:'tailor-berry',name:'いちごミルクのケープ',price:9,temp:true,hat:true,swatch:'#f29bb0',
-    tint:{santa_red:0xf29bb0},hatTint:0xf29bb0,parts:[{file:'santa-cape-wing-follow.glb'}]},
-  {id:'tailor-plum',name:'すみれのケープ',price:10,temp:true,hat:true,swatch:'#7b4d9c',
-    tint:{santa_red:0x7b4d9c},hatTint:0x7b4d9c,parts:[{file:'santa-cape-wing-follow.glb'}]},
-  {id:'tailor-gold',name:'きんいろのケープ',price:11,temp:true,hat:true,swatch:'#d9a93c',
-    tint:{santa_red:0xd9a93c},hatTint:0xd9a93c,parts:[{file:'santa-cape-wing-follow.glb'}]}
+  {id:'tailor-red-scarf',name:'あかいマフラー',price:8,hat:true,icon:'scarf',swatch:'#d8282f',
+    parts:[{file:'tailor/red-scarf-soft-squeeze.glb',mount:'neck'}]},
+  {id:'tailor-antlers',name:'トナカイのカチューシャ',price:11,hat:false,icon:'antlers',swatch:'#7a4527',
+    parts:[{file:'tailor/reindeer-antlers-headband-side-arms-fit.glb',mount:'head'}]},
+  {id:'tailor-upright-hood',name:'うさみみフード',price:12,hat:false,icon:'hood',swatch:'#f7f3ee',
+    parts:[{file:'tailor/upright-hood-longer-fit.glb',mount:'head'}]},
+  {id:'tailor-lop-hood',name:'たれみみフード',price:14,hat:false,icon:'lop',swatch:'#ecd3b8',
+    parts:[{file:'tailor/lop-hood.glb',mount:'head'}]}
 ];
 export const lookById=id=>LOOKS.find(look=>look.id===id);
 export const tailorLooks=()=>LOOKS.filter(look=>look.price!==undefined);
