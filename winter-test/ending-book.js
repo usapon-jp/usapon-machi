@@ -1,12 +1,13 @@
 // 3D Papercraft Pop-up Picture Book Ending & Thank-You Screen (Papercraft Cinema Edition)
 // Uses MIT-licensed papercraft core (Copyright (c) 2026 Shikhar, ./papercraft/) lazy-loaded on demand.
-// Story flow:
-//   1. Hardcover book opens wide on a warm wooden table -> village pops up in overview as Piyo & Strawberry Santa start walking
-//   2. Camera zooms tightly onto Piyo & Strawberry Santa with macro tilt-shift DOF (blurred foreground/background)
-//   3. As the two walk along the winding snowy cobblestone road, houses, trees, lamps, bridges & rabbit cutouts pop up ahead of them
-//   4. Time of day shifts seamlessly from bright winter morning -> golden twilight -> starry night
-//   5. At house 8 (すずめのいるお家), Fumio's sparrow plush (sparrow-plush.glb) pops up on the window shelf to greet them ("ちゅん♪")
-//   6. At Tree Plaza (finale), camera glides back out to reveal the grand Christmas tree, 8 cheering Santas & the glowing village -> book closes gently
+// Wordless visual storytelling:
+//   1. Heirloom crimson & gold hardcover opens -> entire Usapon Village stands up in a south-to-north wave
+//   2. Camera zooms tightly onto Piyo & Strawberry Santa crossing the Stone Bridge past the spinning Watermill
+//   3. Following the clear cobblestone streets: approaching a house pops it open; arriving flips its postcard-back
+//      cutout upright to reveal each smiling villager's face for the first time
+//   4. Sunlight shifts from morning -> golden sunset -> blue-hour twilight -> starry night as windows & street lamps blink ON
+//   5. Below Usapon Castle, Fumio's sparrow plush pops out on the snowy sill ("ちゅん♪")
+//   6. Returning to Tree Plaza, camera pulls out as 8 Strawberry Santas pop up one-by-one around the glowing Christmas tree
 
 import * as T from 'three';
 import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
@@ -26,19 +27,22 @@ import {
   treeSquare as MAP_TREE_SQUARE,
 } from './layout.js';
 
-// Centralized Japanese strings for future localization.
+// Centralized Japanese strings (book UI itself stays wordless during playback).
 const TEXT = {
   dialogLabel: 'クリスマスの 飛び出す絵本',
   skip: 'スキップ',
-  prev: '◀ まえへ',
-  next: 'つぎへ ▶',
-  pause: '⏸ とめる',
-  play: '▶ つづきから',
-  hint: 'ドラッグで 角度をかえられるよ · 矢印キーで 移動できるよ',
+  prev: '◀',
+  prevAria: 'まえへ',
+  next: '▶',
+  nextAria: 'つぎへ',
+  pause: '⏸',
+  pauseAria: 'とめる',
+  play: '▶',
+  playAria: 'つづきから',
   sparrowBubble: 'ちゅん♪',
   coverTitle: 'うさぽん村の\nクリスマス',
+  coverSubtitle: '— ピヨちゃんと いちごサンタ —',
   loadingBook: '飛び出す絵本を ひらいています…',
-  counterFormat: (n, total) => `${n} / ${total}`,
   thanksTitle: 'メリークリスマス！',
   thanksBody:
     'うさぽん村の みんなに\nお手紙を とどけてくれて ありがとう！\nピヨちゃんと いちごサンタの ものがたりは\nこれからも つづくよ。',
@@ -61,143 +65,159 @@ const MAP_SZ = 0.92;
 const toBookX = (vx) => (vx - MAP_CX) * MAP_SX;
 const toBookZ = (vz) => (vz - MAP_CZ) * MAP_SZ;
 
+const HERO_SCALE = 0.78;
+const TREE_V = [3.2, -71.2];
+
 const HERO_HOUSE_IDS = new Set([
   'letter', 'gift', 'rabbit-pair', 'chimney', 'lanterns', 'books', 'keeper', 'shelter', 'mill',
 ]);
 
-// All 9 story stops placed at their REAL Usapon Village (layout.js) positions!
+// All 9 story stops placed at their REAL Usapon Village (layout.js) positions,
+// with collision-free open-street approaches and zero-occlusion camera angles!
 const STOPS = [
   {
     id: 'letter',
     layoutId: 'letter',
     img: './assets/ending/letter.png',
-    title: '緑のドアのお家',
-    caption: 'いちばん さいしょに お手紙を とどけたよ',
-    duration: 7.4,
-    mood: 0.0, // morning
-    road: [toBookX(-1.4), toBookZ(-74.2)],
-    house: [toBookX(-0.82), toBookZ(-79.6), 0.08],
-    cutout: [toBookX(4.8), toBookZ(-79.2), -0.22],
-    camDist: 25,
-    camYaw: -0.32,
+    duration: 7.6,
+    mood: 0.0, // crisp winter morning
+    vRoad: [-0.8, -75.8],
+    vHouse: [-0.82, -79.6, 0.08],
+    vCut: [3.2, -78.8, -0.26],
+    cutoutHeight: 4.5,
+    camDist: 22.0,
+    camYaw: -0.44,
+    camPitch: 0.46,
+    walkPitch: 0.70,
   },
   {
     id: 'gift',
     layoutId: 'gift',
     img: './assets/ending/gift.png',
-    title: 'くまさんのいるお家',
-    caption: 'くまさんも 「おかえり」って よろこんでいたね',
-    duration: 6.4,
-    mood: 0.10,
-    road: [toBookX(-1.4), toBookZ(-63.4)],
-    house: [toBookX(-6.35), toBookZ(-70.1), 0.36],
-    cutout: [toBookX(-13.8), toBookZ(-67.8), 0.24],
-    camDist: 21.5,
-    camYaw: 0.56,
+    duration: 6.6,
+    mood: 0.28, // bright winter morning
+    vRoad: [-1.4, -68.8],
+    vHouse: [-6.35, -70.1, 0.68],
+    vCut: [-8.6, -65.4, 0.56],
+    cutoutHeight: 4.0,
+    camDist: 22.0,
+    camYaw: 0.46,
+    camPitch: 0.46,
+    walkPitch: 0.68,
   },
   {
     id: 'rabbit-pair',
     layoutId: 'rabbit-pair',
     img: './assets/ending/rabbit-pair.png',
-    title: 'ふたりのお家',
-    caption: '青緑と 紫の 玄関。ふたり なかよしだね！',
     duration: 7.0,
-    mood: 0.34,
-    road: [toBookX(24.0), toBookZ(-67.6)],
-    house: [toBookX(24.0), toBookZ(-74.15), -0.10],
-    cutout: [toBookX(33.2), toBookZ(-71.2), -0.26],
-    cutoutHeight: 6.0,
-    camDist: 28.5,
+    mood: 0.85, // warm afternoon -> golden sunset begins!
+    vRoad: [24.0, -69.0],
+    vHouse: [24.0, -74.15, -0.10],
+    vCut: [32.2, -73.0, -0.26],
+    cutoutHeight: 5.2,
+    camDist: 25.0,
     camYaw: 0.14,
+    camPitch: 0.46,
+    walkPitch: 0.66,
   },
   {
     id: 'firewood',
     layoutId: 'chimney',
     img: './assets/ending/firewood.png',
-    title: '軒下に薪のお家',
-    caption: '軒下の 薪と ぽかぽか あったかい お家',
-    duration: 6.4,
-    mood: 0.62, // warm afternoon -> dusk
-    road: [toBookX(20.6), toBookZ(-81.2)],
-    house: [toBookX(24.85), toBookZ(-86.8), -0.46],
-    cutout: [toBookX(16.6), toBookZ(-86.0), 0.22],
-    camDist: 25.5,
-    camYaw: -0.28,
+    duration: 6.8,
+    mood: 1.25, // golden sunset glow + first street lamps blinking ON!
+    vRoad: [24.6, -81.4],
+    vHouse: [24.85, -86.8, -0.16],
+    vCut: [28.6, -88.8, -0.32],
+    cutoutHeight: 4.5,
+    camDist: 21.5,
+    camYaw: 0.64,
+    camPitch: 0.50,
+    walkPitch: 0.68,
   },
   {
     id: 'lanterns',
     layoutId: 'lanterns',
     img: './assets/ending/lanterns.png',
-    title: 'ランタン屋さん',
-    caption: 'ランタンの あかりみたいに こころが ぽかぽか',
-    duration: 6.6,
-    mood: 0.90, // warm golden dusk
-    road: [toBookX(28.2), toBookZ(-85.5)],
-    house: [toBookX(31.6), toBookZ(-91.7), -0.45],
-    cutout: [toBookX(38.6), toBookZ(-89.2), -0.28],
-    camDist: 25.5,
-    camYaw: -0.24,
+    duration: 6.8,
+    mood: 1.72, // blue-hour twilight + lantern shop & lamps glowing warmly!
+    vRoad: [31.6, -86.2],
+    vHouse: [31.6, -91.7, -0.20],
+    vCut: [37.4, -91.4, -0.28],
+    cutoutHeight: 4.8,
+    camDist: 21.5,
+    camYaw: 0.42,
+    camPitch: 0.48,
+    walkPitch: 0.66,
   },
   {
     id: 'books',
     layoutId: 'books',
     img: './assets/ending/books.png',
-    title: '本屋さん',
-    caption: 'すてきな 絵本の においが いっぱいだったよ',
-    duration: 6.4,
-    mood: 1.18, // deep golden twilight
-    road: [toBookX(2.0), toBookZ(-85.6)],
-    house: [toBookX(1.45), toBookZ(-91.96), 0.12],
-    cutout: [toBookX(8.6), toBookZ(-90.4), -0.20],
-    camDist: 25.5,
-    camYaw: 0.08,
+    duration: 6.8,
+    mood: 2.15, // deepening twilight + village windows illuminated!
+    vRoad: [1.0, -86.6],
+    vHouse: [1.45, -91.96, 0.10],
+    vCut: [6.4, -89.2, -0.28],
+    cutoutHeight: 4.6,
+    camDist: 21.5,
+    camYaw: -0.46,
+    camPitch: 0.54,
+    walkPitch: 0.96,
   },
   {
     id: 'bell',
     layoutId: 'keeper',
     img: './assets/ending/bell.png',
-    title: '真鍮の鐘のお家',
-    caption: '坂の 上まで いっしょに のぼったね！',
-    duration: 6.6,
-    mood: 1.48, // twilight -> night
-    road: [toBookX(3.8), toBookZ(-101.8)],
-    house: [toBookX(3.3), toBookZ(-108.5), 0.16],
-    cutout: [toBookX(10.6), toBookZ(-106.5), -0.18],
-    camDist: 26,
-    camYaw: -0.08,
+    duration: 6.8,
+    mood: 2.52, // starry night rising above the bell hill!
+    vRoad: [3.2, -103.2],
+    vHouse: [3.3, -108.5, 0.12],
+    vCut: [-2.4, -107.6, 0.24],
+    cutoutHeight: 4.6,
+    camDist: 22.0,
+    camYaw: -0.28,
+    camPitch: 0.48,
+    walkPitch: 0.72,
   },
   {
     id: 'sparrow',
     layoutId: 'shelter',
     img: './assets/ending/sparrow.png',
-    title: 'すずめのいるお家',
-    caption: 'まどべの すずめさんも 「ちゅん♪ ありがとう」',
-    duration: 8.6,
-    mood: 1.76, // starry night right below the Castle!
-    road: [toBookX(29.2), toBookZ(-106.4)],
-    house: [toBookX(29.75), toBookZ(-113.4), 0.16],
-    cutout: [toBookX(37.6), toBookZ(-110.8), -0.18],
-    camDist: 21.0,
-    camYaw: 0.48,
+    duration: 9.0,
+    mood: 2.82, // starry night right below Usapon Castle!
+    vRoad: [29.8, -108.0],
+    vHouse: [29.75, -113.4, 0.12],
+    vCut: [35.6, -112.6, -0.22],
+    cutoutHeight: 4.8,
+    camDist: 21.5,
+    camYaw: 0.28,
+    camPitch: 0.44,
+    walkPitch: 0.88,
   },
   {
     id: 'finale',
     layoutId: 'tree',
     img: null,
-    title: 'ツリー広場',
-    caption: 'みんなの お手紙が そろって、大きな ツリーが かがやいたよ！',
-    duration: 8.6,
-    mood: 2.0, // full starry Christmas night!
-    road: [toBookX(3.2), toBookZ(-66.8)],
-    house: [toBookX(MAP_TREE.x + 1.8), toBookZ(MAP_TREE.z + 0.6), 0],
-    cutout: null,
-    camDist: 44,
+    duration: 9.4,
+    mood: 3.0, // full magical Christmas Eve starry night!
+    vRoad: [3.2, -67.2],
+    vHouse: [TREE_V[0], TREE_V[1], 0],
+    vCut: null,
+    camDist: 46.0,
     camYaw: 0.04,
+    camPitch: 0.45,
+    walkPitch: 0.88,
   },
-];
+].map((s) => ({
+  ...s,
+  road: [toBookX(s.vRoad[0]), toBookZ(s.vRoad[1])],
+  house: [toBookX(s.vHouse[0]), toBookZ(s.vHouse[1]), s.vHouse[2]],
+  cutout: s.vCut ? [toBookX(s.vCut[0]), toBookZ(s.vCut[1]), s.vCut[2]] : null,
+}));
 
-const COVER_DURATION = 5.6;
-const CLOSING_DURATION = 3.4;
+const COVER_DURATION = 6.8;
+const CLOSING_DURATION = 3.6;
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -214,40 +234,47 @@ const easeOutBack = (t, s = 1.65) => {
   return 1 + (s + 1) * u * u * u + s * u * u;
 };
 
-// 3 key lighting moods: 0 = crisp snowy winter morning, 1 = golden twilight, 2 = starry Christmas night
+// 4 key lighting moods: 0 = crisp winter morning -> 1 = golden sunset -> 2 = blue-hour twilight -> 3 = starry Christmas night
 const MOOD_TABLE = [
   {
-    // 0: Snowy winter morning (lilac-blue snow shadows, crisp warm sun)
-    key: 0xffe4be, ki: 2.85,
-    fill: 0xdce6ff, fi: 0.92,
-    sky: 0xfff5e4, skyG: 0x9aa6c6, si: 0.56,
-    leak: 0x6c7db4, wrap: 0.30, trans: 0.32, transTint: 0xffc68a,
-    glow: 0.30,
-    haze: 0xd8e0ee, hazeAmt: 0.22,
+    // 0: Crisp snowy morning (no lamps lit yet)
+    key: 0xfff0d8, ki: 2.95,
+    fill: 0xdce8ff, fi: 0.96,
+    sky: 0xfff8ec, skyG: 0xa0b0d0, si: 0.60,
+    leak: 0x6f82b8, wrap: 0.30, trans: 0.32, transTint: 0xffce96,
+    haze: 0xdce4f4, hazeAmt: 0.20,
     aoTint: 0x4b5882, shadowTint: 0x2c3658, shadowLift: 0.028,
-    exposure: 0.88, bgTop: 0x4f435a,
+    exposure: 0.92, bgTop: 0x5c6d92,
   },
   {
-    // 1: Warm golden dusk (amber shadows, glowing windows & lanterns)
-    key: 0xffb676, ki: 2.65,
-    fill: 0xbda4d8, fi: 0.78,
-    sky: 0xffd5ae, skyG: 0x6f5578, si: 0.44,
-    leak: 0x824c58, wrap: 0.35, trans: 0.34, transTint: 0xffa460,
-    glow: 1.25,
-    haze: 0xc29596, hazeAmt: 0.26,
-    aoTint: 0x5c3640, shadowTint: 0x2e1a28, shadowLift: 0.032,
-    exposure: 0.84, bgTop: 0x3f2f47,
+    // 1: Warm golden sunset (amber sunbeams, first lamps blinking ON!)
+    key: 0xffa85e, ki: 2.65,
+    fill: 0xd2a4c8, fi: 0.80,
+    sky: 0xffcfa0, skyG: 0x76526c, si: 0.46,
+    leak: 0x864c56, wrap: 0.36, trans: 0.35, transTint: 0xff9f58,
+    haze: 0xd09288, hazeAmt: 0.26,
+    aoTint: 0x5e343e, shadowTint: 0x311926, shadowLift: 0.032,
+    exposure: 0.86, bgTop: 0x623d58,
   },
   {
-    // 2: Starry Christmas night (deep luminous indigo sky, jewel-bright golden windows & tree star)
-    key: 0xaac4ff, ki: 1.75,
-    fill: 0x8ea4e4, fi: 0.78,
-    sky: 0x8ca2e0, skyG: 0x353258, si: 0.56,
-    leak: 0x283a7c, wrap: 0.44, trans: 0.18, transTint: 0x8cb0ff,
-    glow: 1.85,
-    haze: 0x2c3462, hazeAmt: 0.24,
-    aoTint: 0x1e2854, shadowTint: 0x182044, shadowLift: 0.044,
-    exposure: 0.90, bgTop: 0x242c54,
+    // 2: Blue-hour twilight (cobalt shadows, golden cottage windows & street lamps blooming!)
+    key: 0x9ab4f0, ki: 1.55,
+    fill: 0x869cd8, fi: 0.72,
+    sky: 0x8ca4de, skyG: 0x3b3860, si: 0.50,
+    leak: 0x32468a, wrap: 0.42, trans: 0.22, transTint: 0x9ab8ff,
+    haze: 0x384172, hazeAmt: 0.25,
+    aoTint: 0x242e5c, shadowTint: 0x1c244a, shadowLift: 0.042,
+    exposure: 0.88, bgTop: 0x293058,
+  },
+  {
+    // 3: Starry Christmas Eve night (luminous deep indigo sky, radiant tree & starry glow!)
+    key: 0x88a8ec, ki: 1.18,
+    fill: 0x7c96dc, fi: 0.68,
+    sky: 0x7c94d8, skyG: 0x27264a, si: 0.52,
+    leak: 0x223370, wrap: 0.46, trans: 0.16, transTint: 0x8cb0ff,
+    haze: 0x202854, hazeAmt: 0.22,
+    aoTint: 0x18224c, shadowTint: 0x141c3c, shadowLift: 0.048,
+    exposure: 0.92, bgTop: 0x161d3e,
   },
 ];
 
@@ -364,89 +391,290 @@ function createPaperSfx() {
   };
 }
 
-// Procedural hardcover texture ("うさぽん村の クリスマス" in gold foil over crimson bookcloth)
+// Heirloom velvet-crimson & triple hot-stamped gold-foil hardcover ("うさぽん村の クリスマス")
 function makeCoverTexture() {
+  const W = 1024, H = 1365;
   const c = document.createElement('canvas');
-  c.width = 768;
-  c.height = 1024;
+  c.width = W;
+  c.height = H;
   const g = c.getContext('2d');
-  // Rich crimson linen base
-  const bg = g.createLinearGradient(0, 0, 768, 1024);
-  bg.addColorStop(0, '#a62637');
-  bg.addColorStop(0.5, '#8f1e2e');
-  bg.addColorStop(1, '#731624');
+
+  // Rich velvet-crimson leather gradient + vignette
+  const bg = g.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#9e1a2d');
+  bg.addColorStop(0.45, '#781222');
+  bg.addColorStop(1, '#4d0a15');
   g.fillStyle = bg;
-  g.fillRect(0, 0, 768, 1024);
-  // Subtle cloth weave
-  g.strokeStyle = 'rgba(255, 232, 200, 0.05)';
-  g.lineWidth = 1;
-  for (let y = 0; y < 1024; y += 6) {
-    g.beginPath(); g.moveTo(0, y); g.lineTo(768, y); g.stroke();
+  g.fillRect(0, 0, W, H);
+
+  // Fine pebble-grain bookcloth & leather stipple
+  g.fillStyle = 'rgba(255, 224, 185, 0.035)';
+  for (let i = 0; i < 1800; i++) {
+    const x = ((i * 397) % W), y = ((i * 613) % H);
+    g.fillRect(x, y, 2, 2);
   }
-  for (let x = 0; x < 768; x += 6) {
-    g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 1024); g.stroke();
-  }
-  // Gold foil double border
-  g.strokeStyle = '#f2cc78';
-  g.lineWidth = 6;
-  g.strokeRect(46, 46, 676, 932);
-  g.strokeStyle = 'rgba(255, 224, 146, 0.65)';
-  g.lineWidth = 2;
-  g.strokeRect(62, 62, 644, 900);
-  // Corner stars
-  const drawStar = (cx, cy, r) => {
-    g.fillStyle = '#f6d584';
-    g.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI) / 4;
-      const rr = i % 2 === 0 ? r : r * 0.36;
-      if (i === 0) g.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
-      else g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
-    }
-    g.closePath(); g.fill();
+  const vig = g.createRadialGradient(W * 0.5, H * 0.48, W * 0.22, W * 0.5, H * 0.5, H * 0.72);
+  vig.addColorStop(0, 'rgba(255, 200, 140, 0.06)');
+  vig.addColorStop(0.65, 'rgba(38, 4, 10, 0.08)');
+  vig.addColorStop(1, 'rgba(28, 2, 8, 0.48)');
+  g.fillStyle = vig;
+  g.fillRect(0, 0, W, H);
+
+  // Hot-stamped metallic gold-leaf gradient
+  const goldGrad = (y0, y1) => {
+    const gr = g.createLinearGradient(0, y0, 0, y1);
+    gr.addColorStop(0, '#fff7d4');
+    gr.addColorStop(0.35, '#f4ca64');
+    gr.addColorStop(0.7, '#d99e3c');
+    gr.addColorStop(1, '#f8dc88');
+    return gr;
   };
-  [[92, 92], [676, 92], [92, 932], [676, 932]].forEach(([x, y]) => drawStar(x, y, 16));
-  // Title cartouche
-  g.fillStyle = 'rgba(72, 12, 22, 0.38)';
-  g.strokeStyle = '#f2cc78';
-  g.lineWidth = 3;
-  g.beginPath();
-  g.roundRect(108, 172, 552, 236, 26);
-  g.fill();
-  g.stroke();
-  g.fillStyle = '#fff1cf';
+  const strokeGold = (pathFn, lw, y0 = 0, y1 = H) => {
+    g.save();
+    g.strokeStyle = 'rgba(34, 4, 8, 0.65)';
+    g.lineWidth = lw + 4;
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
+    g.beginPath();
+    pathFn();
+    g.stroke();
+    g.strokeStyle = goldGrad(y0, y1);
+    g.lineWidth = lw;
+    g.beginPath();
+    pathFn();
+    g.stroke();
+    g.restore();
+  };
+
+  // Helper 8-pt & 5-pt stars
+  const drawStar = (cx, cy, r, pts = 8, innerRatio = 0.36) => {
+    g.beginPath();
+    for (let i = 0; i < pts * 2; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / pts;
+      const rr = i % 2 === 0 ? r : r * innerRatio;
+      const px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr;
+      if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+    g.closePath();
+  };
+
+  // Triple ornate Victorian chamfered gold-foil border
+  const chamferRect = (pad, ch) => {
+    const x0 = pad, y0 = pad, x1 = W - pad, y1 = H - pad;
+    g.moveTo(x0 + ch, y0); g.lineTo(x1 - ch, y0);
+    g.lineTo(x1, y0 + ch); g.lineTo(x1, y1 - ch);
+    g.lineTo(x1 - ch, y1); g.lineTo(x0 + ch, y1);
+    g.lineTo(x0, y1 - ch); g.lineTo(x0, y0 + ch);
+    g.closePath();
+  };
+  strokeGold(() => g.rect(48, 48, W - 96, H - 96), 8);
+  strokeGold(() => chamferRect(70, 34), 4);
+  strokeGold(() => chamferRect(88, 42), 2);
+
+  // Scrolled corner filigree & medallions
+  const corners = [
+    [118, 118, 1, 1], [W - 118, 118, -1, 1],
+    [118, H - 118, 1, -1], [W - 118, H - 118, -1, -1],
+  ];
+  for (const [cx, cy, sx, sy] of corners) {
+    strokeGold(() => {
+      g.arc(cx, cy, 28, 0, Math.PI * 2);
+      g.moveTo(cx + sx * 32, cy);
+      g.quadraticCurveTo(cx + sx * 86, cy + sy * 10, cx + sx * 102, cy + sy * 48);
+      g.moveTo(cx, cy + sy * 32);
+      g.quadraticCurveTo(cx + sx * 10, cy + sy * 86, cx + sx * 48, cy + sy * 102);
+    }, 3.5, cy - 40, cy + 40);
+    g.fillStyle = goldGrad(cy - 18, cy + 18);
+    drawStar(cx, cy, 18, 8, 0.34);
+    g.fill();
+  }
+
+  // Spine-side gold hinge fillets & clasps impression
+  for (const yPos of [220, 480, 682, 885, 1145]) {
+    g.fillStyle = goldGrad(yPos - 14, yPos + 14);
+    g.fillRect(0, yPos - 10, 42, 20);
+    g.fillStyle = 'rgba(255, 250, 224, 0.5)';
+    g.fillRect(4, yPos - 6, 30, 5);
+  }
+
+  // Embossed double-scallop gold title plaque ("うさぽん村の / クリスマス")
+  const py0 = 175, ph = 290;
+  g.fillStyle = 'rgba(54, 8, 16, 0.56)';
+  g.beginPath(); g.roundRect(136, py0, W - 272, ph, 38); g.fill();
+  strokeGold(() => g.roundRect(136, py0, W - 272, ph, 38), 6, py0, py0 + ph);
+  strokeGold(() => g.roundRect(152, py0 + 16, W - 304, ph - 32, 28), 2.5, py0, py0 + ph);
+
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.font = '800 58px "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif';
   const lines = TEXT.coverTitle.split('\n');
-  lines.forEach((ln, idx) => g.fillText(ln, 384, 256 + idx * 74));
-  // Center gold emblem: layered Christmas tree in circle
-  g.strokeStyle = '#f2cc78';
-  g.lineWidth = 4;
-  g.beginPath(); g.arc(384, 610, 126, 0, Math.PI * 2); g.stroke();
-  g.fillStyle = '#f6d584';
+  g.font = '900 76px "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif';
+  lines.forEach((ln, idx) => {
+    const ty = py0 + 86 + idx * 88;
+    g.fillStyle = 'rgba(32, 4, 8, 0.72)';
+    g.fillText(ln, W * 0.5 + 3, ty + 4);
+    g.fillStyle = goldGrad(ty - 38, ty + 38);
+    g.fillText(ln, W * 0.5, ty);
+  });
+  g.font = '700 28px "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif';
+  g.fillStyle = 'rgba(32, 4, 8, 0.65)';
+  g.fillText(TEXT.coverSubtitle, W * 0.5 + 2, py0 + ph - 40);
+  g.fillStyle = '#fae0a0';
+  g.fillText(TEXT.coverSubtitle, W * 0.5, py0 + ph - 42);
+
+  // Grand Central Filigree Medallion: Castle on Hill + Village + Star-Crowned Tree
+  const mx = W * 0.5, my = 805, mR = 235;
+  const medGlow = g.createRadialGradient(mx, my - 20, 20, mx, my, mR);
+  medGlow.addColorStop(0, 'rgba(255, 224, 138, 0.24)');
+  medGlow.addColorStop(0.55, 'rgba(130, 32, 48, 0.35)');
+  medGlow.addColorStop(1, 'rgba(46, 6, 14, 0.68)');
+  g.fillStyle = medGlow;
+  g.beginPath(); g.arc(mx, my, mR, 0, Math.PI * 2); g.fill();
+
+  strokeGold(() => g.arc(mx, my, mR, 0, Math.PI * 2), 8, my - mR, my + mR);
+  strokeGold(() => g.arc(mx, my, mR - 20, 0, Math.PI * 2), 3, my - mR, my + mR);
+
+  // Botanical gold wreath dots around the medallion perimeter
+  for (let i = 0; i < 36; i++) {
+    const a = (i / 36) * Math.PI * 2;
+    const rx = mx + Math.cos(a) * (mR - 10);
+    const ry = my + Math.sin(a) * (mR - 10);
+    g.save();
+    g.translate(rx, ry);
+    g.rotate(a);
+    g.fillStyle = i % 3 === 0 ? '#fff2be' : '#eab850';
+    g.beginPath(); g.ellipse(0, 0, 7, 3.2, 0, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+
+  // Clipped illustrated gold silhouette scene inside medallion
+  g.save();
+  g.beginPath(); g.arc(mx, my, mR - 24, 0, Math.PI * 2); g.clip();
+  // Horizon hill curve & castle spires in back
+  g.fillStyle = 'rgba(244, 202, 100, 0.22)';
+  g.beginPath();
+  g.moveTo(mx - 230, my + 80);
+  g.quadraticCurveTo(mx, my - 65, mx + 230, my + 80);
+  g.lineTo(mx + 230, my + 240);
+  g.lineTo(mx - 230, my + 240);
+  g.closePath(); g.fill();
+  // Distant castle spire silhouette
+  g.fillStyle = '#cf943b';
+  g.fillRect(mx - 42, my - 115, 84, 72);
+  g.fillRect(mx - 64, my - 135, 24, 92);
+  g.fillRect(mx + 40, my - 135, 24, 92);
+  g.beginPath();
+  g.moveTo(mx - 66, my - 135); g.lineTo(mx - 52, my - 172); g.lineTo(mx - 38, my - 135);
+  g.moveTo(mx + 38, my - 135); g.lineTo(mx + 52, my - 172); g.lineTo(mx + 66, my - 135);
+  g.moveTo(mx - 22, my - 115); g.lineTo(mx, my - 160); g.lineTo(mx + 22, my - 115);
+  g.fill();
+
+  // Twinkling embossed stars inside medallion sky
+  for (const [sx, sy, sr] of [[-128, -108, 12], [-86, -152, 8], [94, -148, 10], [134, -96, 13], [-152, -26, 7], [150, -32, 8]]) {
+    g.fillStyle = '#fff5ce';
+    drawStar(mx + sx, my + sy, sr, 8, 0.30);
+    g.fill();
+  }
+
+  // Grand embossed golden Christmas Tree front & center inside medallion
+  g.fillStyle = goldGrad(my - 95, my + 145);
   const tiers = [
-    [384, 514, 330, 584, 438, 584],
-    [384, 556, 314, 636, 454, 636],
-    [384, 604, 298, 688, 470, 688],
+    [mx, my - 72, mx - 62, my + 12, mx + 62, my + 12],
+    [mx, my - 22, mx - 84, my + 74, mx + 84, my + 74],
+    [mx, my + 32, mx - 104, my + 136, mx + 104, my + 136],
   ];
   for (const [ax, ay, bx, by, cx, cy] of tiers) {
     g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.lineTo(cx, cy); g.closePath(); g.fill();
   }
-  g.fillRect(368, 688, 32, 26);
-  drawStar(384, 502, 20);
-  // Holly leaves + berries below
-  g.fillStyle = '#3f7651';
-  g.beginPath(); g.ellipse(342, 796, 40, 18, -0.25, 0, Math.PI * 2); g.fill();
-  g.beginPath(); g.ellipse(426, 796, 40, 18, 0.25, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#e54658';
-  [[384, 792], [372, 804], [396, 804]].forEach(([x, y]) => {
-    g.beginPath(); g.arc(x, y, 10, 0, Math.PI * 2); g.fill();
-  });
+  g.fillRect(mx - 18, my + 136, 36, 36);
+  // Crown star
+  g.fillStyle = '#fff7d4';
+  drawStar(mx, my - 92, 28, 5, 0.42);
+  g.fill();
+  g.restore();
+
+  // Bottom emerald holly + ruby berry clasp & gold scroll flourish
+  const hy = 1138;
+  strokeGold(() => {
+    g.moveTo(mx - 220, hy);
+    g.quadraticCurveTo(mx - 120, hy - 34, mx - 64, hy + 8);
+    g.moveTo(mx + 220, hy);
+    g.quadraticCurveTo(mx + 120, hy - 34, mx + 64, hy + 8);
+  }, 4, hy - 40, hy + 40);
+  for (const [dx, rot] of [[-58, -0.32], [58, 0.32], [-96, 0.14], [96, -0.14]]) {
+    g.fillStyle = '#2e6844';
+    g.strokeStyle = '#e5be63';
+    g.lineWidth = 2.5;
+    g.beginPath(); g.ellipse(mx + dx, hy + 6, 42, 19, rot, 0, Math.PI * 2); g.fill(); g.stroke();
+  }
+  for (const [bx, by, br] of [[mx, hy - 2, 15], [mx - 17, hy + 14, 13], [mx + 17, hy + 14, 13]]) {
+    g.fillStyle = '#e83e54';
+    g.strokeStyle = '#ffd982';
+    g.lineWidth = 2;
+    g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.fill(); g.stroke();
+  }
+
   const tex = new T.CanvasTexture(c);
   tex.colorSpace = T.SRGBColorSpace;
   tex.anisotropy = 4;
   return tex;
+}
+
+// Gilded champagne-gold page edge texture so closed & open page stacks gleam like an heirloom gift book
+function makeGildedPageEdgesTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 256, 256);
+  bg.addColorStop(0, '#ead08a');
+  bg.addColorStop(0.5, '#d5af57');
+  bg.addColorStop(1, '#e7c676');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 3) {
+    g.fillStyle = y % 6 === 0 ? 'rgba(255, 248, 214, 0.36)' : 'rgba(136, 98, 34, 0.22)';
+    g.fillRect(0, y, 256, 1.5);
+  }
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = T.RepeatWrapping;
+  return tex;
+}
+
+// Crisp warm-kraft postcard back canvas for face-down rabbit cards ("裏向きに倒れていて、近づいたら立って初めて顔を出す!")
+function makePostcardBackCanvas(variant = 1) {
+  const W = 256, H = 320;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, '#f2e4ca');
+  gr.addColorStop(1, '#e2cba6');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, W, H);
+  // Subtle rounded dashed postcard frame
+  g.strokeStyle = 'rgba(156, 98, 66, 0.42)';
+  g.lineWidth = 4;
+  g.setLineDash([10, 7]);
+  g.strokeRect(18, 18, W - 36, H - 36);
+  g.setLineDash([]);
+  // Small festive wax/postage seal in corner
+  g.fillStyle = variant % 2 ? '#b84654' : '#4a7662';
+  g.beginPath(); g.roundRect(W - 68, 30, 36, 44, 5); g.fill();
+  g.strokeStyle = '#f8e8c8';
+  g.lineWidth = 2;
+  g.strokeRect(W - 63, 35, 26, 34);
+  // Delicate 8-point holiday star motif in center
+  g.fillStyle = 'rgba(182, 128, 74, 0.42)';
+  g.beginPath();
+  for (let i = 0; i < 16; i++) {
+    const a = (i * Math.PI) / 8;
+    const rr = i % 2 === 0 ? 34 : 13;
+    const x = W * 0.5 + Math.cos(a) * rr, y = H * 0.52 + Math.sin(a) * rr;
+    if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+  }
+  g.closePath();
+  g.fill();
+  return c;
 }
 
 // Procedural warm walnut table texture
@@ -678,7 +906,20 @@ function makePolylineSampler(pts) {
     }
     return bestD;
   }
-  return { total, atDist, nearestDist };
+    const distTo = (tx, tz) => {
+    let bestSq = Infinity;
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, az] = pts[i - 1], [bx, bz] = pts[i];
+      const dx = bx - ax, dz = bz - az;
+      const denom = dx * dx + dz * dz;
+      const t = denom > 1e-8 ? Math.max(0, Math.min(1, ((tx - ax) * dx + (tz - az) * dz) / denom)) : 0;
+      const px = ax + t * dx, pz = az + t * dz;
+      const sq = (tx - px) ** 2 + (tz - pz) ** 2;
+      if (sq < bestSq) bestSq = sq;
+    }
+    return Math.sqrt(bestSq);
+  };
+  return { total, atDist, nearestDist, distTo };
 }
 
 export function createEndingBook({ onStateChange = null } = {}) {
@@ -742,15 +983,17 @@ export function createEndingBook({ onStateChange = null } = {}) {
     finaleTreeStar: null,
     finaleSantas: [],
     snowParticles: null,
+    stars: null,
     plazaLight: null,
     sparrowLight: null,
+    lanternShopLight: null,
+    travelLight: null,
     waterwheelPivot: null,
   };
 
   // DOM elements
   let domReady = false;
-  let overlay = null, canvas = null, counterEl = null, dotsWrap = null, dotEls = [];
-  let captionCard = null, titleEl = null, captionEl = null;
+  let overlay = null, canvas = null, dotsWrap = null, dotEls = [];
   let prevBtn = null, playBtn = null, nextBtn = null, skipBtn = null;
   let loadingEl = null;
   let thanksOverlay = null, thanksReturnBtn = null, thanksReplayBtn = null;
@@ -791,10 +1034,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
       dotsWrap.append(d);
       return d;
     });
-    counterEl = document.createElement('span');
-    counterEl.className = 'eb-counter';
-    counterEl.textContent = TEXT.counterFormat(1, STOPS.length);
-    progress.append(dotsWrap, counterEl);
+    progress.append(dotsWrap);
 
     skipBtn = document.createElement('button');
     skipBtn.type = 'button';
@@ -808,22 +1048,20 @@ export function createEndingBook({ onStateChange = null } = {}) {
     const bottom = document.createElement('div');
     bottom.className = 'eb-bottom';
 
-    captionCard = document.createElement('div');
-    captionCard.className = 'eb-caption-card is-hidden';
-    titleEl = document.createElement('p');
-    titleEl.className = 'eb-title';
-    captionEl = document.createElement('p');
-    captionEl.className = 'eb-caption';
-    captionCard.append(titleEl, captionEl);
-
     const controls = document.createElement('div');
     controls.className = 'eb-controls';
     prevBtn = document.createElement('button');
-    prevBtn.type = 'button'; prevBtn.className = 'eb-ctrl'; prevBtn.textContent = TEXT.prev;
+    prevBtn.type = 'button';
+    prevBtn.className = 'eb-ctrl';
+    prevBtn.textContent = TEXT.prev;
+    prevBtn.setAttribute('aria-label', TEXT.prevAria);
     prevBtn.addEventListener('click', () => stepStop(-1));
 
     playBtn = document.createElement('button');
-    playBtn.type = 'button'; playBtn.className = 'eb-ctrl eb-play'; playBtn.textContent = TEXT.pause;
+    playBtn.type = 'button';
+    playBtn.className = 'eb-ctrl eb-play';
+    playBtn.textContent = TEXT.pause;
+    playBtn.setAttribute('aria-label', TEXT.pauseAria);
     playBtn.addEventListener('click', () => {
       inspectFrozen = false;
       paused = !paused;
@@ -831,16 +1069,14 @@ export function createEndingBook({ onStateChange = null } = {}) {
     });
 
     nextBtn = document.createElement('button');
-    nextBtn.type = 'button'; nextBtn.className = 'eb-ctrl'; nextBtn.textContent = TEXT.next;
+    nextBtn.type = 'button';
+    nextBtn.className = 'eb-ctrl';
+    nextBtn.textContent = TEXT.next;
+    nextBtn.setAttribute('aria-label', TEXT.nextAria);
     nextBtn.addEventListener('click', () => stepStop(1));
 
     controls.append(prevBtn, playBtn, nextBtn);
-
-    const hint = document.createElement('div');
-    hint.className = 'eb-hint';
-    hint.textContent = TEXT.hint;
-
-    bottom.append(captionCard, controls, hint);
+    bottom.append(controls);
     overlay.append(bottom);
     document.body.append(overlay);
 
@@ -1080,16 +1316,26 @@ export function createEndingBook({ onStateChange = null } = {}) {
       filterSamples: isMobile ? 12 : 20,
     });
 
-    // Warm festive practical lights positioned at REAL Tree Plaza & Sparrow house coordinates!
-    const plazaLight = new T.PointLight(0xffcb78, 0, 56, 1.2);
-    plazaLight.position.set(STOPS[8].house[0], 9.5, STOPS[8].house[1] + 2.5);
+    // Warm festive practical lights positioned at Tree Plaza, Sparrow window, Lantern Shop & moving hero pair!
+    const plazaLight = new T.PointLight(0xffcb72, 0, 62, 1.15);
+    plazaLight.position.set(STOPS[8].house[0], 10.5, STOPS[8].house[1] + 2.5);
     scene.add(plazaLight);
     specialRig.plazaLight = plazaLight;
 
-    const sparrowLight = new T.PointLight(0xffd68e, 0, 24, 1.3);
+    const sparrowLight = new T.PointLight(0xffd282, 0, 26, 1.25);
     sparrowLight.position.set(STOPS[7].house[0], 4.2, STOPS[7].house[1] + 4.8);
     scene.add(sparrowLight);
     specialRig.sparrowLight = sparrowLight;
+
+    const lanternShopLight = new T.PointLight(0xffbe64, 0, 28, 1.25);
+    lanternShopLight.position.set(STOPS[4].house[0], 4.0, STOPS[4].house[1] + 3.6);
+    scene.add(lanternShopLight);
+    specialRig.lanternShopLight = lanternShopLight;
+
+    const travelLight = new T.PointLight(0xffd592, 0, 24, 1.3);
+    travelLight.position.set(STOPS[0].road[0], 4.2, STOPS[0].road[1]);
+    scene.add(travelLight);
+    specialRig.travelLight = travelLight;
 
     // Tilt-shift macro lens post-processing (DOF blur + contact AO + silhouette depth line + ACES grade)
     post = new P3.PaperPost(renderer, scene, camera, {
@@ -1109,17 +1355,17 @@ export function createEndingBook({ onStateChange = null } = {}) {
       edgeLine: 0.26,
       edgeLineColor: '#b9a391',
       edgeLinePx: 1.05,
-      exposure: 0.88,
+      exposure: 0.92,
       tint: [1.02, 0.99, 0.98],
       saturation: 0.96,
       contrast: 1.14,
       greenDesat: 0.18,
       shadowTint: '#2c3658',
       shadowLift: 0.028,
-      haze: '#d8e0ee',
+      haze: '#dce4f4',
       hazeStart: 42,
       hazeEnd: 135,
-      hazeAmount: 0.22,
+      hazeAmount: 0.20,
       vignette: 0.06,
       vignetteColor: '#1e1628',
       grain: 0.012,
@@ -1127,34 +1373,37 @@ export function createEndingBook({ onStateChange = null } = {}) {
       sharpen: isMobile ? 0.15 : 0.28,
     });
 
-    // Build REAL Usapon Village walking route (from North Gate -> Stone Bridge past Waterwheel -> 8 houses -> Tree Plaza!)
-    const roadControl = [
-      [toBookX(0.0), toBookZ(-39.5)],        // Start at 北門 (gate.glb)!
-      [toBookX(2.4), toBookZ(-46.5)],
-      [toBookX(MAP_BRIDGE.x), toBookZ(-52.5)],
-      [toBookX(MAP_BRIDGE.x), toBookZ(-60.0)], // Crossing 石のアーチ橋 right beside 回る水車!
-      [toBookX(MAP_BRIDGE.x), toBookZ(-67.0)],
-      STOPS[0].road,                          // 1. 緑のドアのお家 (letter)
-      STOPS[1].road,                          // 2. くまさんのいるお家 (gift)
-      [toBookX(7.5), toBookZ(-66.5)],
-      [toBookX(16.0), toBookZ(-66.8)],
-      STOPS[2].road,                          // 3. ふたりのお家 (rabbit-pair)
-      [toBookX(21.5), toBookZ(-74.5)],
-      STOPS[3].road,                          // 4. 軒下に薪のお家 (chimney)
-      STOPS[4].road,                          // 5. ランタン屋さん (lanterns)
-      [toBookX(16.0), toBookZ(-86.5)],
-      STOPS[5].road,                          // 6. 本屋さん (books)
-      [toBookX(1.5), toBookZ(-94.0)],
-      STOPS[6].road,                          // 7. 真鍮の鐘のお家 (keeper)
-      [toBookX(14.5), toBookZ(-105.0)],
-      STOPS[7].road,                          // 8. すずめのいるお家 (shelter, below 城門 & うさぽん城!)
-      [toBookX(16.5), toBookZ(-96.0)],
-      [toBookX(10.5), toBookZ(-82.5)],
-      STOPS[8].road,                          // 9. ツリー広場 フィナーレ!
+    // Build REAL Usapon Village collision-free piecewise route!
+    // Built leg-by-leg so stopArcDists[0..8] is exact even though Tree Plaza is visited at start & finale!
+    const vLegs = [
+      [[0.0, -39.5], [0.0, -42.5], [2.35, -47.0], [4.65, -50.6], [4.8, -54.0], [4.8, -60.0], [4.8, -65.8], [1.4, -66.4], [-1.0, -68.4], [-1.4, -72.2], [-1.4, -74.6], STOPS[0].vRoad],
+      [[-1.6, -74.0], [-1.5, -71.5], STOPS[1].vRoad],
+      [[0.6, -66.0], [5.2, -65.8], [10.0, -65.8], [15.5, -66.6], [20.6, -68.4], STOPS[2].vRoad],
+      [[28.8, -68.8], [36.4, -70.6], [37.0, -76.8], [33.5, -80.4], [28.8, -81.4], STOPS[3].vRoad],
+      [[28.2, -82.0], [32.2, -83.4], STOPS[4].vRoad],
+      [[32.0, -83.0], [26.8, -81.2], [22.8, -79.4], [19.4, -78.2], [15.4, -82.8], [13.2, -85.2], [9.4, -83.8], [5.2, -84.6], [2.6, -85.6], STOPS[5].vRoad],
+      [[-3.8, -87.4], [-4.8, -92.5], [-4.6, -98.5], [-3.2, -102.8], [0.2, -103.6], STOPS[6].vRoad],
+      [[7.2, -105.6], [14.8, -106.8], [22.6, -107.6], [27.0, -108.0], STOPS[7].vRoad],
+      [[29.8, -104.0], [29.8, -98.4], [27.0, -95.2], [21.0, -92.4], [15.8, -88.2], [12.8, -83.6], [9.8, -79.4], [8.6, -74.0], [7.6, -67.6], STOPS[8].vRoad],
     ];
-    const roadCurve = P2.pathLine(roadControl, { step: 0.85 });
-    roadSampler = makePolylineSampler(roadCurve.pts);
-    stopArcDists = STOPS.map((s) => roadSampler.nearestDist(s.road[0], s.road[1]));
+    const allRoadPts = [];
+    stopArcDists = [];
+    let runningDist = 0;
+    let prevLegEnd = null;
+    for (let leg = 0; leg < vLegs.length; leg++) {
+      const ctrl = (prevLegEnd ? [prevLegEnd, ...vLegs[leg]] : vLegs[leg]).map(([vx, vz]) => [toBookX(vx), toBookZ(vz)]);
+      const curve = P2.pathLine(ctrl, { step: 0.75 });
+      for (let i = leg === 0 ? 0 : 1; i < curve.pts.length; i++) {
+        if (allRoadPts.length > 0) {
+          const p0 = allRoadPts[allRoadPts.length - 1];
+          runningDist += Math.hypot(curve.pts[i][0] - p0[0], curve.pts[i][1] - p0[1]);
+        }
+        allRoadPts.push(curve.pts[i]);
+      }
+      stopArcDists.push(runningDist);
+      prevLegEnd = vLegs[leg][vLegs[leg].length - 1];
+    }
+    roadSampler = makePolylineSampler(allRoadPts);
 
     // Real river spline directly from layout.js riverZ(x)!
     const riverCtrl = [];
@@ -1175,31 +1424,65 @@ export function createEndingBook({ onStateChange = null } = {}) {
     table.receiveShadow = true;
     scene.add(table);
 
-    // Physical hardcover pop-up book container
+    // Physical heirloom hardcover pop-up book container
     const bookRoot = new T.Group();
     scene.add(bookRoot);
 
-    const clothMat = P3.paperMaterial({ color: '#962233', normalMap: paper.normalMap, normalScale: 0.35 });
+    const clothMat = P3.paperMaterial({ color: '#7e1424', normalMap: paper.normalMap, normalScale: 0.38 });
     const frontCoverTex = makeCoverTexture();
-    const frontCoverMat = P3.paperMaterial({ map: frontCoverTex, normalMap: paper.normalMap, normalScale: 0.22 });
-    const edgeMat = P3.paperMaterial({ color: '#ece1cc', normalMap: paper.normalMap, normalScale: 0.25 });
+    const frontCoverMat = new T.MeshStandardMaterial({
+      map: frontCoverTex,
+      normalMap: paper.normalMap,
+      normalScale: new T.Vector2(0.28, 0.28),
+      roughness: 0.44,
+      metalness: 0.08,
+    });
+    const goldMat = new T.MeshStandardMaterial({
+      color: 0xe5be63,
+      metalness: 0.68,
+      roughness: 0.30,
+      emissive: new T.Color(0x3a2608),
+      emissiveIntensity: 0.18,
+    });
+    const edgeMat = P3.paperMaterial({
+      map: makeGildedPageEdgesTexture(),
+      normalMap: paper.normalMap,
+      normalScale: 0.18,
+    });
     const endpaperMat = P3.paperMaterial({ color: '#f3e5cc', normalMap: paper.normalMap, normalScale: 0.25 });
 
     // Printed full spread ground texture
-    const groundTex = makePrintedGroundTexture(P2, paper.sheet, roadCurve.pts, riverCurve.pts);
+    const groundTex = makePrintedGroundTexture(P2, paper.sheet, allRoadPts, riverCurve.pts);
     const groundMat = P3.paperMaterial({
       map: groundTex,
       normalMap: paper.normalMap,
       normalScale: 0.34,
     });
 
-    // Right half (back cover + right page block)
-    const backCover = new T.Mesh(new T.BoxGeometry(HALF_W + 2.2, COVER_T, BOOK_D + 3.2), [
+    const addCornerGuards = (parentMesh, halfX, yPos, halfZ, corners) => {
+      const len = 7.4, arm = 1.75, h = COVER_T + 0.22;
+      for (const [sx, sz] of corners) {
+        const corner = new T.Group();
+        const legX = new T.Mesh(new T.BoxGeometry(len, h, arm), goldMat);
+        legX.position.set(sx * (halfX - len * 0.5 + 0.15), yPos, sz * (halfZ - arm * 0.5 + 0.15));
+        const legZ = new T.Mesh(new T.BoxGeometry(arm, h, len), goldMat);
+        legZ.position.set(sx * (halfX - arm * 0.5 + 0.15), yPos, sz * (halfZ - len * 0.5 + 0.15));
+        const boss = new T.Mesh(new T.CylinderGeometry(1.15, 1.3, h + 0.08, 12), goldMat);
+        boss.position.set(sx * (halfX - 1.35), yPos, sz * (halfZ - 1.35));
+        corner.add(legX, legZ, boss);
+        parentMesh.add(corner);
+      }
+    };
+
+    // Right half (back cover + gilded right page block)
+    const cw = HALF_W + 2.2, cd = BOOK_D + 3.2;
+    const backCover = new T.Mesh(new T.BoxGeometry(cw, COVER_T, cd), [
       clothMat, clothMat, endpaperMat, clothMat, clothMat, clothMat,
     ]);
-    backCover.position.set((HALF_W + 2.2) / 2 - 0.2, -PAGE_H - COVER_T / 2, 0);
+    backCover.position.set(cw / 2 - 0.2, -PAGE_H - COVER_T / 2, 0);
     backCover.receiveShadow = true;
     backCover.castShadow = true;
+    addCornerGuards(backCover, cw * 0.5, 0, cd * 0.5, [[1, -1], [1, 1]]);
     bookRoot.add(backCover);
 
     const rightBlock = new T.Mesh(new T.BoxGeometry(HALF_W, PAGE_H, BOOK_D), edgeMat);
@@ -1213,12 +1496,25 @@ export function createEndingBook({ onStateChange = null } = {}) {
     leftPivot.position.set(0, -PAGE_H * 0.5, 0);
     bookRoot.add(leftPivot);
 
-    const frontCover = new T.Mesh(new T.BoxGeometry(HALF_W + 2.2, COVER_T, BOOK_D + 3.2), [
+    const frontCover = new T.Mesh(new T.BoxGeometry(cw, COVER_T, cd), [
       clothMat, clothMat, frontCoverMat, endpaperMat, clothMat, clothMat,
     ]);
-    frontCover.position.set((HALF_W + 2.2) / 2 - 0.2, PAGE_H / 2 + COVER_T / 2, 0);
+    frontCover.position.set(cw / 2 - 0.2, PAGE_H / 2 + COVER_T / 2, 0);
     frontCover.castShadow = true;
     frontCover.receiveShadow = true;
+    // Sculpted 3D brass corner guards + raised gold inlay bezel on front cover!
+    addCornerGuards(frontCover, cw * 0.5, 0.04, cd * 0.5, [[-1, -1], [1, -1], [-1, 1], [1, 1]]);
+    const rimY = COVER_T * 0.5 + 0.05;
+    const rimH = 0.09, rimW = 0.72;
+    const barZ1 = new T.Mesh(new T.BoxGeometry(cw - 4.4, rimH, rimW), goldMat);
+    barZ1.position.set(0, rimY, cd * 0.5 - 2.3);
+    const barZ2 = barZ1.clone();
+    barZ2.position.z = -cd * 0.5 + 2.3;
+    const barX1 = new T.Mesh(new T.BoxGeometry(rimW, rimH, cd - 4.4), goldMat);
+    barX1.position.set(cw * 0.5 - 2.3, rimY, 0);
+    const barX2 = barX1.clone();
+    barX2.position.x = -cw * 0.5 + 2.3;
+    frontCover.add(barZ1, barZ2, barX1, barX2);
     leftPivot.add(frontCover);
 
     const leftBlock = new T.Mesh(new T.BoxGeometry(HALF_W, PAGE_H * 0.96, BOOK_D), edgeMat);
@@ -1227,24 +1523,36 @@ export function createEndingBook({ onStateChange = null } = {}) {
     leftBlock.receiveShadow = true;
     leftPivot.add(leftBlock);
 
-    // Rounded spine (visible on left edge when closed, tucked cleanly below when open!)
-    const spine = new T.Mesh(new T.CylinderGeometry(1.85, 1.85, BOOK_D + 3.2, 14), clothMat);
+    // Rounded leather spine with 5 raised gold-ribbed bookbinding bands!
+    const spine = new T.Mesh(new T.CylinderGeometry(1.92, 1.92, BOOK_D + 3.4, 16), clothMat);
     spine.rotation.x = Math.PI / 2;
     spine.position.set(0, -PAGE_H * 0.5, 0);
     spine.castShadow = true;
+    for (const zOff of [-38, -19, 0, 19, 38]) {
+      const band = new T.Mesh(new T.CylinderGeometry(2.08, 2.08, 2.1, 16), goldMat);
+      band.position.y = zOff;
+      spine.add(band);
+    }
     bookRoot.add(spine);
 
-    // Golden silk bookmark ribbon peeking from the front edge
-    const ribbon = new T.Mesh(
-      new T.BoxGeometry(2.6, 0.14, 11),
-      P3.paperMaterial({ color: '#e6b858', normalMap: paper.normalMap, normalScale: 0.2 })
+    // Double silk bookmark ribbons (champagne-gold + deep crimson) peeking from the front edge
+    const ribbonGold = new T.Mesh(
+      new T.BoxGeometry(2.5, 0.14, 12.5),
+      P3.paperMaterial({ color: '#e6be60', normalMap: paper.normalMap, normalScale: 0.2 })
     );
-    ribbon.position.set(14, -PAGE_H - 0.05, BOOK_D / 2 + 3.2);
-    ribbon.rotation.y = 0.14;
-    ribbon.castShadow = true;
-    bookRoot.add(ribbon);
+    ribbonGold.position.set(13.5, -PAGE_H - 0.05, BOOK_D / 2 + 3.6);
+    ribbonGold.rotation.y = 0.16;
+    ribbonGold.castShadow = true;
+    const ribbonRed = new T.Mesh(
+      new T.BoxGeometry(2.2, 0.13, 10.5),
+      P3.paperMaterial({ color: '#b8293b', normalMap: paper.normalMap, normalScale: 0.2 })
+    );
+    ribbonRed.position.set(17.5, -PAGE_H - 0.06, BOOK_D / 2 + 3.0);
+    ribbonRed.rotation.y = 0.06;
+    ribbonRed.castShadow = true;
+    bookRoot.add(ribbonGold, ribbonRed);
 
-    // Full printed spread ground sheet (fades/reveals once cover opens past ~35%)
+    // Full printed spread ground sheet (reveals once cover opens past ~34%)
     const groundSheet = new T.Mesh(new T.PlaneGeometry(BOOK_W, BOOK_D), groundMat);
     groundSheet.rotation.x = -Math.PI / 2;
     groundSheet.position.y = 0.02;
@@ -1256,9 +1564,23 @@ export function createEndingBook({ onStateChange = null } = {}) {
     worldGroup.position.y = 0.04;
     bookRoot.add(worldGroup);
 
-    // Helper to register any piece on a papercraft FlapSpring hinge!
-    // triggerDist: road arc distance at which this piece pops up! (Negative = pops right when book opens!)
-    function addPopup(node, { x, z, yaw = 0, size = 0.45, rest = 0, triggerDist = -1, flat = -Math.PI / 2 + 0.015 } = {}) {
+    // Helper to stamp individual staggered light turn-on thresholds onto newly pushed glowTargets
+    function tagGlows(fromIdx, { minOn = 0.72, maxOn = 1.95, stopIdx = -1, fixedOn = null } = {}) {
+      for (let i = fromIdx; i < glowTargets.length; i++) {
+        const g = glowTargets[i];
+        const frac = (Math.sin(i * 19.37 + 3.1) * 0.5 + 0.5);
+        g.userData.lightOnAt = fixedOn != null ? fixedOn : lerp(minOn, maxOn, frac);
+        g.userData.lightPhase = (i * 1.73) % (Math.PI * 2);
+        if (stopIdx >= 0) g.userData.stopIdx = stopIdx;
+      }
+    }
+
+    // Helper to register any piece on a papercraft FlapSpring hinge classified by choreography kind!
+    function addPopup(node, {
+      x, z, yaw = 0, size = 0.45, rest = 0,
+      flat = -Math.PI / 2 + 0.015,
+      kind = 'town', stopIdx = -1, santaIdx = 0, stagger = null,
+    } = {}) {
       const h = P3.hinge(node, {
         at: new T.Vector3(x, 0, z),
         yaw,
@@ -1268,8 +1590,15 @@ export function createEndingBook({ onStateChange = null } = {}) {
         rest,
       });
       h.reset(0);
+      if (kind === 'finale-santa') h.group.visible = false;
       worldGroup.add(h.group);
-      const item = { h, x, z, triggerDist, wasOpen: false, seed: (x * 13.7 + z * 7.3) };
+      const seed = x * 13.7 + z * 7.3;
+      const autoStagger = stagger != null
+        ? stagger
+        : kind === 'town'
+          ? clamp01((52 - z) / 104) * 0.92 + Math.abs(Math.sin(seed)) * 0.14
+          : Math.abs(Math.sin(seed)) * 0.18;
+      const item = { h, x, z, kind, stopIdx, santaIdx, stagger: autoStagger, wasOpen: false, seed };
       popItems.push(item);
       return item;
     }
@@ -1307,22 +1636,34 @@ export function createEndingBook({ onStateChange = null } = {}) {
       };
     }
 
-    // 1. Build all 8 postcard houses (with in-game 3D signature features!), Tree Plaza Grand Christmas Tree (fir.glb),
-    //    and Fumio's 8 rabbit die-cut illustrations at their REAL Usapon Village (layout.js) positions!
+    // 1. Build all 8 postcard houses (hero-house: pop up on approach), Fumio's 8 face-down rabbit cards
+    //    (cutout: flip upright to reveal face on arrival!), Tree Plaza Christmas Tree (town), and
+    //    8 finale Santas (finale-santa: hidden until Stage 8!)
     const propFactory = assets.createVillagePropFactories(paper, { glowTargets });
 
     STOPS.forEach((stop, idx) => {
-      const roadD = stopArcDists[idx];
-      // Pop up ahead of Piyo & Santa so the town rises magically as they walk!
-      const lead = idx === 0 ? -1 : idx === STOPS.length - 1 ? -1 : roadD - 26;
-
       if (stop.id !== 'finale') {
         const [hx, hz, hyaw] = stop.house;
+        const gBefore = glowTargets.length;
         const builtHouse = assets.createHousePiece(stop.id, paper, { seed: 100 + idx * 17, glowTargets });
-        // Attach unmistakable 3D in-game signature accents (teddy bear showcase, books, lanterns, firewood, brass bell!)
+        // Attach unmistakable 3D in-game signature accents FLUSH on front wall!
         props.attachHouseSignature3D(stop.id, builtHouse, glowTargets);
-        addPopup(builtHouse.group, {
-          x: hx, z: hz, yaw: hyaw, size: 0.62, rest: (idx % 2 ? 0.02 : -0.02), triggerDist: lead,
+        tagGlows(gBefore, { fixedOn: Math.max(0.62, stop.mood - 0.18), stopIdx: idx });
+
+        // Scale to 0.78 and hinge along the front wall crease so hero houses fold razor-flat on the snow!
+        const halfD = (builtHouse.depth || 4.0) * 0.5 * HERO_SCALE;
+        builtHouse.group.scale.setScalar(HERO_SCALE);
+        builtHouse.group.position.z = -halfD;
+        const houseMount = new T.Group();
+        houseMount.add(builtHouse.group);
+        houseMount.userData.follow = (p) => builtHouse.group.userData.follow?.(p);
+
+        const hingeX = hx + Math.sin(hyaw) * halfD;
+        const hingeZ = hz + Math.cos(hyaw) * halfD;
+        addPopup(houseMount, {
+          x: hingeX, z: hingeZ, yaw: hyaw,
+          size: 0.60, rest: idx % 2 ? 0.02 : -0.02,
+          kind: 'hero-house', stopIdx: idx, stagger: 0.02,
         });
 
         if (stop.id === 'bell' && builtHouse.bellPivot) specialRig.bellPivot = builtHouse.bellPivot;
@@ -1346,7 +1687,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
             const clone = sparrowGLB.clone();
             const box = new T.Box3().setFromObject(clone);
             const hSpan = Math.max(0.01, box.max.y - box.min.y);
-            const targetH = 2.05;
+            const targetH = 2.05 / HERO_SCALE;
             const sc = targetH / hSpan;
             clone.scale.setScalar(sc);
             clone.position.set(0, -box.min.y * sc, 0);
@@ -1357,6 +1698,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
             specialRig.sparrowModel = clone;
           } else {
             const fb = assets.createPaperSparrowFallback(paper);
+            fb.group.scale.setScalar(1 / HERO_SCALE);
             pivot.add(fb.group);
             specialRig.sparrowModel = fb.group;
           }
@@ -1370,15 +1712,15 @@ export function createEndingBook({ onStateChange = null } = {}) {
           specialRig.chirpBubble = bubble.group;
         }
 
-        // Fumio's hand-drawn rabbit + Buche de Noel die-cut illustration as a true papercraft imageCard!
+        // Fumio's rabbit cutout starts FACE-DOWN (+PI/2) showing postcard back, and flips up to reveal its face on arrival!
         const img = images.get(stop.id);
         if (img && stop.cutout) {
           const [cx, cz, cyaw] = stop.cutout;
           const card = P3.imageCard(img, {
-            height: stop.cutoutHeight || 5.2,
+            height: stop.cutoutHeight || 4.8,
             paper,
             thickness: 0.11,
-            back: 'kraft',
+            back: makePostcardBackCanvas(idx + 1),
             contact: 0.22,
             tooth: 0.32,
             alphaTest: 0.32,
@@ -1386,171 +1728,199 @@ export function createEndingBook({ onStateChange = null } = {}) {
             maxPx: 512,
           });
           addPopup(card, {
-            x: cx, z: cz, yaw: cyaw, size: 0.42, rest: -0.04, triggerDist: lead + 4.0,
+            x: cx, z: cz, yaw: cyaw,
+            size: 0.44, rest: -0.04, flat: Math.PI / 2 - 0.015,
+            kind: 'cutout', stopIdx: idx, stagger: 0.04,
           });
         }
       } else {
-        // Grand Finale Tree Plaza centerpiece: ACTUAL in-game fir.glb decorated like tree-celebration.js!
+        // Grand Finale Tree Plaza centerpiece: rises immediately with the town wave!
         const [tx, tz] = stop.house;
+        const gBefore = glowTargets.length;
         const treePiece = glbs.fir
           ? props.makeGameGrandChristmasTree(glbs.fir, 11.4, glowTargets)
           : assets.createHousePiece('finale-tree', paper, { seed: 777, glowTargets });
+        tagGlows(gBefore, { fixedOn: 1.15 });
         addPopup(treePiece.group, {
-          x: tx, z: tz, yaw: 0, size: 0.85, rest: 0, triggerDist: -1,
+          x: tx, z: tz, yaw: 0, size: 0.85, rest: 0, kind: 'town',
         });
         specialRig.finaleTreeStar = treePiece.starPivot || null;
 
-        // 8 cheering Strawberry Santa die-cut standees (Fumio's strawberry-santa.png!) around the grand tree,
-        // leaving the south bridge entrance wide open for Piyo & Santa!
+        // 8 cheering Strawberry Santas: strictly invisible until Finale, then pop up one-by-one (`ポコ・ポコ・ポコ`)!
         const santaAngles = [-2.35, -1.85, -1.35, -0.82, 0.82, 1.35, 1.85, 2.35];
         santaAngles.forEach((ang, s) => {
-          const rad = 5.4 + (s % 2) * 1.15;
+          const rad = 4.6 + (s % 2) * 1.0;
           const sx = tx + Math.sin(ang) * rad;
           const sz = tz + Math.cos(ang) * rad;
           const santa = makeCharacterCutoutDoll(
             santaImg, 2.55, () => assets.createPaperStrawberrySanta(paper, { seed: 50 + s })
           );
           const item = addPopup(santa.group, {
-            x: sx, z: sz, yaw: -Math.sin(ang) * 0.24, size: 0.32, rest: 0, triggerDist: roadD - 12 + s * 0.7,
+            x: sx, z: sz, yaw: -Math.sin(ang) * 0.24, size: 0.32, rest: 0,
+            kind: 'finale-santa', santaIdx: s, stagger: s * 0.14,
           });
           specialRig.finaleSantas.push({ doll: santa, item, phase: s * 0.78 });
         });
       }
     });
 
-    // 2. REAL IN-GAME USAPON VILLAGE LANDMARKS (from layout.js + browser-cached GLB models!)
-    //    北門 (gate.glb), 石のアーチ橋 (bridge), 回る水車小屋 (mill), 城門 (hillGate), うさぽん城 (castle.glb),
-    //    チョーク看板 (chalk-sign.glb), クリスマスほうき (christmas-broom.glb)!
+    // 2. REAL IN-GAME USAPON VILLAGE LANDMARKS (all part of Beat 1 town rise!)
     if (glbs.gate) {
       const gateNode = props.normalizeGlb(glbs.gate, 6.2);
       addPopup(gateNode, {
-        x: toBookX(0), z: toBookZ(-41), yaw: 0, size: 0.65, rest: 0, triggerDist: -1,
+        x: toBookX(0), z: toBookZ(-41), yaw: 0, size: 0.65, rest: 0, kind: 'town',
       });
     }
 
     // Iconic Stone Arch Bridge with 4 glowing pier lanterns crossing the real river!
-    const bridgeZ = toBookZ((MAP_BRIDGE.a + MAP_BRIDGE.b) * 0.5);
-    const bridgeLen = Math.abs(toBookZ(MAP_BRIDGE.b) - toBookZ(MAP_BRIDGE.a)) + 1.2;
-    const bridgeNode = props.makeGameStoneBridge(bridgeLen, MAP_BRIDGE.halfWidth * 2 * MAP_SX, glowTargets);
-    addPopup(bridgeNode, {
-      x: toBookX(MAP_BRIDGE.x), z: bridgeZ, yaw: 0, size: 0.52, rest: 0, triggerDist: -1,
-    });
+    {
+      const gBefore = glowTargets.length;
+      const bridgeZ = toBookZ((MAP_BRIDGE.a + MAP_BRIDGE.b) * 0.5);
+      const bridgeLen = Math.abs(toBookZ(MAP_BRIDGE.b) - toBookZ(MAP_BRIDGE.a)) + 1.2;
+      const bridgeNode = props.makeGameStoneBridge(bridgeLen, MAP_BRIDGE.halfWidth * 2 * MAP_SX, glowTargets);
+      tagGlows(gBefore, { minOn: 0.70, maxOn: 0.98 });
+      addPopup(bridgeNode, {
+        x: toBookX(MAP_BRIDGE.x), z: bridgeZ, yaw: 0, size: 0.52, rest: 0, kind: 'town',
+      });
+    }
 
     // Iconic Watermill & CONTINUOUSLY SPINNING 12-spoke wooden waterwheel right beside the bridge!
     const millHouse = MAP_HOUSES.find((h) => h.id === 'mill');
     if (millHouse) {
+      const gBefore = glowTargets.length;
       const millRig = props.makeGameWatermill(paper, P3, { seed: 77, glowTargets });
+      tagGlows(gBefore, { fixedOn: 0.82 });
       addPopup(millRig.group, {
-        x: toBookX(millHouse.x), z: toBookZ(millHouse.z), yaw: millHouse.yaw, size: 0.62, rest: 0, triggerDist: -1,
+        x: toBookX(millHouse.x), z: toBookZ(millHouse.z), yaw: millHouse.yaw, size: 0.62, rest: 0, kind: 'town',
       });
       specialRig.waterwheelPivot = millRig.wheelPivot;
     }
 
     // Stone Hill Gate (城門) on the road up to the Castle!
-    const hillGateNode = props.makeGameHillGate(glowTargets);
-    addPopup(hillGateNode, {
-      x: toBookX(MAP_HILL_GATE.x), z: toBookZ(MAP_HILL_GATE.z), yaw: 0, size: 0.58, rest: 0,
-      triggerDist: stopArcDists[6] - 14,
-    });
+    {
+      const gBefore = glowTargets.length;
+      const hillGateNode = props.makeGameHillGate(glowTargets);
+      tagGlows(gBefore, { fixedOn: 1.45 });
+      addPopup(hillGateNode, {
+        x: toBookX(MAP_HILL_GATE.x), z: toBookZ(MAP_HILL_GATE.z), yaw: 0, size: 0.58, rest: 0, kind: 'town',
+      });
+    }
 
-    // ACTUAL Usapon Castle (castle.glb) towering majestically on the northern hill behind すずめのいるお家!
+    // ACTUAL Usapon Castle (castle.glb) towering majestically on the northern hill!
     const castleNode = glbs.castle
       ? props.normalizeGlb(glbs.castle, 19.5, { tintSnow: true, snowBias: 0.16 })
       : assets.createHousePiece('castle', paper, { seed: 404, glowTargets }).group;
     addPopup(castleNode, {
-      x: toBookX(MAP_CASTLE.x), z: toBookZ(MAP_CASTLE.z + 8.5), yaw: 0, size: 0.92, rest: 0,
-      triggerDist: -1,
+      x: toBookX(MAP_CASTLE.x), z: toBookZ(MAP_CASTLE.z + 8.5), yaw: 0, size: 0.92, rest: 0, kind: 'town',
     });
 
-    // Real in-game chalk-sign.glb & christmas-broom.glb accents at Tree Plaza!
+    // Real in-game chalk-sign.glb & christmas-broom.glb accents!
     if (glbs.sign) {
       const signNode = props.normalizeGlb(glbs.sign, 2.0);
       addPopup(signNode, {
-        x: STOPS[8].house[0] + 4.8, z: STOPS[8].house[1] + 2.8, yaw: -0.32, size: 0.28, rest: 0, triggerDist: -1,
+        x: STOPS[8].house[0] + 5.2, z: STOPS[8].house[1] + 2.8, yaw: -0.32, size: 0.28, rest: 0, kind: 'town',
       });
     }
     if (glbs.broom) {
       const broomNode = props.normalizeGlb(glbs.broom, 1.35);
       addPopup(broomNode, {
-        x: STOPS[0].house[0] + 3.2, z: STOPS[0].house[1] + 1.8, yaw: 0.35, size: 0.24, rest: 0, triggerDist: -1,
+        x: STOPS[0].house[0] + 3.0, z: STOPS[0].house[1] + 1.8, yaw: 0.35, size: 0.24, rest: 0, kind: 'town',
       });
     }
 
-    // Supporting real Usapon Village town houses from layout.js (bakery, tea, tailor, herbs, loom, cider, etc.)!
-    // Skip any supporting house that sits directly inside a hero stop's foreground camera sightline!
-    const SIGHTLINE_SKIP = new Set(['tower']);
+    // Supporting real Usapon Village town houses (bakery, tea, tailor, herbs, loom, cider, etc.) — ALL upright with town wave!
+    const SIGHTLINE_SKIP = new Set(['tower', 'terrace']);
     for (const h of MAP_HOUSES) {
       if (HERO_HOUSE_IDS.has(h.id) || SIGHTLINE_SKIP.has(h.id)) continue;
       const bx = toBookX(h.x), bz = toBookZ(h.z);
-      // Skip if right on top of a hero cutout card, hero stop road, or Tree Plaza center
-      if (STOPS.some((s) => s.cutout && Math.hypot(bx - s.cutout[0], bz - s.cutout[1]) < 5.4)) continue;
-      if (STOPS.some((s) => s.road && Math.hypot(bx - s.road[0], bz - s.road[1]) < 5.8)) continue;
-      if (Math.hypot(bx - STOPS[8].house[0], bz - STOPS[8].house[1]) < 7.5) continue;
+      if (STOPS.some((s) => s.cutout && Math.hypot(bx - s.cutout[0], bz - s.cutout[1]) < 5.0)) continue;
+      if (STOPS.some((s) => s.road && Math.hypot(bx - s.road[0], bz - s.road[1]) < 5.0)) continue;
+      if (Math.hypot(bx - STOPS[8].house[0], bz - STOPS[8].house[1]) < 7.2) continue;
+      const gBefore = glowTargets.length;
       const supNode = props.makeSupportingVillageHouse(h, glowTargets);
-      const hd = roadSampler.nearestDist(bx, bz);
+      tagGlows(gBefore, { minOn: 0.78, maxOn: 2.05 });
       addPopup(supNode, {
-        x: bx, z: bz, yaw: h.yaw, size: 0.56, rest: 0, triggerDist: bz > 14 ? -1 : hd - 26,
+        x: bx, z: bz, yaw: h.yaw, size: 0.56, rest: 0, kind: 'town',
       });
     }
 
-    // REAL in-game street lamps (lamp.glb) placed at the REAL layout.js streetLamps coordinates!
+    // Helper: prevent tall trees/lamps/props from sitting directly in front of a stop's southern camera sightline!
+    const inStopCameraCone = (x, z) => STOPS.some((s) => {
+      if (s.id === 'finale') return false;
+      const [rx, rz] = s.road;
+      const dz = z - rz;
+      if (dz < -1.0 || dz > 14.0) return false;
+      const camDirX = Math.sin(s.camYaw), camDirZ = Math.cos(s.camYaw);
+      const along = (x - rx) * camDirX + (z - rz) * camDirZ;
+      const perp = Math.abs((x - rx) * camDirZ - (z - rz) * camDirX);
+      return along > 0.5 && along < 14.5 && perp < 3.4;
+    });
+
+    // REAL in-game street lamps (lamp.glb) — ALL upright with town wave & staggered warm evening ignition!
     const usedLamps = [];
     for (let i = 0; i < MAP_LAMPS.length; i++) {
       const [lvx, lvz] = MAP_LAMPS[i];
       const lx = toBookX(lvx), lz = toBookZ(lvz);
       if (Math.abs(lx) > HALF_W - 6 || Math.abs(lz) > BOOK_D / 2 - 5) continue;
+      if (roadSampler.distTo(lx, lz) < 3.1) continue;
       if (usedLamps.some(([ux, uz]) => Math.hypot(lx - ux, lz - uz) < 6.5)) continue;
-      if (STOPS.some((s) => s.cutout && Math.hypot(lx - s.cutout[0], lz - s.cutout[1]) < 3.4)) continue;
+      if (STOPS.some((s) => s.cutout && Math.hypot(lx - s.cutout[0], lz - s.cutout[1]) < 4.2)) continue;
+      if (STOPS.some((s) => s.id !== 'finale' && (
+        Math.hypot(lx - s.house[0], lz - s.house[1]) < 6.6 ||
+        Math.hypot(lx - (s.house[0] - Math.sin(s.house[2]) * 4.0), lz - (s.house[1] - Math.cos(s.house[2]) * 4.0)) < 5.2
+      ))) continue;
+      if (inStopCameraCone(lx, lz)) continue;
       usedLamps.push([lx, lz]);
+      const gBefore = glowTargets.length;
       const lampNode = glbs.lamp
         ? props.makeGameStreetLamp(glbs.lamp, 3.6, glowTargets)
         : propFactory.makeStreetLamp(300 + i);
-      const ld = roadSampler.nearestDist(lx, lz);
+      tagGlows(gBefore, { minOn: 0.68, maxOn: 1.85 });
       addPopup(lampNode, {
-        x: lx, z: lz, yaw: (i % 2 ? 0.3 : -0.3), size: 0.30, rest: 0, triggerDist: lz > 12 ? -1 : ld - 24,
+        x: lx, z: lz, yaw: i % 2 ? 0.3 : -0.3, size: 0.30, rest: 0, kind: 'town',
       });
     }
 
     // Keep-clear check for background snow hills & real snowy fir forest (fir.glb)
     const r = P2.rng(90210);
-    const keepClear = (x, z, minRoad = 4.6) => {
+    const keepClear = (x, z, minRoad = 4.8) => {
       if (Math.abs(x) > HALF_W - 6 || Math.abs(z) > BOOK_D / 2 - 5) return false;
-      if (roadCurve.dist(x, z) < minRoad) return false;
-      if (riverCurve.dist(x, z) < 4.5) return false;
+      if (roadSampler.distTo(x, z) < minRoad) return false;
+      if (riverCurve.dist(x, z) < 4.8) return false;
       if (Math.hypot(x - STOPS[8].house[0], z - STOPS[8].house[1]) < 10.5) return false;
       if (Math.hypot(x - toBookX(0), z - toBookZ(-41)) < 7.5) return false; // North Gate
       if (Math.hypot(x - toBookX(MAP_CASTLE.x), z - toBookZ(MAP_CASTLE.z + 3.5)) < 13) return false; // Castle
       for (const s of STOPS) {
-        if (s.house && Math.hypot(x - s.house[0], z - s.house[1]) < 6.6) return false;
-        if (s.cutout && Math.hypot(x - s.cutout[0], z - s.cutout[1]) < 4.8) return false;
+        if (s.house && Math.hypot(x - s.house[0], z - s.house[1]) < 6.8) return false;
+        if (s.cutout && Math.hypot(x - s.cutout[0], z - s.cutout[1]) < 5.0) return false;
       }
       for (const h of MAP_HOUSES) {
-        if (Math.hypot(x - toBookX(h.x), z - toBookZ(h.z)) < 5.2) return false;
+        if (Math.hypot(x - toBookX(h.x), z - toBookZ(h.z)) < 5.4) return false;
       }
+      if (inStopCameraCone(x, z)) return false;
       return true;
     };
 
-    // Layered papercraft snow-drift hills framing the foreground & northern castle skyline!
+    // Layered papercraft snow-drift hills framing the northern horizon & sides
     const hillConfigs = [
       [-52, 44, 15, 4.2, '#e4e8f2'], [-24, 46, 16, 4.4, '#dce2ef'], [16, 45, 16, 4.2, '#e6e8f0'], [48, 42, 16, 4.5, '#dde2ee'],
       [-54, 10, 14, 4.0, '#dfe5f1'], [52, 6, 14, 4.0, '#dce2ef'],
       [-52, -40, 18, 6.2, '#d3dbea'], [-24, -44, 18, 6.0, '#cfd8e8'], [44, -42, 18, 6.0, '#d2dae9'],
     ];
     hillConfigs.forEach(([hx, hz, hw, hh, tint], i) => {
-      const hd = roadSampler.nearestDist(hx, hz);
       addPopup(propFactory.makeSnowHill(500 + i, hw, hh, tint), {
-        x: hx, z: hz, yaw: (r() - 0.5) * 0.35, size: 0.55, rest: 0, triggerDist: hz > 16 ? -1 : hd - 28,
+        x: hx, z: hz, yaw: (r() - 0.5) * 0.35, size: 0.55, rest: 0, kind: 'town',
       });
     });
 
-    // Real snowy fir trees (fir.glb!) ringing the village, riverbanks & Castle hillside!
+    // Real snowy fir trees (fir.glb) ringing the village, riverbanks & Castle hillside!
     const placedTrees = [];
     for (let i = 0; i < 40; i++) {
       let tx = 0, tz = 0, ok = false;
       for (let tries = 0; tries < 24; tries++) {
         tx = (r() - 0.5) * (BOOK_W - 14);
         tz = (r() - 0.5) * (BOOK_D - 12);
-        if (keepClear(tx, tz, 4.8) && placedTrees.every(([px, pz]) => Math.hypot(tx - px, tz - pz) > 5.0)) {
+        if (keepClear(tx, tz, 5.0) && placedTrees.every(([px, pz]) => Math.hypot(tx - px, tz - pz) > 5.2)) {
           ok = true; break;
         }
       }
@@ -1560,9 +1930,8 @@ export function createEndingBook({ onStateChange = null } = {}) {
       const firNode = glbs.fir
         ? props.makeGameSnowFir(glbs.fir, h, 600 + i)
         : propFactory.makeFir(600 + i, h / 5.2);
-      const td = roadSampler.nearestDist(tx, tz);
       addPopup(firNode, {
-        x: tx, z: tz, yaw: r() * Math.PI, size: 0.42, rest: (r() - 0.5) * 0.04, triggerDist: tz > 12 ? -1 : td - 26,
+        x: tx, z: tz, yaw: r() * Math.PI, size: 0.42, rest: (r() - 0.5) * 0.04, kind: 'town',
       });
     }
 
@@ -1573,7 +1942,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
       for (let tries = 0; tries < 20; tries++) {
         px = (r() - 0.5) * (BOOK_W - 18);
         pz = (r() - 0.5) * (BOOK_D - 16);
-        if (keepClear(px, pz, 4.2)) { ok = true; break; }
+        if (keepClear(px, pz, 4.4)) { ok = true; break; }
       }
       if (!ok) continue;
       const kind = extraKinds[i % extraKinds.length];
@@ -1581,9 +1950,8 @@ export function createEndingBook({ onStateChange = null } = {}) {
       if (kind === 'bush') node = propFactory.makeBush(700 + i, 0.8 + r() * 0.4);
       else if (kind === 'fence') node = propFactory.makeFence(740 + i, 3.6 + r() * 1.2);
       else node = propFactory.makeSnowman(780 + i);
-      const pd = roadSampler.nearestDist(px, pz);
       addPopup(node, {
-        x: px, z: pz, yaw: (r() - 0.5) * 0.6, size: 0.25, rest: (r() - 0.5) * 0.04, triggerDist: pz > 12 ? -1 : pd - 22,
+        x: px, z: pz, yaw: (r() - 0.5) * 0.6, size: 0.25, rest: (r() - 0.5) * 0.04, kind: 'town',
       });
     }
 
@@ -1596,7 +1964,35 @@ export function createEndingBook({ onStateChange = null } = {}) {
     santaHinge.reset(0);
     worldGroup.add(piyoHinge.group, santaHinge.group);
 
-    // 3. Soft drifting paper snowflakes (never cast shadows so no speckled dirt on ground!)
+    // 4. Twinkling winter starfield (fades in smoothly as twilight turns to starry Christmas Eve night!)
+    const starCount = 140;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      starPos[i * 3] = (r() - 0.5) * 260;
+      starPos[i * 3 + 1] = 28 + r() * 62;
+      starPos[i * 3 + 2] = -48 - r() * 92;
+    }
+    const starGeo = new T.BufferGeometry();
+    starGeo.setAttribute('position', new T.BufferAttribute(starPos, 3));
+    const snowCanvas = document.createElement('canvas');
+    snowCanvas.width = snowCanvas.height = 32;
+    const sg = snowCanvas.getContext('2d');
+    const sgr = sg.createRadialGradient(16, 16, 1, 16, 16, 15);
+    sgr.addColorStop(0, 'rgba(255,253,246,1)');
+    sgr.addColorStop(0.55, 'rgba(255,250,240,0.85)');
+    sgr.addColorStop(1, 'rgba(255,250,240,0)');
+    sg.fillStyle = sgr; sg.fillRect(0, 0, 32, 32);
+    const snowTex = new T.CanvasTexture(snowCanvas);
+    snowTex.colorSpace = T.SRGBColorSpace;
+    const starMat = new T.PointsMaterial({
+      map: snowTex, size: 1.55, transparent: true, opacity: 0, depthWrite: false, color: 0xfff2c2,
+    });
+    const starPoints = new T.Points(starGeo, starMat);
+    starPoints.castShadow = false;
+    scene.add(starPoints);
+    specialRig.stars = starPoints;
+
+    // 5. Soft drifting paper snowflakes (never cast shadows)
     const snowCount = isMobile ? 75 : 130;
     const snowPos = new Float32Array(snowCount * 3);
     const snowMeta = [];
@@ -1609,16 +2005,6 @@ export function createEndingBook({ onStateChange = null } = {}) {
     }
     const snowGeo = new T.BufferGeometry();
     snowGeo.setAttribute('position', new T.BufferAttribute(snowPos, 3));
-    const snowCanvas = document.createElement('canvas');
-    snowCanvas.width = snowCanvas.height = 32;
-    const sg = snowCanvas.getContext('2d');
-    const sgr = sg.createRadialGradient(16, 16, 1, 16, 16, 15);
-    sgr.addColorStop(0, 'rgba(255,253,246,1)');
-    sgr.addColorStop(0.55, 'rgba(255,250,240,0.85)');
-    sgr.addColorStop(1, 'rgba(255,250,240,0)');
-    sg.fillStyle = sgr; sg.fillRect(0, 0, 32, 32);
-    const snowTex = new T.CanvasTexture(snowCanvas);
-    snowTex.colorSpace = T.SRGBColorSpace;
     const snowMat = new T.PointsMaterial({
       map: snowTex, size: 0.85, transparent: true, opacity: 0.88, depthWrite: false, color: 0xfffcf4,
     });
@@ -1687,13 +2073,14 @@ export function createEndingBook({ onStateChange = null } = {}) {
     post?.setSize(w, h);
   }
 
-  // Blend smoothly between Morning (0) -> Golden Dusk (1) -> Starry Night (2)
+  // Blend smoothly across Morning (0) -> Sunset (1) -> Blue-Hour Twilight (2) -> Starry Night (3),
+  // lighting individual windows, street lamps & finale tree in a lively staggered rhythm!
   const tmpC1 = new T.Color(), tmpC2 = new T.Color();
-  function applyMood(moodVal) {
+  function applyMood(moodVal, heroOpenArr = [], finaleBurst = 0) {
     if (!lights || !post || !deps) return;
     const { P3 } = deps;
-    const m = Math.max(0, Math.min(2, moodVal));
-    const idx = m < 1 ? 0 : 1;
+    const m = Math.max(0, Math.min(3, moodVal));
+    const idx = Math.min(2, Math.floor(m));
     const k = m - idx;
     const A = MOOD_TABLE[idx], B = MOOD_TABLE[idx + 1];
     const mixHex = (a, b, out) => { tmpC1.setHex(a); tmpC2.setHex(b); return out.copy(tmpC1).lerp(tmpC2, k); };
@@ -1711,11 +2098,30 @@ export function createEndingBook({ onStateChange = null } = {}) {
     P3.PAPER_LIGHT.trans.value = lerp(A.trans, B.trans, k);
     mixHex(A.transTint, B.transTint, P3.PAPER_LIGHT.transTint.value);
 
-    const glowVal = lerp(A.glow, B.glow, k);
-    for (const g of glowTargets) g.userData?.setGlow?.(glowVal);
-    const nightBoost = smoothstep(0.65, 1.85, m);
-    if (specialRig.plazaLight) specialRig.plazaLight.intensity = 6.2 * nightBoost;
-    if (specialRig.sparrowLight) specialRig.sparrowLight.intensity = 2.6 * nightBoost;
+    // Individual staggered window & street lamp ignition ("明かりがポッポと灯っていく")!
+    for (const g of glowTargets) {
+      const th = g.userData?.lightOnAt ?? 1.0;
+      const phase = g.userData?.lightPhase ?? 0;
+      const sIdx = g.userData?.stopIdx;
+      const openGate = sIdx == null || heroOpenArr[sIdx] !== false ? 1 : 0;
+      const u = smoothstep(th, th + 0.18, m) * openGate;
+      const treeBoost = g.userData?.glowKind === 'tree' ? finaleBurst * 0.95 : 0;
+      const warmPulse = 1 + 0.05 * Math.sin(worldElapsed * 2.8 + phase);
+      const gv = u * (1.55 + treeBoost) * warmPulse;
+      g.userData?.setGlow?.(gv);
+    }
+
+    const duskWarm = smoothstep(0.95, 2.35, m);
+    const nightBoost = smoothstep(1.35, 2.75, m);
+    if (specialRig.plazaLight) specialRig.plazaLight.intensity = 5.4 * duskWarm + 4.4 * finaleBurst;
+    if (specialRig.sparrowLight) specialRig.sparrowLight.intensity = 3.8 * nightBoost;
+    if (specialRig.lanternShopLight) specialRig.lanternShopLight.intensity = 4.6 * duskWarm;
+    if (specialRig.travelLight) specialRig.travelLight.intensity = 3.4 * smoothstep(1.05, 2.45, m);
+    if (specialRig.stars) {
+      const starEnv = smoothstep(1.45, 2.65, m);
+      specialRig.stars.material.opacity = starEnv * (0.86 + 0.08 * Math.sin(worldElapsed * 1.9));
+      specialRig.stars.visible = starEnv > 0.02;
+    }
 
     mixHex(A.bgTop, B.bgTop, scene.background);
     post.o.exposure = lerp(A.exposure, B.exposure, k);
@@ -1741,8 +2147,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
     const { P3, PM } = deps;
     const aspect = camera.aspect || 1;
     const portrait = aspect < 0.85;
-    // Portrait phones pull back further on narrow horizontal FOV so house + Piyo + Santa + rabbit cutout ALL fit cleanly!
-    const portraitScale = portrait ? 1.78 : 1.0;
+    const portraitScale = portrait ? 1.55 : 1.0;
 
     let openAmt = 1;
     let roadDist = 0;
@@ -1758,138 +2163,148 @@ export function createEndingBook({ onStateChange = null } = {}) {
     let closeSparkleT = 0;
 
     if (stage === -1) {
-      // Stage -1: Closed cover -> opens wide -> town starts popping up -> Piyo & Santa stand up and begin walking!
-      openAmt = smootherstep(0.20, 0.56, localT);
-      const startWalkU = smootherstep(0.68, 1.0, localT);
-      roadDist = lerp(2.0, Math.max(4.0, stopArcDists[0] * 0.42), startWalkU);
-      walkingSpeed = localT > 0.68 ? 1.0 : 0;
-      charPopOpen = localT >= 0.58;
+      // Stage -1: Show entire ornate gold-embossed cover -> open wide -> whole village rises in a wave -> heroes stand up!
+      openAmt = smootherstep(0.22, 0.54, localT);
+      const startWalkU = smootherstep(0.78, 1.0, localT);
+      roadDist = lerp(1.5, Math.max(4.0, stopArcDists[0] * 0.35), startWalkU);
+      walkingSpeed = localT > 0.78 ? 1.0 : 0;
+      charPopOpen = localT >= 0.74;
       moodVal = 0;
 
-      // Overview camera framing the whole opening hardcover book & rising real Usapon Village!
-      const overviewDist = (portrait ? 186 : 144);
-      const closedDist = (portrait ? 132 : 96);
-      camDist = lerp(closedDist, overviewDist, smootherstep(0.18, 0.58, localT));
-      camPitch = lerp(0.72, 0.62, openAmt);
-      camYaw = lerp(-0.08, -0.04, openAmt);
-      lookX = lerp(0, -4, startWalkU * 0.5);
-      lookY = portrait ? -2.8 : 0.4;
-      lookZ = lerp(2, 12, startWalkU * 0.5);
-      maxBlur = lerp(3, 7, startWalkU);
+      const closedDist = portrait ? 345 : 225;
+      const overviewDist = portrait ? 295 : 176;
+      const openCamU = smootherstep(0.18, 0.62, localT);
+      camDist = lerp(closedDist, overviewDist, openCamU);
+      camPitch = lerp(0.88, 0.64, openCamU);
+      camYaw = lerp(-0.10, -0.04, openCamU);
+      lookX = lerp(0, -2, startWalkU * 0.5);
+      lookY = portrait ? 0.0 : 0.6;
+      lookZ = lerp(0, 4, startWalkU * 0.5);
+      maxBlur = lerp(2.0, 5.5, startWalkU);
     } else if (stage >= 0 && stage < STOPS.length) {
       openAmt = 1;
       charPopOpen = true;
       const stop = STOPS[stage];
-      const prevD = stage === 0 ? Math.max(4.0, stopArcDists[0] * 0.42) : stopArcDists[stage - 1];
+      const prevD = stage === 0 ? Math.max(4.0, stopArcDists[0] * 0.35) : stopArcDists[stage - 1];
       const currD = stopArcDists[stage];
-      // Walk along the road during first 46% of the stop, then pause happily at the house!
-      const walkU = smootherstep(0.0, 0.46, localT);
+      const walkU = smootherstep(0.0, 0.48, localT);
       roadDist = lerp(prevD, currD, walkU);
-      walkingSpeed = localT < 0.46 ? Math.sin(clamp01(localT / 0.46) * Math.PI) : 0;
+      walkingSpeed = localT < 0.48 ? Math.sin(clamp01(localT / 0.48) * Math.PI) : 0;
 
-      // Mood blends smoothly from previous stop to current stop
       const prevMood = stage === 0 ? 0 : STOPS[stage - 1].mood;
-      moodVal = lerp(prevMood, stop.mood, smootherstep(0.0, 0.55, localT));
+      moodVal = lerp(prevMood, stop.mood, smootherstep(0.0, 0.75, localT));
 
       const sample = roadSampler.atDist(roadDist);
-      // Center of interest keeps BOTH Piyo/Santa AND the house + cutout framed cleanly ABOVE the bottom caption card!
-      const arriveU = smootherstep(0.28, 0.65, localT);
+      const arriveU = smootherstep(0.34, 0.70, localT);
       const houseX = stop.house[0], houseZ = stop.house[1];
       const cutX = stop.cutout ? stop.cutout[0] : houseX;
       const cutZ = stop.cutout ? stop.cutout[1] : houseZ;
-      const midX = stop.id === 'finale' ? houseX : (sample.x * 0.36 + houseX * 0.40 + cutX * 0.24);
-      // Push lookZ slightly closer toward the foreground (+Z) so Piyo & Santa sit in the middle-lower third ABOVE the caption card!
-      const midZ = stop.id === 'finale' ? (houseZ + 4.8) : (sample.z * 0.66 + houseZ * 0.22 + cutZ * 0.12 + 2.6);
+      const midX = stop.id === 'finale' ? houseX : sample.x * 0.36 + houseX * 0.42 + cutX * 0.22;
+      const midZ = stop.id === 'finale' ? houseZ + 3.2 : sample.z * 0.54 + houseZ * 0.30 + cutZ * 0.16;
 
+      const walkArch = Math.sin(clamp01(localT / 0.54) * Math.PI);
       if (stage === 0) {
-        // Dramatic cinematic ZOOM-IN from overview right onto Piyo & Strawberry Santa as they cross the Stone Bridge into Tree Plaza!
-        const zoomU = smootherstep(0.0, 0.44, localT);
-        const startDist = portrait ? 186 : 144;
+        // Dramatic sweeping ZOOM-IN onto Piyo & Strawberry Santa crossing the Stone Bridge past spinning Waterwheel!
+        const zoomU = smootherstep(0.0, 0.52, localT);
+        const startDist = portrait ? 295 : 176;
         camDist = lerp(startDist, stop.camDist * portraitScale, zoomU);
-        camPitch = lerp(0.62, portrait ? 0.44 : 0.39, zoomU);
+        camPitch = lerp(0.64, stop.camPitch, zoomU) + walkArch * 0.16;
         camYaw = lerp(-0.04, stop.camYaw, zoomU);
-        lookX = lerp(-4, midX, zoomU);
-        lookZ = lerp(12, midZ, zoomU);
-        lookY = lerp(portrait ? -2.8 : 0.4, portrait ? -0.4 : 1.1, zoomU);
-        // Ramp up lush macro tilt-shift background blur as we zoom in!
-        maxBlur = lerp(7, 19, zoomU);
+        lookX = lerp(0, midX, zoomU);
+        lookZ = lerp(4, midZ, zoomU);
+        lookY = lerp(portrait ? 0.0 : 0.6, portrait ? 0.6 : 1.5, zoomU);
+        maxBlur = lerp(5.5, 19, zoomU);
       } else if (stage === STOPS.length - 1) {
-        // Grand Finale: camera glides smoothly BACK OUT to frame Tree Plaza's decorated fir.glb Christmas Tree, Piyo & 8 cheering Santas!
-        const outU = smootherstep(0.15, 0.65, localT);
+        // Grand Finale: crane up cleanly across town -> pull out to show starry Christmas tree & 8 popping Santas!
+        const outU = smootherstep(0.08, 0.65, localT);
         const fromDist = STOPS[stage - 1].camDist * portraitScale;
-        const toDist = stop.camDist * (portrait ? 1.38 : 1.05);
-        camDist = lerp(fromDist, toDist, outU);
-        camPitch = lerp(0.39, portrait ? 0.50 : 0.43, outU);
-        camYaw = lerp(STOPS[stage - 1].camYaw, stop.camYaw + Math.sin(worldElapsed * 0.22) * 0.10, outU);
-        lookX = lerp(sample.x, houseX, outU);
-        lookZ = lerp(sample.z + 1.5, houseZ + 5.2, outU);
-        lookY = lerp(1.1, portrait ? 0.6 : 2.8, outU);
+        const toDist = stop.camDist * (portrait ? 1.32 : 1.0);
+        camDist = lerp(fromDist, toDist, outU) + walkArch * 7.0;
+        camPitch = lerp(STOPS[stage - 1].camPitch, stop.camPitch, outU) + walkArch * 0.44;
+        camYaw = lerp(STOPS[stage - 1].camYaw, stop.camYaw + Math.sin(worldElapsed * 0.22) * 0.12, outU);
+        lookX = lerp(sample.x, houseX, smootherstep(0.28, 0.72, localT));
+        lookZ = lerp(sample.z + 1.0, houseZ + 3.2, smootherstep(0.28, 0.72, localT));
+        lookY = lerp(portrait ? 1.0 : 1.9, portrait ? 2.8 : 3.6, outU);
         maxBlur = lerp(18, 9, outU);
       } else {
-        // Macro follow-cam gliding smoothly through the popping-up village with blurred background!
-        const prevDist = STOPS[stage - 1].camDist * portraitScale;
+        // Crane-arched follow-cam: rises gently over foreground roofs while walking, swoops down on arrival!
+        const prevDist = STOPS[stage - 1].camDist;
         const prevYaw = STOPS[stage - 1].camYaw;
-        camDist = lerp(prevDist, stop.camDist * portraitScale, smootherstep(0.0, 0.5, localT));
-        camPitch = portrait ? 0.44 : 0.39;
-        camYaw = lerp(prevYaw, stop.camYaw, smootherstep(0.0, 0.55, localT)) + Math.sin(worldElapsed * 0.45) * 0.03;
+        const prevPitch = STOPS[stage - 1].camPitch;
+        const sparrowPush = stage === 7 ? 1 - 0.11 * smootherstep(0.55, 0.90, localT) : 1;
+        camDist = (lerp(prevDist, stop.camDist, smootherstep(0.0, 0.55, localT)) * portraitScale + walkArch * 6.5) * sparrowPush;
+        camPitch = lerp(prevPitch, stop.camPitch, smootherstep(0.0, 0.55, localT)) + walkArch * (stop.walkPitch - stop.camPitch);
+        camYaw = lerp(prevYaw, stop.camYaw, smootherstep(0.0, 0.45, localT)) + Math.sin(worldElapsed * 0.35) * 0.035;
         lookX = lerp(sample.x, midX, arriveU);
-        lookZ = lerp(sample.z + 2.2, midZ, arriveU);
-        lookY = portrait ? -0.4 : 1.1;
+        lookZ = lerp(sample.z + 1.0, midZ, arriveU);
+        lookY = stage === 7 ? (portrait ? 1.0 : 1.9) : (portrait ? 0.6 : 1.5);
         maxBlur = 19;
       }
     } else {
-      // Stage 9: Reverse fold all pop-ups, glide back to book overview, close cover gently!
-      const foldU = smootherstep(0.0, 0.35, localT);
-      openAmt = 1 - smootherstep(0.32, 0.82, localT);
+      // Stage 9: Reverse fold all pop-ups, pull back to heirloom cover, close gently with sparkles!
+      const closeT = stage > STOPS.length ? 1 : localT;
+      const foldU = smootherstep(0.0, 0.36, closeT);
+      openAmt = 1 - smootherstep(0.32, 0.84, closeT);
       foldAllDown = true;
-      charPopOpen = localT < 0.18;
+      charPopOpen = closeT < 0.16;
       roadDist = stopArcDists[STOPS.length - 1];
-      moodVal = lerp(2.0, 1.3, foldU);
-      camDist = lerp(52 * portraitScale, (portrait ? 116 : 86), smootherstep(0.0, 0.7, localT));
-      camPitch = lerp(0.56, 0.76, smootherstep(0.0, 0.7, localT));
-      camYaw = lerp(0, -0.08, smootherstep(0.0, 0.7, localT));
-      lookX = lerp(STOPS[8].house[0], 0, smootherstep(0.0, 0.65, localT));
-      lookY = portrait ? -1.8 : 1.0;
-      lookZ = lerp(STOPS[8].house[1] + 5.2, 2, smootherstep(0.0, 0.65, localT));
-      maxBlur = lerp(11, 3, smootherstep(0.0, 0.6, localT));
-      closeSparkleT = clamp01((localT - 0.52) / 0.44);
+      moodVal = lerp(3.0, 1.5, foldU);
+      const closeCamU = smootherstep(0.0, 0.72, closeT);
+      camDist = lerp(STOPS[STOPS.length - 1].camDist * (portrait ? 1.32 : 1.0), portrait ? 345 : 225, closeCamU);
+      camPitch = lerp(STOPS[STOPS.length - 1].camPitch, 0.88, closeCamU);
+      camYaw = lerp(0.04, -0.10, closeCamU);
+      lookX = lerp(STOPS[8].house[0], 0, smootherstep(0.0, 0.65, closeT));
+      lookY = lerp(portrait ? 2.8 : 3.6, portrait ? 0.0 : 0.6, closeCamU);
+      lookZ = lerp(STOPS[8].house[1] + 3.2, 0, smootherstep(0.0, 0.65, closeT));
+      maxBlur = lerp(9, 2.0, closeCamU);
+      closeSparkleT = clamp01((closeT - 0.52) / 0.44);
     }
 
-    // Apply book open/close & lighting mood
+    // 4-Beat pop-up gates & glow choreography state
+    const heroOpenArr = Array.from({ length: STOPS.length - 1 }, (_, i) => (
+      !foldAllDown && openAmt > 0.55 && stage >= 0 && stage < STOPS.length && (stage > i || (stage === i && localT >= 0.14))
+    ));
+    const cutOpenArr = Array.from({ length: STOPS.length - 1 }, (_, i) => (
+      !foldAllDown && openAmt > 0.55 && stage >= 0 && stage < STOPS.length && (stage > i || (stage === i && localT >= 0.46))
+    ));
+    const finaleBurst = stage === STOPS.length - 1
+      ? smootherstep(0.14, 0.52, localT)
+      : stage >= STOPS.length
+        ? 1 - smootherstep(0.0, 0.35, localT)
+        : 0;
+
+    // Apply book open/close, mood gradient & staggered individual lights
     bookRig.setOpenAmount(openAmt);
     bookRig.setCloseSparkles(closeSparkleT);
-    applyMood(moodVal);
+    applyMood(moodVal, heroOpenArr, finaleBurst);
 
-    // Position & animate traveling Piyo + Strawberry Santa along the road!
+    // Position & animate traveling Piyo + Strawberry Santa along the collision-free street!
     const pSample = roadSampler.atDist(roadDist);
-    const sSample = roadSampler.atDist(Math.max(0, roadDist - 3.0));
-    // Place them side-by-side slightly offset across the path; when paused at a stop, arrange cleanly side-by-side
-    // in screen X so sharp road bends never cause Piyo & Santa to overlap!
-    const sideOff = 1.15;
-    let px = pSample.x - Math.cos(pSample.yaw) * sideOff * 0.55;
-    let pz = pSample.z + Math.sin(pSample.yaw) * sideOff * 0.55;
-    let sx = sSample.x + Math.cos(sSample.yaw) * sideOff * 0.95;
-    let sz = sSample.z - Math.sin(sSample.yaw) * sideOff * 0.95;
-    if (stage >= 0 && stage < STOPS.length && localT >= 0.36) {
-      const sideU = smootherstep(0.36, 0.54, localT);
+    const sSample = roadSampler.atDist(Math.max(0, roadDist - 2.2));
+    let px = pSample.x - Math.cos(pSample.yaw) * 0.45;
+    let pz = pSample.z + Math.sin(pSample.yaw) * 0.45;
+    let sx = sSample.x + Math.cos(sSample.yaw) * 0.65;
+    let sz = sSample.z - Math.sin(sSample.yaw) * 0.65;
+    if (stage >= 0 && stage < STOPS.length && localT >= 0.38) {
+      const sideU = smootherstep(0.38, 0.56, localT);
       const cx = (pSample.x + sSample.x) * 0.5;
       const cz = (pSample.z + sSample.z) * 0.5;
-      // Stand cleanly side-by-side facing the viewer/house (Piyo slightly right or left, ~2.8 units apart)
-      px = lerp(px, cx - 1.35, sideU);
-      pz = lerp(pz, cz + 0.35, sideU);
-      sx = lerp(sx, cx + 1.55, sideU);
-      sz = lerp(sz, cz + 0.65, sideU);
+      px = lerp(px, cx - 1.25, sideU);
+      pz = lerp(pz, cz + 0.30, sideU);
+      sx = lerp(sx, cx + 1.35, sideU);
+      sz = lerp(sz, cz + 0.55, sideU);
     }
 
     piyoHinge.group.position.set(px, 0, pz);
     santaHinge.group.position.set(sx, 0, sz);
+    if (specialRig.travelLight) {
+      specialRig.travelLight.position.set((px + sx) * 0.5, 4.2, (pz + sz) * 0.5 + 1.5);
+    }
 
-    // Keep Fumio's die-cut Piyo & Strawberry Santa standees facing charmingly toward the viewer/camera
-    // (gentle storybook 3/4 tilt so their adorable faces NEVER turn edge-on while walking or greeting!)
+    // Keep Piyo & Strawberry Santa facing warmly toward the viewer/house (never edge-on)
     const walkLean = Math.sin(worldElapsed * 2.2) * 0.08;
-    const baseCamYaw = camYaw;
-    const pYaw = baseCamYaw + (stage >= 0 && localT >= 0.40 ? 0.18 : walkLean + 0.10);
-    const sYaw = baseCamYaw + (stage >= 0 && localT >= 0.40 ? -0.18 : -walkLean - 0.10);
+    const pYaw = camYaw + (stage >= 0 && localT >= 0.42 ? 0.18 : walkLean + 0.10);
+    const sYaw = camYaw + (stage >= 0 && localT >= 0.42 ? -0.18 : -walkLean - 0.10);
     piyoHinge.group.rotation.y = pYaw;
     santaHinge.group.rotation.y = sYaw;
 
@@ -1909,52 +2324,71 @@ export function createEndingBook({ onStateChange = null } = {}) {
     }
 
     // Drive walking stride / happy arrival bounce on the 3D paper dolls!
-    const cheerGait = stage >= 0 && stage < STOPS.length && localT >= 0.46 ? 0.35 : 0;
+    const cheerGait = stage >= 0 && stage < STOPS.length && localT >= 0.48 ? 0.35 : 0;
     const walkedPiyo = roadDist * 0.55 + (cheerGait > 0 ? worldElapsed * 1.4 : 0);
     const walkedSanta = roadDist * 0.55 + (cheerGait > 0 ? worldElapsed * 1.65 + 0.8 : 0.6);
     piyoDoll.stride(walkedPiyo, Math.max(walkingSpeed, cheerGait));
     santaDoll.stride(walkedSanta, Math.max(walkingSpeed, cheerGait));
 
-    // Pop up town pieces progressively ahead of Piyo & Santa!
-    // During cover open (stage -1, localT > 0.48), pieces with triggerDist < 0 pop up immediately;
-    // as Piyo walks forward along roadDist, every piece with triggerDist <= roadDist pops up with FlapSpring!
-    const activeWave = stage === -1 ? (localT > 0.48 ? 2.5 : -999) : (foldAllDown ? -999 : roadDist + 3.5);
+    // Drive 4-Beat classified FlapSpring pop-ups!
+    const townOpen = !foldAllDown && openAmt > 0.52 && (stage >= 0 || localT >= 0.46);
     for (const item of popItems) {
-      const wantOpen = !foldAllDown && openAmt > 0.55 && item.triggerDist <= activeWave;
+      let wantOpen = false;
+      if (item.kind === 'town') {
+        wantOpen = townOpen;
+      } else if (item.kind === 'hero-house') {
+        wantOpen = heroOpenArr[item.stopIdx] ?? false;
+      } else if (item.kind === 'cutout') {
+        wantOpen = cutOpenArr[item.stopIdx] ?? false;
+      } else if (item.kind === 'finale-santa') {
+        wantOpen = !foldAllDown && stage === STOPS.length - 1 && localT >= 0.22;
+        if (stage < STOPS.length - 1) {
+          item.h.group.visible = false;
+          if (item.wasOpen || item.h.p > 0.01) {
+            item.h.reset(0);
+            item.wasOpen = false;
+          }
+          continue;
+        } else if (wantOpen) {
+          item.h.group.visible = true;
+        }
+      }
+
       if (snapHinges) {
         item.h.reset(wantOpen ? 1 : 0);
         item.wasOpen = wantOpen;
+        if (item.kind === 'finale-santa') item.h.group.visible = wantOpen;
       } else {
         if (wantOpen && !item.wasOpen) {
-          const stagger = Math.abs(Math.sin(item.seed)) * 0.22;
-          item.h.set(1, stagger);
+          item.h.set(1, item.stagger);
           item.wasOpen = true;
-          sfx.flap(0.75);
+          sfx.flap(item.kind === 'finale-santa' ? 0.6 : 0.78);
         } else if (!wantOpen && item.wasOpen) {
-          item.h.set(0, Math.abs(Math.cos(item.seed)) * 0.16);
+          item.h.set(0, Math.abs(Math.cos(item.seed)) * 0.14);
           item.wasOpen = false;
         }
-        // Subtle calm paper sway in winter breeze
         item.h.sway = wantOpen ? PM.windSway(worldElapsed, item.x, item.z, { amp: 0.7, hz: 0.55, heroHeight: 3.4 }) : 0;
         item.h.update(dt);
+        if (item.kind === 'finale-santa' && !wantOpen && item.h.p < 0.04) {
+          item.h.group.visible = false;
+        }
       }
     }
 
     // Special House 7: Sparrow Plush "ぴょコっ！" greeting when Piyo & Santa arrive!
     if (specialRig.sparrowPivot) {
       let spScale = 0.001, spY = -0.6, spTilt = 0, bubScale = 0.001;
-      if (stage === 7 && localT >= 0.36) {
-        const popU = clamp01((localT - 0.36) / 0.16);
+      if (stage === 7 && localT >= 0.44) {
+        const popU = clamp01((localT - 0.44) / 0.16);
         const bounce = easeOutBack(popU, 2.2);
         spScale = Math.max(0.001, bounce);
         spY = lerp(-0.65, 0.0, clamp01(popU));
-        if (localT >= 0.50) {
-          const greetT = (localT - 0.50) / 0.45;
-          // Two joyful greeting hops + adorable head tilt!
+        if (localT >= 0.56) {
+          const greetT = (localT - 0.56) / 0.40;
           const hop = Math.abs(Math.sin(greetT * Math.PI * 3.0)) * (greetT < 0.75 ? 0.36 : 0.14);
           spY += hop;
           spTilt = Math.sin(greetT * Math.PI * 2.5) * 0.22;
-          bubScale = Math.max(0.001, easeOutBack(clamp01((localT - 0.46) / 0.14), 1.8));
+          bubScale = Math.max(0.001, easeOutBack(clamp01((localT - 0.52) / 0.14), 1.8) / HERO_SCALE);
           if (!chirpPlayedForVisit && !inspectFrozen) {
             chirpPlayedForVisit = true;
             sfx.chirp();
@@ -1980,7 +2414,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
     if (specialRig.bellPivot) {
       specialRig.bellPivot.rotation.z = Math.sin(worldElapsed * 3.4) * 0.28;
     }
-    // House 5: Curling paper chimney smoke puffs
+    // House 3: Curling paper chimney smoke puffs
     specialRig.smokePuffs.forEach((puff, i) => {
       const u = (worldElapsed * 0.42 + i * 0.33) % 1;
       puff.position.y = 0.4 + u * 3.4;
@@ -1993,7 +2427,8 @@ export function createEndingBook({ onStateChange = null } = {}) {
     }
     if (stage === STOPS.length - 1) {
       for (const fs of specialRig.finaleSantas) {
-        fs.doll.stride(worldElapsed * 1.9 + fs.phase, 0.75);
+        const upGait = fs.item.h.p > 0.6 ? 0.75 : 0;
+        fs.doll.stride(worldElapsed * 1.9 + fs.phase, upGait);
       }
     }
 
@@ -2015,7 +2450,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
     tiltYaw = lerp(tiltYaw, targetTiltYaw, damp);
     tiltPitch = lerp(tiltPitch, targetTiltPitch, damp);
 
-    const finalPitch = Math.max(0.30, Math.min(1.05, camPitch + tiltPitch));
+    const finalPitch = Math.max(0.30, Math.min(1.18, camPitch + tiltPitch));
     const finalYaw = camYaw + tiltYaw;
 
     camTarget.set(lookX, lookY, lookZ);
@@ -2041,18 +2476,6 @@ export function createEndingBook({ onStateChange = null } = {}) {
 
   function syncUI() {
     if (!domReady) return;
-    const inSpread = stage >= 0 && stage < STOPS.length;
-    captionCard.classList.toggle('is-hidden', !inSpread);
-    if (inSpread) {
-      const s = STOPS[stage];
-      titleEl.textContent = s.title;
-      captionEl.textContent = s.caption;
-      counterEl.textContent = TEXT.counterFormat(stage + 1, STOPS.length);
-    } else if (stage < 0) {
-      counterEl.textContent = TEXT.counterFormat(1, STOPS.length);
-    } else {
-      counterEl.textContent = TEXT.counterFormat(STOPS.length, STOPS.length);
-    }
     dotEls.forEach((dot, i) => {
       dot.classList.toggle('is-active', i === stage);
       dot.classList.toggle('is-done', stage > i);
@@ -2060,6 +2483,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
     prevBtn.disabled = stage <= 0;
     nextBtn.disabled = stage >= STOPS.length - 1;
     playBtn.textContent = paused ? TEXT.play : TEXT.pause;
+    playBtn.setAttribute('aria-label', paused ? TEXT.playAria : TEXT.pauseAria);
   }
 
   function stepStop(dir) {
@@ -2086,15 +2510,16 @@ export function createEndingBook({ onStateChange = null } = {}) {
       const prevStage = stage;
       localT += dt / stageDuration(stage);
       if (localT >= 1) {
-        localT = 0;
-        stage += 1;
-        chirpPlayedForVisit = false;
-        if (stage === 0) sfx.chime();
-        else if (stage > 0 && stage < STOPS.length) sfx.chime();
-        else if (stage === STOPS.length) sfx.bookOpen();
-        if (stage > STOPS.length) {
+        if (stage >= STOPS.length) {
+          localT = 1;
           finishBook(false);
-          return;
+        } else {
+          localT = 0;
+          stage += 1;
+          chirpPlayedForVisit = false;
+          if (stage === 0) sfx.chime();
+          else if (stage > 0 && stage < STOPS.length) sfx.chime();
+          else if (stage === STOPS.length) sfx.bookOpen();
         }
       }
       if (stage !== prevStage) syncUI();

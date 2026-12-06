@@ -69,21 +69,24 @@ export function normalizeGlb(scene, targetHeight, { tintSnow = false, snowTint =
   return wrap;
 }
 
-// Create a reusable glowing halo sprite that responds to setGlow(v) as dusk/night arrives.
+// Create a reusable glowing halo sprite that stays hidden by default day and blooms warmly as dusk/night arrives.
 export function makeLampGlowSprite(scale = 2.1, glowTargets = []) {
   const mat = new T.SpriteMaterial({
     map: haloTex(),
     color: 0xffd584,
     transparent: true,
-    opacity: 0.2,
+    opacity: 0,
     depthWrite: false,
     blending: T.AdditiveBlending,
   });
   const sp = new T.Sprite(mat);
-  sp.scale.set(scale, scale, 1);
+  sp.visible = false;
+  sp.scale.set(scale * 0.65, scale * 0.65, 1);
   sp.userData.setGlow = (v) => {
-    mat.opacity = Math.min(0.92, 0.12 + v * 0.44);
-    const s = scale * (0.8 + v * 0.28);
+    const gv = Math.max(0, v);
+    sp.visible = gv > 0.015;
+    mat.opacity = Math.min(0.95, gv * 0.54);
+    const s = scale * (0.65 + Math.min(1.6, gv) * 0.36);
     sp.scale.set(s, s, 1);
   };
   glowTargets.push(sp);
@@ -163,7 +166,7 @@ export function makeGameGrandChristmasTree(firGlb, height = 11.2, glowTargets = 
   const ornMats = ornColors.map((c) => new T.MeshLambertMaterial({
     color: c,
     emissive: new T.Color(c),
-    emissiveIntensity: 0.45,
+    emissiveIntensity: 0.05,
   }));
 
   for (let i = 0; i < 64; i++) {
@@ -207,18 +210,34 @@ export function makeGameGrandChristmasTree(firGlb, height = 11.2, glowTargets = 
   );
   starPivot.add(starMesh);
   const starHalo = makeLampGlowSprite(height * 0.42, glowTargets);
+  starHalo.userData.glowKind = 'tree';
   starPivot.add(starHalo);
   group.add(starPivot);
 
-  // Boost ornament emissive intensity as night falls
+  // Boost ornament emissive intensity as night falls and finale shines
   const ornController = new T.Object3D();
+  ornController.userData.glowKind = 'tree';
   ornController.userData.setGlow = (v) => {
-    for (const m of ornMats) m.emissiveIntensity = 0.25 + v * 0.65;
+    const gv = Math.max(0, v);
+    for (const m of ornMats) m.emissiveIntensity = 0.05 + gv * 0.72;
   };
   glowTargets.push(ornController);
   group.add(ornController);
 
   return { group, starPivot };
+}
+
+// Shared helper for stone lantern glass panes transitioning from daytime frost to warm amber glow.
+function makeLanternGlassController(glassMat, glowTargets) {
+  const ctrl = new T.Object3D();
+  const dayCol = new T.Color(0xd8d6cc);
+  const nightCol = new T.Color(0xffd97d);
+  ctrl.userData.setGlow = (v) => {
+    const t = Math.min(1, Math.max(0, v));
+    glassMat.color.copy(dayCol).lerp(nightCol, t);
+  };
+  glowTargets.push(ctrl);
+  return ctrl;
 }
 
 // Build Usapon Village's iconic STONE ARCH BRIDGE (matching town.js bridgeModel: stone arch,
@@ -233,7 +252,8 @@ export function makeGameStoneBridge(length = 11.4, width = 4.6, glowTargets = []
   const snowMat = new T.MeshLambertMaterial({ color: 0xf6f3ec });
   const cobbleMat = new T.MeshLambertMaterial({ color: 0xd5be9f });
   const ironMat = new T.MeshLambertMaterial({ color: 0x5c4337 });
-  const glassMat = new T.MeshBasicMaterial({ color: 0xffd582 });
+  const glassMat = new T.MeshBasicMaterial({ color: 0xd8d6cc });
+  group.add(makeLanternGlassController(glassMat, glowTargets));
 
   // Arched stone deck segments (gentle bridgeHeight curve)
   const segs = 12;
@@ -340,9 +360,9 @@ export function makeGameWatermill(paper, P3, { seed = 11, glowTargets = [] } = {
   const snowMat = new T.MeshLambertMaterial({ color: 0xf5f2ea });
   const greenDoorMat = new T.MeshLambertMaterial({ color: 0x526f64 });
   const winMat = new T.MeshLambertMaterial({
-    color: 0xffd788,
+    color: 0xb8b2a8,
     emissive: new T.Color(0xffb84d),
-    emissiveIntensity: 0.35,
+    emissiveIntensity: 0.0,
   });
 
   // Stone foundation + timber-framed mill cottage
@@ -443,7 +463,11 @@ export function makeGameWatermill(paper, P3, { seed = 11, glowTargets = [] } = {
   }
 
   const ctrl = new T.Object3D();
-  ctrl.userData.setGlow = (v) => { winMat.emissiveIntensity = 0.25 + v * 0.8; };
+  ctrl.userData.setGlow = (v) => {
+    const gv = Math.max(0, v);
+    winMat.emissiveIntensity = gv * 0.95;
+    winMat.color.setHex(gv > 0.08 ? 0xffe09a : 0xb8b2a8);
+  };
   glowTargets.push(ctrl);
   group.add(ctrl);
 
@@ -457,7 +481,8 @@ export function makeGameHillGate(glowTargets = []) {
   const stoneB = new T.MeshLambertMaterial({ color: 0x9e8f7f });
   const snowMat = new T.MeshLambertMaterial({ color: 0xf6f3ec });
   const ironMat = new T.MeshLambertMaterial({ color: 0x5c4337 });
-  const glassMat = new T.MeshBasicMaterial({ color: 0xffd582 });
+  const glassMat = new T.MeshBasicMaterial({ color: 0xd8d6cc });
+  g.add(makeLanternGlassController(glassMat, glowTargets));
 
   for (const side of [-1, 1]) {
     const pillar = new T.Mesh(new T.BoxGeometry(1.15, 3.6, 1.15), stoneA);
@@ -508,7 +533,8 @@ export function makeGameHillGate(glowTargets = []) {
 // directly onto the front of each of the 8 postcard houses!
 export function attachHouseSignature3D(id, housePiece, glowTargets = []) {
   const g = housePiece.group;
-  const frontZ = (housePiece.depth || 4.0) + 0.12;
+  const frontZ = (housePiece.depth || 4.0) * 0.5 + 0.06;
+  const sigGroup = new T.Group();
   const wood = new T.MeshLambertMaterial({ color: 0x7e553c });
   const woodLt = new T.MeshLambertMaterial({ color: 0xb8895c });
   const brass = new T.MeshLambertMaterial({ color: 0xd9ad5b, emissive: new T.Color(0x553b10), emissiveIntensity: 0.18 });
@@ -583,7 +609,7 @@ export function attachHouseSignature3D(id, housePiece, glowTargets = []) {
       rib.position.copy(box.position);
       showcase.add(box, rib);
     }
-    g.add(showcase);
+    sigGroup.add(showcase);
   } else if (id === 'books') {
     // 本屋さん: Striped teal awning + hanging open-book sign + colorful 3D books on the front window sill!
     const shelf = new T.Group();
@@ -610,7 +636,7 @@ export function attachHouseSignature3D(id, housePiece, glowTargets = []) {
       page.rotation.y = s * -0.22;
       shelf.add(page);
     }
-    g.add(shelf);
+    sigGroup.add(shelf);
   } else if (id === 'lanterns') {
     // ランタン屋さん: Wooden display shelf with 3 glowing 3D lanterns + hanging hex lantern sign!
     const shelf = new T.Group();
@@ -620,9 +646,13 @@ export function attachHouseSignature3D(id, housePiece, glowTargets = []) {
     shelf.add(board);
     const iron = new T.MeshLambertMaterial({ color: 0x5c4237 });
     const lColors = [0xdcce83, 0xffbe64, 0xf2b086];
+    const lanternDayCols = [0xd8d2c0, 0xe2d4ba, 0xd9cab8];
+    const lanternMats = [];
     [-0.54, 0, 0.54].forEach((lx, i) => {
       const sc = i === 1 ? 1.25 : 0.95;
-      const body = new T.Mesh(new T.CylinderGeometry(0.16 * sc, 0.13 * sc, 0.34 * sc, i === 2 ? 4 : 6), new T.MeshBasicMaterial({ color: lColors[i] }));
+      const bodyMat = new T.MeshBasicMaterial({ color: lanternDayCols[i] });
+      lanternMats.push({ mat: bodyMat, day: new T.Color(lanternDayCols[i]), night: new T.Color(lColors[i]) });
+      const body = new T.Mesh(new T.CylinderGeometry(0.16 * sc, 0.13 * sc, 0.34 * sc, i === 2 ? 4 : 6), bodyMat);
       body.position.set(lx, 0.07 + 0.20 * sc, 0.05);
       const cap = new T.Mesh(new T.ConeGeometry(0.22 * sc, 0.18 * sc, i === 2 ? 4 : 6), iron);
       cap.position.set(lx, 0.07 + 0.44 * sc, 0.05);
@@ -631,7 +661,14 @@ export function attachHouseSignature3D(id, housePiece, glowTargets = []) {
       halo.position.set(lx, 0.07 + 0.22 * sc, 0.08);
       shelf.add(halo);
     });
-    g.add(shelf);
+    const lCtrl = new T.Object3D();
+    lCtrl.userData.setGlow = (v) => {
+      const t = Math.min(1, Math.max(0, v));
+      for (const item of lanternMats) item.mat.color.copy(item.day).lerp(item.night, t);
+    };
+    glowTargets.push(lCtrl);
+    shelf.add(lCtrl);
+    sigGroup.add(shelf);
   } else if (id === 'firewood') {
     // 軒下に薪のお家: Stacked 3-row 3D split firewood log pile right under the front eave (matching house-markers.js chimney)!
     const pile = new T.Group();
@@ -657,7 +694,7 @@ export function attachHouseSignature3D(id, housePiece, glowTargets = []) {
         pile.add(log, end);
       }
     }
-    g.add(pile);
+    sigGroup.add(pile);
   } else if (id === 'bell') {
     // 真鍮の鐘のお家: Gleaming 3D lathe-turned brass bell hanging on a timber bracket right beside the entrance!
     const bellRig = new T.Group();
@@ -677,7 +714,7 @@ export function attachHouseSignature3D(id, housePiece, glowTargets = []) {
     clapper.position.y = -0.72;
     swing.add(bellMesh, clapper);
     bellRig.add(swing);
-    g.add(bellRig);
+    sigGroup.add(bellRig);
     // Drive both the roof bell and the entrance brass bell!
     const prevBell = housePiece.bellPivot;
     housePiece.bellPivot = {
@@ -689,6 +726,19 @@ export function attachHouseSignature3D(id, housePiece, glowTargets = []) {
         get z() { return swing.rotation.z; },
       },
     };
+  }
+
+  if (sigGroup.children.length > 0) {
+    g.add(sigGroup);
+    const prevFollow = g.userData.follow;
+    g.userData.follow = (p) => {
+      prevFollow?.(p);
+      const u = Math.max(0, Math.min(1, (p - 0.28) / (0.86 - 0.28)));
+      const su = u * u * (3 - 2 * u);
+      sigGroup.visible = p > 0.25;
+      sigGroup.scale.setScalar(Math.max(0.001, su));
+    };
+    g.userData.follow(1);
   }
 }
 
@@ -767,9 +817,9 @@ export function makeSupportingVillageHouse(h, glowTargets = []) {
   const roofMat = new T.MeshLambertMaterial({ color: roofPalette[h.style] || 0xa26557, map: shingle });
   const snowMat = new T.MeshLambertMaterial({ color: 0xf4f0e8 });
   const winMat = new T.MeshLambertMaterial({
-    color: 0xffd788,
+    color: 0xb8b2a8,
     emissive: new T.Color(0xffb84d),
-    emissiveIntensity: 0.30,
+    emissiveIntensity: 0.0,
   });
 
   const body = new T.Mesh(new T.BoxGeometry(w, wallH, d), plasterMat);
@@ -806,7 +856,11 @@ export function makeSupportingVillageHouse(h, glowTargets = []) {
   }
 
   const ctrl = new T.Object3D();
-  ctrl.userData.setGlow = (v) => { winMat.emissiveIntensity = 0.22 + v * 0.78; };
+  ctrl.userData.setGlow = (v) => {
+    const gv = Math.max(0, v);
+    winMat.emissiveIntensity = gv * 0.95;
+    winMat.color.setHex(gv > 0.08 ? 0xffe09a : 0xb8b2a8);
+  };
   glowTargets.push(ctrl);
   g.add(ctrl);
 
