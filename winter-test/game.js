@@ -3,13 +3,16 @@ import { buildPlayer, buildTown } from './town.js';
 import { createHud } from './hud.js';
 import { createCameraRig } from './camera-rig.js';
 import { createAlbum } from './album.js';
+import { createPostcards } from './postcards.js';
 import { createPhoto } from './photo.js';
 import { createCamEffects } from './cam-effects.js';
 import {createSantaOutfit} from './piyo-santa-outfit.js';
 import {createChristmasSeason} from './christmas-season.js';
 import {createSantaParty} from './strawberry-event.js';
 import {santaDestinations} from './santa-destinations.js';
+import {buildTailorShop, nearTailorDoor, tailorExit, tailorHouse} from './tailor-shop.js';
 import {createChristmasPictures} from './christmas-pictures.js';
+import {createLoginBonus} from './login-bonus.js';
 import {
   bounds, bridge, canWalk, castle, clamp, court, groundHeight, houses, inHouse, northFir,
   paths, riverZ, spawn, squares, tree, upperTerrace, viewpoints
@@ -21,6 +24,8 @@ const coarse=matchMedia('(pointer: coarse)').matches;
 // Piyo here against the Halloween village Piyo, measured eye height to feet (the witch hat makes hers look taller,
 // but her body is smaller): walking speeds and the hop are scaled by this so both villages look the same on screen.
 const HALLOWEEN_SCALE=1.18;
+const TAILOR_PLAYER_SCALE=.57;
+const RIDE_LIFT=.17; // how far Piyo's body rises to sit on the broom (christmas-season.js BROOM_Y)
 
 async function play() {
   const renderer=new T.WebGLRenderer({canvas,antialias:!coarse,powerPreference:'high-performance'});
@@ -36,6 +41,11 @@ async function play() {
   let resCap=coarse?1.3:1.75,mapTimer=0;
   const [town,{player,body,groundedY}]=await Promise.all([buildTown(scene,coarse),buildPlayer(scene)]);
   const {walkHeight}=town;
+  const tailorButton=$('#tailor-action'), tailorFade=$('#tailor-fade');
+  let tailor=null, inTailor=false, tailorTransition=false;
+  const currentScene=()=>inTailor?tailor.scene:scene;
+  const currentGround=(x,z)=>inTailor?0:groundHeight(x,z);
+  const currentWalk=(x,z)=>inTailor?0:walkHeight(x,z);
   player.position.set(spawn.x,walkHeight(spawn.x,spawn.z),spawn.z);
   player.rotation.y=Math.PI-.18;
   const angleWrap=angle=>Math.atan2(Math.sin(angle),Math.cos(angle));
@@ -151,18 +161,32 @@ async function play() {
   const WAVE={axis:'z',amt:-1.25}; // RightArm: z- lifts it outwards (checked by eye)
 
   // camera: the town's own blockers (ground and banks, the big tree, houses, the north wall)
-  const isBlocked=(x,y,z,housePad=.16)=>y<groundHeight(x,z)+.55||
-    (Math.hypot(x-tree.x,z-tree.z)<tree.radius+.28&&y<groundHeight(tree.x,tree.z)+tree.planterHeight+tree.height-tree.sink)||
+  const isBlocked=(x,y,z,housePad=.16)=>inTailor?y<.25||!tailor.cameraClear(x,y,z):y<groundHeight(x,z)+.55||
+    treeBlocks(x,y,z)||
     houses.some(a=>inHouse(x,z,a,housePad)&&y<groundHeight(a.x,a.z)+a.h+1.8)||
     (z>-42.1&&z<-40.1&& (Math.abs(x)>1.85 || y>8.0))||
     firBlocks(x,y,z,housePad);
+  // The plaza tree is a cone: as wide as its planter at the bottom, narrowing to the star. Treating it as a
+  // tall cylinder pulled the walking camera right in to Piyo whenever the tree was anywhere behind her.
+  // (Grown after the last Santa, it is 1.2 times bigger: tree-celebration.js.)
+  let treeGrow=1,treeGrowAt=-1e9;
+  function treeBlocks(x,y,z){
+    const now=performance.now();
+    if(now-treeGrowAt>1000){treeGrowAt=now;treeGrow=window.VillageSeasons?.owns?.('tree-grown')?1.2:1;}
+    const grow=treeGrow,foot=groundHeight(tree.x,tree.z);
+    const h=y-foot-tree.planterHeight,top=(tree.height-tree.sink)*grow;
+    if(y<foot-.2||h>top)return false;
+    const r=h<0?tree.radius+.28:Math.max(.35,(tree.radius+.45)*grow*(1-h/top));
+    return Math.hypot(x-tree.x,z-tree.z)<r;
+  }
   // the big fir by the north gate (a cone of branches over a short trunk): keeps the cameras out of it.
   // The follow camera passes a bigger pad (its branches reach past the simple cone).
   function firBlocks(x,y,z,pad=.16){
     const h=y-groundHeight(northFir.x,northFir.z),d=Math.hypot(x-northFir.x,z-northFir.z),extra=Math.max(0,pad-.16)*1.3;
     return h<6+extra&&d<(h<1?.5:2.7*Math.max(0,1-(h-1)/5.2))+.3+extra;
   }
-  const rig=createCameraRig({camera,canvas,player,body,isBlocked,groundHeight,walkHeight,blocked:hud.anyModal,coarse});
+  const rig=createCameraRig({camera,canvas,player,body,isBlocked,groundHeight:currentGround,
+    walkHeight:currentWalk,blocked:()=>hud.anyModal()||tailorTransition,coarse});
 
   function size(){
     const w=canvas.clientWidth,h=canvas.clientHeight;
@@ -192,7 +216,7 @@ async function play() {
   size();
 
   const album=createAlbum(hud);
-  const photo=createPhoto({renderer,scene,camera,rig,hud,album,coarse,resize:size,beforeLeave:leaveView});
+  const photo=createPhoto({renderer,scene,currentScene,camera,rig,hud,album,coarse,resize:size,beforeLeave:leaveView});
   const fx=createCamEffects({scene,camera,rig,player,toast:hud.toast,shoot:photo.shoot,live:()=>!hud.anyModal()});
   photo.setFx(fx);
   const outfit=createSantaOutfit(body);
@@ -200,23 +224,34 @@ async function play() {
   const seedTotal=()=>3+2*santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id)&&
     (definition.id==='letter'?window.VillageSeasons.owns('letter-found'):window.VillageSeasons.owns('santa-letter-'+definition.id))).length;
   const season=createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,letterDoor:town.letterDoor,fir:town.fir,seedTotal,
-    canInteract:()=>!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!santa.busy()});
+    tailorOpen:()=>pictures.reveal('tailor-open'), // the 営業中 sign pops up as the coin scene ends (M2)
+    otherSantas:()=>santa.inspect().santas.filter(other=>other.visible).map(other=>other.actor),
+    canInteract:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!santa.busy()});
   const santaList=santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id));
   const santaHome=id=>id==='letter'?season.delivered():window.VillageSeasons.owns('santa-letter-'+id);
   // When every Santa is home, the last one gives Piyo the broom (christmas-season.js).
   window.SantaLetters={total:()=>santaList.length,done:()=>santaList.filter(definition=>santaHome(definition.id)).length};
-  const checkAllHome=()=>{if(santaList.every(definition=>santaHome(definition.id)))season.allSantasHome();};
+  const checkAllHome=(wait=0)=>{if(santaList.every(definition=>santaHome(definition.id)))season.allSantasHome(wait);};
+  const postcards=createPostcards({hud,definitions:santaList,isHome:santaHome,
+    canOpen:()=>!rig.camMode&&!santa.busy()&&!season.meeting.active()&&!season.teaching()});
+  const pictures=createChristmasPictures({scene,definitions:santaList,walkHeight,isHome:santaHome,
+    shopOpen:()=>window.VillageSeasons.owns('coins-told')});
   const santa=createSantaParty({scene,camera,player,walkHeight,doors:town.letterDoors,hud,
+    cameraClear:(x,y,z,pad=.3)=>!isBlocked(x,y,z,pad),
     definitions:santaList,
-    canInteract:()=>!rig.camMode&&!rig.eyeView&&!season.meeting.active()&&!season.teaching(), // no other Santa during the stick lesson
+    canInteract:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!season.meeting.active()&&!season.teaching(), // no other Santa during the stick lesson
     completed:santaHome,
     canMeet:season.canMeet,
+    onSign:id=>pictures.reveal(id),
     onDelivered:(id,farewell)=>{
-      if(id==='letter'){season.deliver(farewell);checkAllHome();return;}
+      pictures.reveal(id); // when the scene was skipped before the sign popped
+      postcards.give(id); // お礼の はがき (postcards.js)
+      if(id==='letter'){season.deliver(farewell);season.letterHome();checkAllHome();return;}
       const saved=window.VillageSeasons.grant('santa-letter-'+id);
       if(farewell)hud.toast(farewell,3200);
       if(!saved)setTimeout(()=>hud.toast('このブラウザでは進み具合を保存できませんでした'),3300);
-      checkAllHome();
+      season.letterHome(); // the 2nd letter opens coins (movie M2)
+      checkAllHome(farewell?3.4:0); // the broom talk waits until the goodbye bubble is gone
     },
     refreshCamera:yaw=>{
       if(yaw!==undefined){rig.reset();rig.yaw=yaw;}
@@ -224,8 +259,10 @@ async function play() {
       camera.fov=rig.wantedFov(camera.aspect);
       camera.updateProjectionMatrix();
     }});
+  season.letterHome(); // saves from before coins: the coin scene comes once
   checkAllHome(); // saves from before the broom moved to the last Santa
-  createChristmasPictures({scene,definitions:santaList,walkHeight});
+  // ログインボーナス（login-bonus.js）: shown only while Piyo is free, never during a talk or a scene.
+  const loginBonus=createLoginBonus({hud,calm:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!santa.busy()&&!season.meeting.active()&&!season.teaching()});
 
 
   const mapButton=$('#map-button'),miniToggle=$('#mini-toggle'),mapPanel=$('#map-panel');
@@ -233,7 +270,7 @@ async function play() {
   try{showMap=localStorage.getItem('usapon-map-off')!=='1';}catch{}
   function mapVisibility(){
     mapButton.setAttribute('aria-pressed',String(showMap));
-    miniToggle.hidden=!showMap;
+    miniToggle.hidden=!showMap||inTailor;
     if(!showMap){mapPanel.hidden=true;miniToggle.setAttribute('aria-expanded','false');}
   }
   mapVisibility();
@@ -246,7 +283,72 @@ async function play() {
     miniToggle.setAttribute('aria-expanded',String(!mapPanel.hidden));
     map(player.position,player.rotation.y);
   });
+  function tailorAction(){
+    if(tailorTransition||rig.camMode||rig.eyeView||hud.anyModal()||season.meeting.active()||season.teaching()||santa.busy())return null;
+    const {x,z}=player.position;
+    if(inTailor)return tailor.actionAt(x,z);
+    if(!season.flying()&&season.height()<.10&&jumpY===0&&nearTailorDoor(x,z))return 'enter';
+    return null;
+  }
+  function changeRoom(enter){
+    tailorTransition=true;
+    tailorButton.hidden=true;
+    tailorFade.classList.add('active');
+    hud.resetStick();
+    velocity.set(0,0);
+    jumpY=jumpV=0;
+    const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?0:210;
+    setTimeout(()=>{
+      inTailor=enter;
+      rig.reset();
+      rig.room=enter;
+      hud.input.keys.clear();
+      hud.input.jump=hud.input.down=false;
+      mapPanel.hidden=true;
+      miniToggle.setAttribute('aria-expanded','false');
+      if(enter){
+        tailor.scene.add(player);
+        player.scale.setScalar(TAILOR_PLAYER_SCALE);
+        player.position.set(0,0,1.25);
+        player.rotation.y=Math.PI;
+        rig.yaw=0;rig.pitch=.77;rig.dist=7.95;
+        place.textContent='仕立て屋さん';
+        viewButton.hidden=true;
+      }else{
+        scene.add(player);
+        player.scale.setScalar(1);
+        const [x,z]=tailorExit;
+        player.position.set(x,walkHeight(x,z),z);
+        player.rotation.y=tailorHouse.yaw;
+        rig.yaw=-tailorHouse.yaw;
+        place.textContent='商店街';
+      }
+      player.position.y=groundedY(currentWalk);
+      fx.moveTo(currentScene());
+      document.body.classList.toggle('tailor-inside',enter);
+      mapVisibility();
+      rig.update(0,true);
+      size();
+      tailorFade.classList.remove('active');
+      setTimeout(()=>{tailorTransition=false;},delay);
+    },delay);
+  }
+  function useTailorAction(){
+    const action=tailorAction();
+    if(!action)return;
+    if(action==='enter'){
+      tailor??=buildTailorShop();
+      changeRoom(true);
+    }else if(action==='exit')changeRoom(false);
+    else if(action==='staff')hud.toast('いらっしゃい！\nお着替えは 奥のカーテンの中で どうぞ');
+    else tailor.toggleCurtain();
+  }
+  tailorButton.addEventListener('click',useTailorAction);
+  addEventListener('keydown',event=>{
+    if(event.code==='KeyE'&&!event.repeat)useTailorAction();
+  });
   $('#home').addEventListener('click',()=>{
+    if(inTailor||tailorTransition)return;
     leaveView();
     mapPanel.hidden=true;miniToggle.setAttribute('aria-expanded','false');
     season.land();
@@ -258,7 +360,7 @@ async function play() {
 
   function move(dt,t){
     const {x:across,y:forward,running}=hud.axes(dt);
-    const frozen=hud.anyModal();
+    const frozen=hud.anyModal()||tailorTransition;
     horizontal.set(frozen?0:across,frozen?0:forward).clampLength(0,1);
     if(horizontal.lengthSq()>0)leaveView();
     const yaw=rig.moveYaw();
@@ -266,12 +368,13 @@ async function play() {
     // Same as the Halloween village (walk 4.3, dash 7.6, gentle start and stop), scaled to Piyo's height here.
     // The winter broom flies a little slower than the Halloween one (8.5 / 11), but higher (christmas-season.js).
     const flyingNow=season.flying();
-    const stride=(flyingNow?(running?8.5:6.5):(running?7.6:4.3))*HALLOWEEN_SCALE, easing=Math.min(1,dt*(horizontal.lengthSq()>0?7:9));
+    const stride=inTailor?1.8:(flyingNow?(running?8.5:6.5):(running?7.6:4.3))*HALLOWEEN_SCALE;
+    const easing=Math.min(1,dt*(horizontal.lengthSq()>0?7:9));
     velocity.x+=(stride*(horizontal.x*c+horizontal.y*s)-velocity.x)*easing;
     velocity.y+=(stride*(horizontal.x*s-horizontal.y*c)-velocity.y)*easing;
     const x=p.x+velocity.x*dt, z=p.z+velocity.y*dt;
     // High on the broom she passes over roofs and the river; only the edge of the town stops her.
-    const free=(x,z)=>season.overRoofs()?x>bounds.west+1&&x<bounds.east-1&&z>bounds.north+1&&z<bounds.south-1:canWalk(x,z);
+    const free=inTailor?tailor.canMove:(x,z)=>season.overRoofs()?x>bounds.west+1&&x<bounds.east-1&&z>bounds.north+1&&z<bounds.south-1:canWalk(x,z);
     if(free(x,z)){p.x=x;p.z=z;}
     else {
       if(free(x,p.z))p.x=x;
@@ -282,7 +385,7 @@ async function play() {
     // On the broom: jump = up, down = down (as in the Halloween village).
     if(hud.input.down){hud.input.down=false;if(!frozen)season.down();}
     if(hud.input.jump){hud.input.jump=false;if(season.flying()){if(!frozen)season.up();}
-      else if(jumpY===0&&!frozen&&!rig.eyeView){jumpV=5.4;jumpY=.0001;window.WinterAudio?.sfx('jump');}}
+      else if(!inTailor&&jumpY===0&&!frozen&&!rig.eyeView){jumpV=5.4;jumpY=.0001;window.WinterAudio?.sfx('jump');}}
     if(jumpY>0){jumpV-=19*dt;jumpY=Math.max(0,jumpY+jumpV*dt);if(jumpY===0)jumpV=0;}
     if(step>.0002) {
       const facing=Math.atan2(p.x-lastX,p.z-lastZ);
@@ -294,9 +397,11 @@ async function play() {
     wave+=((rig.camMode&&rig.selfie&&still&&jumpY===0?1:0)-wave)*(1-Math.exp(-dt*8));
     // Step rhythm and the little hop of the Halloween village (speed in Halloween units).
     const speed=step/Math.max(dt,.001)/HALLOWEEN_SCALE;
-    // Steps follow the distance walked (about .7 m a step), so her feet keep up with the ground instead of
-    // sliding; without the Halloween cape the slower Halloween cadence read as skating.
-    bob+=speed>.4?step*4.5:dt*1.5;
+    // Same step rhythm as the Halloween village (phase += dt*(5+speed*1.15)). Steps tied to the distance walked
+    // (step*4.5) ran 2.3x faster, so her hips and head rocked side to side far more often than there.
+    // In the tailor shop she is smaller, so her steps come a little quicker.
+    const gait=inTailor?speed/TAILOR_PLAYER_SCALE:speed;
+    bob+=speed>.4?dt*(5+gait*1.15):dt*1.5;
     ride+=((season.height()>.07?1:0)-ride)*Math.min(1,dt*5);
     wandArmW+=((season.wandHeld()&&!season.flying()?1:0)-wandArmW)*Math.min(1,dt*8);
     walkPose(dt,jumpY>0?'air':speed>5.5?'run':speed>.4?'walk':'idle',bob,t,wave,ride,wandArmW);
@@ -306,10 +411,11 @@ async function play() {
     if(arm)arm.bone.rotation[WAVE.axis]+=wave*(WAVE.amt+Math.sin(t*9)*.12);
     // Feet are placed first with the body at rest, then the hop only lifts her (never into the paving).
     body.position.y=0;
-    p.y=groundedY(walkHeight)+jumpY+season.height();
+    p.y=groundedY(currentWalk)+jumpY+season.height();
     const hop=jumpY===0?Math.abs(Math.sin(bob))*Math.min(.06,speed*.01):0; // half of Halloween's: without her cape the lifted feet read as floating
     const idle=speed<.4?(1+Math.sin(t*2.4))*.015:0;
-    body.position.y=(hop+idle)*HALLOWEEN_SCALE;
+    // On the broom she sits up on the stick (it passes under her, not through her middle).
+    body.position.y=(hop+idle)*HALLOWEEN_SCALE+ride*RIDE_LIFT;
   }
 
   rig.update(0,true);
@@ -322,18 +428,25 @@ async function play() {
       if(santa.active()||season.meeting.active()){velocity.set(0,0);jumpY=jumpV=0;hud.input.jump=false;}
       else move(dt,t);
       season.update(dt,t);
-      santa.update(dt);
+      santa.update(dt);pictures.update(dt);
+      loginBonus.update(dt);
       if(santa.active())santa.frameCamera();
       else{
-        if(!window.__shotCamera)rig.update(dt,false,santa.companion());
+        if(!window.__shotCamera){rig.update(dt,false,santa.companion());season.lessonCamera(dt);}
         const wf=rig.wantedFov(camera.aspect);
         if(Math.abs(camera.fov-wf)>.05){camera.fov+=(wf-camera.fov)*Math.min(1,dt*8);camera.updateProjectionMatrix();}
       }
       season.meeting.frame(dt);
       town.time.value=t;
       town.mill.rotation.z=t*town.wheelSpeed;
-      town.snow.update(dt,t,player.position);
+      if(inTailor)tailor.syncCamera(camera,player.position,dt);
+      else town.snow.update(dt,t,player.position);
       fx.tick(dt);
+      const shopAction=tailorAction();
+      const shopLabel=shopAction==='enter'?'仕立て屋さんに はいる':shopAction==='exit'?'お店を でる':
+        shopAction==='staff'?'店員さんと はなす':shopAction==='fitting'?tailor.curtainLabel():null;
+      tailorButton.hidden=!shopLabel;
+      if(shopLabel&&tailorButton.textContent!==shopLabel)tailorButton.textContent=shopLabel;
       mapTimer+=dt;
       if(mapTimer>.12){
         mapTimer=0;
@@ -342,13 +455,13 @@ async function play() {
         const current=z>-49?'北門':z>-54?'川辺の店並み':z>=bridge.a&&Math.abs(x-bridge.x)<2.35?'石のアーチ橋':
           z>-64?'小川のほとり':z>-76?'ツリー広場':onTerrace?'展望テラス':z>-92&&x>9.15?'商店街':
           z>court.z+5?'城へ続く小道':'城前の広場';
-        nearView=rig.camMode?null:viewpoints.find(v=>Math.hypot(v.x-x,v.z-z)<=v.radius)??null;
+        nearView=inTailor||rig.camMode?null:viewpoints.find(v=>Math.hypot(v.x-x,v.z-z)<=v.radius)??null;
         viewButton.hidden=!nearView&&!rig.eyeView;
-        const caption=santa.locationLabel()??nearView?.name??current;
+        const caption=inTailor?'仕立て屋さん':santa.locationLabel()??nearView?.name??current;
         if(place.textContent!==caption)place.textContent=caption;
-        if(showMap&&!rig.camMode)map(player.position,player.rotation.y);
+        if(!inTailor&&showMap&&!rig.camMode)map(player.position,player.rotation.y);
       }
-      renderer.render(scene,camera);
+      renderer.render(currentScene(),camera);
       if(coarse&&resCap>1&&elapsed<.5) {
         perfN++;perfTime+=elapsed;
         if(perfTime>3){if(perfTime/perfN>1/34){resCap=1;size();}perfTime=perfN=0;}
@@ -363,11 +476,11 @@ async function play() {
     // Read-only diagnostics for the isolated preview.
     window.townDiagnostics=()=>({
       player:player.position.toArray(), draws:renderer.info.render.calls, triangles:renderer.info.render.triangles,
-      houses:houses.length, webgl:renderer.getContext().getParameter(renderer.getContext().VERSION),
+      houses:houses.length, interior:inTailor?'tailor':null, webgl:renderer.getContext().getParameter(renderer.getContext().VERSION),
       camera:camera.position.toArray().map(v=>+v.toFixed(2)),fov:+camera.fov.toFixed(1),
       rig:{yaw:rig.yaw,pitch:rig.pitch,dist:rig.dist,camMode:rig.camMode,selfie:rig.selfie,zoom:rig.zoom},fx:fx.inspect(),photo:photo.inspect()
     });
-    window.townTest={outfit,bones,RIDE_ARM,DENT,buildDent,WAVE,BROOM_POSE,WAND_ARM,rig,photo,fx,hud,player,season,santa:santa.inspect,door:town.letterDoor,
+    window.townTest={postcards,outfit,bones,RIDE_ARM,DENT,buildDent,WAVE,BROOM_POSE,WAND_ARM,rig,photo,fx,hud,player,season,santa:santa.inspect,arrive:santa.testArrival,door:town.letterDoor,pictures,
       // inspect only: hold the camera at a spot to check something (pass null to let it follow again)
       shot:(from,to)=>{window.__shotCamera=!!from;if(from){camera.position.set(...from);camera.lookAt(...to);}},teleport:(x,z,yaw)=>{player.position.set(x,walkHeight(x,z),z);if(yaw!==undefined)rig.yaw=yaw;rig.update(0,true);}};
   }

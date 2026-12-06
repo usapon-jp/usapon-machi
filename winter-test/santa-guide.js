@@ -1,6 +1,7 @@
 (() => {
   // How the viewer adjusts a scene's camera: drag turns it around the two and raises it, pinch (or the
   // wheel) moves it closer or further. Shared by every Santa scene (strawberry-event.js uses it too).
+  const SIGHT=Array.from({length:14},(_,i)=>.12+i*.06);
   const look={orbit:0,lift:0,zoom:1,on:false,
     begin(){this.orbit=0;this.lift=0;this.zoom=1;this.on=true;points.clear();},end(){this.on=false;points.clear();}};
   const points=new Map();let grab=null;
@@ -112,7 +113,7 @@
     const text=document.createElement('p');text.setAttribute('aria-live','polite');
     const button=document.createElement('button');button.type='button';
     box.append(speaker,text,button);document.body.append(box);
-    const original=new T.Vector3(),target=new T.Vector3(),close=new T.Vector3(),originalView=new T.Quaternion();
+    const original=new T.Vector3(),target=new T.Vector3(),close=new T.Vector3(),originalView=new T.Quaternion(),up=new T.Vector3(0,1,0);
     let active=false,index=0,elapsed=0,heading=0,swing=.22,done=null;
     function show(){
       text.textContent=lines[index];
@@ -151,12 +152,14 @@
           let side=Math.atan2(pair.x-position.x,pair.z-position.z)+Math.PI/2;
           if(Math.sin(side)*(original.x-mx)+Math.cos(side)*(original.z-mz)<0)side+=Math.PI; // the side the camera is already on
           side+=look.orbit;
-          const distance=(camera.aspect<.8?4.3:3.2)+Math.hypot(pair.x-position.x,pair.z-position.z)*.4;
+          // フミオ 2026-12-05: further out (was 4.3 / 3.2), so the two and the place around them show.
+          const distance=(camera.aspect<.8?5.3:3.8)+Math.hypot(pair.x-position.x,pair.z-position.z)*.4;
           // opts.clear(x,z): false where the camera would end up in a wall, a tree or a planter; then turn to the nearest clear side.
           let reach=distance*look.zoom;
           const spot=a=>[mx+Math.sin(a)*reach,mz+Math.cos(a)*reach];
           // A camera spot is good when it stands clear and nothing (a planter, a wall) hides either of them.
-          const sees=(x,z,to)=>[.3,.45,.6,.75,.88].every(u=>opts.clear(x+(to.x-x)*u,z+(to.z-z)*u,.05));
+          // Sampled densely so a thin thing (the chalkboard sign by a door) cannot slip between two samples.
+          const sees=(x,z,to)=>SIGHT.every(u=>opts.clear(x+(to.x-x)*u,z+(to.z-z)*u,.1));
           const good=(x,z)=>opts.clear(x,z)&&sees(x,z,position)&&sees(x,z,pair);
           // Zoomed out into a wall: come closer along the same line first, so the chosen angle stays.
           if(opts.clear&&!good(...spot(side))&&look.zoom>1){
@@ -177,8 +180,11 @@
           }
           const [cx,cz]=spot(side);
           // Nearly level with their faces (under the Santa's hat brim), raised or lowered by a vertical drag.
-          close.set(cx,Math.max(position.y,pair.y)+.6+look.lift,cz);
+          close.set(cx,Math.max(position.y,pair.y)+.85+look.lift,cz);
           target.set(mx,(position.y+pair.y)/2+.55,mz);
+          // opts.shot(aspect): a fixed camera for a scene staged at a known spot ({from,to}); dragging still turns it a little.
+          if(opts.shot){const shot=opts.shot(camera.aspect);close.set(...shot.from);target.set(...shot.to);
+            close.sub(target).applyAxisAngle(up,look.orbit*.6).multiplyScalar(look.zoom).add(target);close.y+=look.lift;}
           // Face each other, turned part of the way toward the camera so both faces show.
           const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=Math.min(1,dt*6);
           const toPair=Math.atan2(pair.x-position.x,pair.z-position.z);
@@ -189,7 +195,7 @@
             opts.facePair(old=>old+wrap(toSanta+wrap(Math.atan2(close.x-pair.x,close.z-pair.z)-toSanta)*.5-old)*turn);
           }
         }else{
-          const distance=(camera.aspect<.8?2.6:2.15)*look.zoom;
+          const distance=(camera.aspect<.8?3.3:2.6)*look.zoom;
           close.set(position.x+Math.sin(heading+swing+look.orbit)*distance,position.y+.8+look.lift,position.z+Math.cos(heading+swing+look.orbit)*distance);
           target.set(position.x,position.y+.6,position.z);
         }

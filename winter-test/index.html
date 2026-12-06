@@ -8,6 +8,8 @@
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./hud.css">
 <link rel="stylesheet" href="./village-ui.css">
+<link rel="stylesheet" href="./login-bonus.css">
+<link rel="stylesheet" href="./postcards.css">
 <script>
 // Test build: with ?movies the progress lives only in memory, so watching scenes never changes the real save.
 if(new URLSearchParams(location.search).has('movies'))try{
@@ -49,6 +51,8 @@ if(new URLSearchParams(location.search).has('movies'))try{
   </div>
   <button id="photoBtn" type="button" aria-label="カメラモード"><svg class="mk-ic" aria-hidden="true"><use href="#mk-camera"/></svg></button>
   <button id="viewpoint" type="button" hidden>景色を見る</button>
+  <button id="tailor-action" type="button" hidden></button>
+  <div id="tailor-fade" aria-hidden="true"></div>
   <p id="help">WASD・矢印で歩く　Shiftでダッシュ　スペースでジャンプ　ドラッグで視点　Pでカメラ</p>
   <div id="camUI">
     <button class="cbtn" id="camBack" type="button" aria-label="カメラモードをおわる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -113,10 +117,17 @@ if(new URLSearchParams(location.search).has('movies'))try{
   <div class="modal" id="mAlbumList">
     <div class="sheet" id="albumListSheet">
       <h2>アルバム</h2>
+      <div id="albumPages" role="tablist"><button type="button" class="on" data-page="photos" role="tab" aria-selected="true">しゃしん</button><button type="button" data-page="postcards" role="tab" aria-selected="false">クリスマスのはがき <span id="postcardCount"></span></button></div>
+      <div id="albumPhotos">
       <div id="albumChips"></div>
       <div id="albumGrid"></div>
       <p id="albumEmpty" hidden>まだ写真がないよ。カメラのボタンで とってみよう</p>
       <p class="small">この端末のブラウザに 季節ごとに新しい順で60まいまで のこります（★は のこります）</p>
+      </div>
+      <div id="albumPostcards" hidden>
+        <p class="pc-lead">いちごサンタを お家に とどけると、お礼の はがきが もらえるよ</p>
+        <div id="postcardGrid"></div>
+      </div>
       <div class="actions"><button class="btn sub" id="btnAlbumListClose" type="button">とじる</button></div>
     </div>
   </div>
@@ -134,6 +145,22 @@ if(new URLSearchParams(location.search).has('movies'))try{
     </div>
   </div>
 
+  <div class="modal" id="mPostcard">
+    <div class="sheet" id="postcardSheet">
+      <div class="pc-stage"><button type="button" class="pc-card" id="postcardCard" aria-label="はがきを うらがえす">
+        <div class="pc-face pc-front"><img id="postcardFront" alt=""></div>
+        <div class="pc-face pc-back" id="postcardBack"></div>
+      </button></div>
+      <p id="postcardCap"></p>
+      <div class="actions">
+        <button class="btn" id="btnPostcardFlip" type="button">うらがえす</button>
+        <button class="btn sub" id="btnPostcardClose" type="button">もどる</button>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" id="postcardGet" hidden><img alt=""><span><b>おれいの はがき GET！</b><em></em></span></button>
+
   <div class="modal" id="mHelp">
     <div class="sheet" id="helpSheet">
       <h2>あそびかた</h2>
@@ -148,6 +175,7 @@ if(new URLSearchParams(location.search).has('movies'))try{
         <p><b>右下のボタン</b> ダッシュ・ジャンプ・カメラ</p>
         <p><b>画面をドラッグ</b> 見るむき　<b>2本指</b> ちかく・とおく</p>
       </div>
+      <div id="helpItems" aria-label="もちもの"></div>
       <p class="small">ツリー広場で、いちごサンタに話しかけられます。</p>
       <p class="small">「景色を見る」が出たら、その場所のながめを ゆっくり見られます。写真は「アルバム」に のこります。</p>
       <div class="actions"><button class="btn sub" id="btnWinterReset" type="button">はじめからやり直す</button><button class="btn sub" id="btnTourReplay" type="button">カメラのせつめいを見る</button><button class="btn" id="btnHelpClose" type="button">とじる</button></div>
@@ -159,6 +187,7 @@ if(new URLSearchParams(location.search).has('movies'))try{
 <script src="./season-album-store.js"></script>
 <script src="./santa-guide.js"></script>
 <script src="./season-tools.js"></script>
+<script src="./winter-coins.js"></script>
 <script type="module" src="./game.js"></script>
 <script>
 (()=>{

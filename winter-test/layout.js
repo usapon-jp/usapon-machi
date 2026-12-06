@@ -128,7 +128,9 @@ export const terraceWalls=[
   [[25.45,-121.7],[27.4,-121.3],[29.25,-120.15]]
 ];
 export const benches=[
-  {x:-2.93,z:-74.15,yaw:1.37},
+  // Out of the walk between the bear house and the tree (it stood in the way to the west street): the plaza's
+  // south edge along the low wall by the river, facing the tree (フミオ: the bear plush in the window stays in view).
+  {x:-2.1,z:-66.8,yaw:Math.PI},
   {x:2.82,z:-77.65,yaw:.30},
   {x:25.25,z:-104.95,yaw:.22}
 ];
@@ -279,8 +281,15 @@ export const easels=santaDestinations.flatMap(santa=>{
   if(!entry)return [];
   const {u=entry.x+entry.doorWidth/2+.80,v=entry.end+.30,turn=-.25}=santa.easel??{};
   const s=Math.sin(house.yaw),c=Math.cos(house.yaw);
-  return [{id:santa.id,house,u,v,x:house.x+u*c+v*s,z:house.z-u*s+v*c,yaw:house.yaw+turn,w:.74,d:.46}];
+  return [{id:santa.id,house,u,v,x:house.x+u*c+v*s,z:house.z-u*s+v*c,yaw:house.yaw+turn,w:1.10,d:.66,shown:false}];
 });
+// The tailor's 営業中 sign, the same stand in other colours (christmas-pictures.js): right of its door,
+// so the spools in the left window stay in view. Up once a Santa has shown Piyo the shop (movie M2).
+{
+  const house=houses.find(h=>h.id==='tailor'),entry=entrancesFor(house)[0];
+  const u=entry.x+entry.doorWidth/2+.80,v=entry.end+.30,s=Math.sin(house.yaw),c=Math.cos(house.yaw);
+  easels.push({id:'tailor-open',house,u,v,x:house.x+u*c+v*s,z:house.z-u*s+v*c,yaw:house.yaw-.25,w:1.10,d:.66,shown:false});
+}
 
 export function bridgeHeight(z) {
   const h=clamp((z-bridge.a)/(bridge.b-bridge.a),0,1);
@@ -318,7 +327,7 @@ export function canWalk(x,z,r=.29) {
   if(inHouse(x,z,teaBay,r)||inHouse(x,z,giftDisplay,r))return false;
   if(inHouse(x,z,teaStall,r))return false;
   if(benches.some(h=>inHouse(x,z,{...h,w:1.72,d:.56},r)))return false;
-  if(easels.some(e=>inHouse(x,z,e,r)))return false;
+  if(easels.some(e=>e.shown&&inHouse(x,z,e,r)))return false; // only once its sign is up (christmas-pictures.js)
   if(Math.abs(z-hillGate.z)<hillGate.depth/2+r && Math.abs(x-hillGate.x)<hillGate.width/2+r &&
     Math.abs(x-hillGate.x)>hillGate.halfOpening-r)return false;
   if(squaredDistanceToPath(x,z,squareBank)<(.22+r)**2 || squaredDistanceToPath(x,z,terraceRail)<(.22+r)**2 || builtTerraceWalls.some(line=>{
