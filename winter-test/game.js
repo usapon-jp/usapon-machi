@@ -9,6 +9,7 @@ import { createCamEffects } from './cam-effects.js';
 import {createSantaOutfit} from './piyo-santa-outfit.js';
 import {createWardrobeUI} from './wardrobe-ui.js';
 import {createChristmasSeason} from './christmas-season.js';
+import {createMissions} from './missions.js';
 import {createSantaParty} from './strawberry-event.js';
 import {santaDestinations} from './santa-destinations.js';
 import {buildTailorShop, nearTailorDoor, tailorExit, tailorHouse} from './tailor-shop.js';
@@ -222,9 +223,12 @@ async function play() {
   photo.setFx(fx);
   const outfit=createSantaOutfit(body);
   const wardrobe=createWardrobeUI({hud,outfit});
-  // ひかりのたね: 5 trial seeds with the stick (the first letter), then 2 more for each other Santa taken home.
+  // ひかりのたね: 5 trial seeds with the stick (the first letter), then 2 more for each other Santa taken home,
+  // and 2 for each やってみよう that gives seeds (missions.js).
+  let missions=null;
   const seedTotal=()=>3+2*santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id)&&
-    (definition.id==='letter'?window.VillageSeasons.owns('letter-found'):window.VillageSeasons.owns('santa-letter-'+definition.id))).length;
+    (definition.id==='letter'?window.VillageSeasons.owns('letter-found'):window.VillageSeasons.owns('santa-letter-'+definition.id))).length+
+    (missions?.seeds()??0);
   const season=createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,closet:wardrobe,letterDoor:town.letterDoor,fir:town.fir,seedTotal,
     tailorOpen:()=>pictures.reveal('tailor-open'), // the 営業中 sign pops up as the coin scene ends (M2)
     otherSantas:()=>santa.inspect().santas.filter(other=>other.visible).map(other=>other.actor),
@@ -264,6 +268,9 @@ async function play() {
   season.letterHome(); // saves from before coins: the coin scene comes once
   checkAllHome(); // saves from before the broom moved to the last Santa
   // ログインボーナス（login-bonus.js）: shown only while Piyo is free, never during a talk or a scene.
+  // やってみよう（missions.js）: the banner waits for the same quiet moments as the login bonus.
+  missions=createMissions({hud,lights:season.lights,player,camera,lettersDone:()=>window.SantaLetters.done(),
+    calm:()=>!tailorTransition&&!rig.eyeView&&!santa.busy()&&!season.meeting.active()&&!season.teaching()});
   const loginBonus=createLoginBonus({hud,calm:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!santa.busy()&&!season.meeting.active()&&!season.teaching()});
 
 
@@ -440,7 +447,7 @@ async function play() {
       else move(dt,t);
       season.update(dt,t);
       santa.update(dt);pictures.update(dt);
-      loginBonus.update(dt);
+      loginBonus.update(dt);missions.update(dt);
       if(santa.active())santa.frameCamera();
       else{
         if(!window.__shotCamera){rig.update(dt,false,santa.companion());season.lessonCamera(dt);}
@@ -491,7 +498,7 @@ async function play() {
       camera:camera.position.toArray().map(v=>+v.toFixed(2)),fov:+camera.fov.toFixed(1),
       rig:{yaw:rig.yaw,pitch:rig.pitch,dist:rig.dist,camMode:rig.camMode,selfie:rig.selfie,zoom:rig.zoom},fx:fx.inspect(),photo:photo.inspect()
     });
-    window.townTest={postcards,outfit,bones,RIDE_ARM,DENT,buildDent,WAVE,BROOM_POSE,WAND_ARM,rig,photo,fx,hud,player,season,santa:santa.inspect,arrive:santa.testArrival,door:town.letterDoor,pictures,
+    window.townTest={missions,postcards,outfit,bones,RIDE_ARM,DENT,buildDent,WAVE,BROOM_POSE,WAND_ARM,rig,photo,fx,hud,player,season,santa:santa.inspect,arrive:santa.testArrival,door:town.letterDoor,pictures,
       // inspect only: hold the camera at a spot to check something (pass null to let it follow again)
       shot:(from,to)=>{window.__shotCamera=!!from;if(from){camera.position.set(...from);camera.lookAt(...to);}},teleport:(x,z,yaw)=>{player.position.set(x,walkHeight(x,z),z);if(yaw!==undefined)rig.yaw=yaw;rig.update(0,true);}};
   }

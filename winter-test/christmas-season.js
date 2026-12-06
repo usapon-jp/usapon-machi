@@ -175,6 +175,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   function sayGoodbye(){
     giveGift([
       'じょうず！ これで ピヨちゃんも\nまほうつかいだね。',
+      'たねを つかいきっても だいじょうぶ。\n「やってみよう」を クリアすると\nまた もらえるよ。',
       'じつはね、ほかにも\n迷子の 仲間が いるの。',
       '町で みつけたら、\n声を かけてあげてね！'
     ],-1,null,endLesson,{last:'まかせて！'});
@@ -362,7 +363,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     if(kind==='seeds'){
       card.querySelector('#item-title').textContent='ひかりのたね';
       card.querySelector('#item-picture').innerHTML=seedPicture();
-      card.querySelector('#item-text').textContent='スティックを もって、街灯や もみの木、橋、家の のき下、\n広場の 大きな ツリーの そばへ いくと「ひからせる」が でるよ。\n光らせると たねを 1こ つかうよ（大きな ツリーは 3こ）。\nはじめは 5こ。いちごサンタを 送りとどけるたびに 2こ ふえるよ。\nあかりを けすと たねは もどるから、すきな ところを かざってね。';
+      card.querySelector('#item-text').textContent='スティックを もって、街灯や もみの木、橋、家の のき下、\n広場の 大きな ツリーの そばへ いくと「ひからせる」が でるよ。\n光らせると たねを 1こ つかうよ（大きな ツリーは 3こ）。\nはじめは 5こ。いちごサンタを 送りとどけたり、\n「やってみよう」を クリアすると ふえるよ。\nあかりを けすと たねは もどるから、すきな ところを かざってね。';
       hud.openModal('mItem');return;
     }
     const stick=kind==='stick';
@@ -540,13 +541,14 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   sparkButton.onclick=()=>{
     if(!magic.cast(false))return;
     lessonEvent('spark');
+    dispatchEvent(new CustomEvent('winter-magic',{detail:{kind:'spark'}})); // やってみよう (missions.js)
     window.WinterAudio?.sfx('sparkle');
     if(delivered&&!lit&&nearLantern()){
       lit=true;seasons.grant('lantern-lit');letterDoor.lanternColor(wandColor,true);light.intensity=3;
       setTimeout(()=>{magic.twinkle(lantern,24);window.WinterAudio?.sfx('seed');if(!lesson)hud.toast('ランタンに あかりが ともった！',3200);lessonEvent('lantern');},520);
     }
   };
-  fireButton.onclick=()=>{if(magic.cast(true)){window.WinterAudio?.sfx('firework');lessonEvent('fire');}};
+  fireButton.onclick=()=>{if(magic.cast(true)){window.WinterAudio?.sfx('firework');lessonEvent('fire');dispatchEvent(new CustomEvent('winter-magic',{detail:{kind:'fire'}}));}};
   // Where the stick buttons sit (as dock() in the Halloween village): the stick above the camera button,
   // clear of the other round buttons; the spells in a row above it.
   let dockKey='';
@@ -574,7 +576,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   lightButton.onclick=()=>{
     if(!lightSpot||!magic.holding())return;
     const spot=lightSpot,result=lights.toggle(spot,seedTotal());
-    if(result==='short'){hud.toast('ひかりのたねが たりないよ\nいちごサンタを 送りとどけると ふえるよ',3200);return;}
+    if(result==='short'){hud.toast('ひかりのたねが たりないよ\n「やってみよう」や お手紙で ふえるよ',3200);return;}
     magic.cast(false);
     if(result==='on'){window.WinterAudio?.sfx('seed');setTimeout(()=>{magic.twinkle({x:spot.x,y:player.position.y+2,z:spot.z},26);lessonEvent('light');},520);}
   };
@@ -773,7 +775,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   }
   const scenes={active:()=>meeting.active()||dressing.active()||!!giftScene||celebration.active(),
     frame:dt=>{meeting.frame(dt);dressing.frame(dt);giftScene?.frame(dt);celebration.frame(dt);}};
-  return {RIDE_BROOM,update,deliver,wandHeld:()=>magic.holding(),wandHand:magic.hand,allSantasHome,letterHome,up,down,teaching:()=>!!lesson,celebration,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,movie,lessonCamera,
+  return {RIDE_BROOM,lights,update,deliver,wandHeld:()=>magic.holding(),wandHand:magic.hand,allSantasHome,letterHome,up,down,teaching:()=>!!lesson,celebration,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,movie,lessonCamera,
     land:()=>{flying=false;flightHeight=0;document.body.classList.remove('flying');}};
 }
 
