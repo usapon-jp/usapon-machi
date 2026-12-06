@@ -78,7 +78,7 @@ export function createMissions({hud,lights,player,camera,calm,lettersDone}){
   function announce(item){queue.push(item);}
   function pump(dt){
     if(showing>0){showing-=dt;if(showing<=0){banner.classList.remove('on');setTimeout(()=>{if(showing<=0)banner.hidden=true;},350);}return;}
-    if(!queue.length||hud.anyModal()||!calm())return;
+    if(!queue.length||hud.anyModal()||!calm()||document.querySelector('#toast.on,#postcardGet.on,#hint-box.on'))return;
     const item=queue.shift();
     banner.querySelector('.mg-icon').innerHTML=item.icon;
     banner.querySelector('b').textContent=item.title;

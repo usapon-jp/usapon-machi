@@ -270,3 +270,8 @@ body.cammode .magic-button,.magic-button[hidden],.santa-meeting-open .magic-butt
 #winter-broom.on{background:linear-gradient(180deg,#ffa23d,#f06a14);border-color:#ffe2a8;box-shadow:0 3px 0 #a63f00,0 0 16px rgba(255,160,60,.7)}
 @media(pointer:coarse){#winter-broom.on{background:rgba(255,255,255,.34);border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.45),0 0 12px rgba(255,226,168,.7)}}
 #wand-light svg{width:14px;height:14px;vertical-align:-2px;margin-right:3px;fill:#ffd36b}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+  #santa-talk, #season-actions, #tailor-action, #wand-light {
+    bottom: max(16px, calc(env(safe-area-inset-bottom) + 12px));
+  }
+}
