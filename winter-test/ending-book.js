@@ -10,6 +10,21 @@
 
 import * as T from 'three';
 import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
+import {
+  bounds as MAP_BOUNDS,
+  bridge as MAP_BRIDGE,
+  castle as MAP_CASTLE,
+  court as MAP_COURT,
+  hillGate as MAP_HILL_GATE,
+  houses as MAP_HOUSES,
+  paths as MAP_PATHS,
+  riverWidth as mapRiverWidth,
+  riverZ as mapRiverZ,
+  squares as MAP_SQUARES,
+  streetLamps as MAP_LAMPS,
+  tree as MAP_TREE,
+  treeSquare as MAP_TREE_SQUARE,
+} from './layout.js';
 
 // Centralized Japanese strings for future localization.
 const TEXT = {
@@ -31,137 +46,158 @@ const TEXT = {
   thanksReplay: 'もういちど みる',
 };
 
-// All 9 story stops (8 houses + Tree Plaza finale) laid out along a winding S-curve road across the open pop-up book!
-// Units: 1 unit = 1 cm (open book: 136 x 94 cm, hero Piyo ~3.4 cm tall).
+// Real Usapon Village (layout.js) -> Open Pop-Up Book (140 x 112 cm) coordinate transform!
+// Keeps North (Castle) at top (-Z), South (North Gate) at bottom (+Z), matching the in-game map.
+const BOOK_W = 140;
+const HALF_W = BOOK_W / 2;
+const BOOK_D = 112;
+const PAGE_H = 2.6;
+const COVER_T = 0.72;
+
+const MAP_CX = 9.5;
+const MAP_CZ = -89.0;
+const MAP_SX = 1.08;
+const MAP_SZ = 0.92;
+const toBookX = (vx) => (vx - MAP_CX) * MAP_SX;
+const toBookZ = (vz) => (vz - MAP_CZ) * MAP_SZ;
+
+const HERO_HOUSE_IDS = new Set([
+  'letter', 'gift', 'rabbit-pair', 'chimney', 'lanterns', 'books', 'keeper', 'shelter', 'mill',
+]);
+
+// All 9 story stops placed at their REAL Usapon Village (layout.js) positions!
 const STOPS = [
   {
     id: 'letter',
+    layoutId: 'letter',
     img: './assets/ending/letter.png',
     title: '緑のドアのお家',
     caption: 'いちばん さいしょに お手紙を とどけたよ',
     duration: 7.4,
     mood: 0.0, // morning
-    road: [-28, 24.5],
-    house: [-30.5, 14.5, 0.14],
-    cutout: [-21.5, 16.0, -0.18],
-    camDist: 26,
-    camYaw: -0.12,
+    road: [toBookX(-1.4), toBookZ(-74.2)],
+    house: [toBookX(-0.82), toBookZ(-79.6), 0.08],
+    cutout: [toBookX(4.8), toBookZ(-79.2), -0.22],
+    camDist: 25,
+    camYaw: -0.32,
   },
   {
     id: 'gift',
+    layoutId: 'gift',
     img: './assets/ending/gift.png',
     title: 'くまさんのいるお家',
     caption: 'くまさんも 「おかえり」って よろこんでいたね',
     duration: 6.4,
-    mood: 0.08,
-    road: [-9, 22.0],
-    house: [-11.5, 12.2, 0.06],
-    cutout: [-2.8, 13.8, -0.12],
-    camDist: 25.5,
-    camYaw: -0.05,
-  },
-  {
-    id: 'books',
-    img: './assets/ending/books.png',
-    title: '本屋さん',
-    caption: 'すてきな 絵本の においが いっぱいだったよ',
-    duration: 6.4,
-    mood: 0.22,
-    road: [11, 20.5],
-    house: [10.5, 11.2, -0.08],
-    cutout: [19.0, 12.8, -0.18],
-    camDist: 25.5,
-    camYaw: 0.08,
-  },
-  {
-    id: 'lanterns',
-    img: './assets/ending/lanterns.png',
-    title: 'ランタン屋さん',
-    caption: 'ランタンの あかりみたいに こころが ぽかぽか',
-    duration: 6.6,
-    mood: 0.52, // warm golden dusk
-    road: [30.5, 15.0],
-    house: [34.5, 6.4, -0.24],
-    cutout: [25.0, 7.6, 0.18],
-    camDist: 26,
-    camYaw: 0.18,
+    mood: 0.10,
+    road: [toBookX(-1.4), toBookZ(-63.4)],
+    house: [toBookX(-6.35), toBookZ(-70.1), 0.36],
+    cutout: [toBookX(-13.8), toBookZ(-67.8), 0.24],
+    camDist: 21.5,
+    camYaw: 0.56,
   },
   {
     id: 'rabbit-pair',
+    layoutId: 'rabbit-pair',
     img: './assets/ending/rabbit-pair.png',
     title: 'ふたりのお家',
     caption: '青緑と 紫の 玄関。ふたり なかよしだね！',
     duration: 7.0,
-    mood: 0.72, // dusk glow
-    road: [25.5, -5.2],
-    house: [25.5, -14.8, -0.1],
-    cutout: [36.2, -11.2, -0.26],
-    cutoutHeight: 6.2,
-    camDist: 29,
-    camYaw: 0.12,
+    mood: 0.34,
+    road: [toBookX(24.0), toBookZ(-67.6)],
+    house: [toBookX(24.0), toBookZ(-74.15), -0.10],
+    cutout: [toBookX(33.2), toBookZ(-71.2), -0.26],
+    cutoutHeight: 6.0,
+    camDist: 28.5,
+    camYaw: 0.14,
   },
   {
     id: 'firewood',
+    layoutId: 'chimney',
     img: './assets/ending/firewood.png',
     title: '軒下に薪のお家',
     caption: '軒下の 薪と ぽかぽか あったかい お家',
     duration: 6.4,
-    mood: 0.92, // deep twilight
-    road: [10.5, -7.2],
-    house: [11.5, -16.2, -0.06],
-    cutout: [19.2, -13.6, -0.18],
-    camDist: 26,
-    camYaw: 0.06,
+    mood: 0.62, // warm afternoon -> dusk
+    road: [toBookX(20.6), toBookZ(-81.2)],
+    house: [toBookX(24.85), toBookZ(-86.8), -0.46],
+    cutout: [toBookX(16.6), toBookZ(-86.0), 0.22],
+    camDist: 25.5,
+    camYaw: -0.28,
+  },
+  {
+    id: 'lanterns',
+    layoutId: 'lanterns',
+    img: './assets/ending/lanterns.png',
+    title: 'ランタン屋さん',
+    caption: 'ランタンの あかりみたいに こころが ぽかぽか',
+    duration: 6.6,
+    mood: 0.90, // warm golden dusk
+    road: [toBookX(28.2), toBookZ(-85.5)],
+    house: [toBookX(31.6), toBookZ(-91.7), -0.45],
+    cutout: [toBookX(38.6), toBookZ(-89.2), -0.28],
+    camDist: 25.5,
+    camYaw: -0.24,
+  },
+  {
+    id: 'books',
+    layoutId: 'books',
+    img: './assets/ending/books.png',
+    title: '本屋さん',
+    caption: 'すてきな 絵本の においが いっぱいだったよ',
+    duration: 6.4,
+    mood: 1.18, // deep golden twilight
+    road: [toBookX(2.0), toBookZ(-85.6)],
+    house: [toBookX(1.45), toBookZ(-91.96), 0.12],
+    cutout: [toBookX(8.6), toBookZ(-90.4), -0.20],
+    camDist: 25.5,
+    camYaw: 0.08,
   },
   {
     id: 'bell',
+    layoutId: 'keeper',
     img: './assets/ending/bell.png',
     title: '真鍮の鐘のお家',
     caption: '坂の 上まで いっしょに のぼったね！',
     duration: 6.6,
-    mood: 1.35, // twilight -> night
-    road: [-15.5, -7.8],
-    house: [-17.0, -16.8, 0.14],
-    cutout: [-8.8, -14.2, -0.14],
-    camDist: 26.5,
-    camYaw: -0.1,
+    mood: 1.48, // twilight -> night
+    road: [toBookX(3.8), toBookZ(-101.8)],
+    house: [toBookX(3.3), toBookZ(-108.5), 0.16],
+    cutout: [toBookX(10.6), toBookZ(-106.5), -0.18],
+    camDist: 26,
+    camYaw: -0.08,
   },
   {
     id: 'sparrow',
+    layoutId: 'shelter',
     img: './assets/ending/sparrow.png',
     title: 'すずめのいるお家',
     caption: 'まどべの すずめさんも 「ちゅん♪ ありがとう」',
     duration: 8.6,
-    mood: 1.72, // starry night
-    road: [-31.0, -13.0],
-    house: [-33.5, -21.8, 0.16],
-    cutout: [-23.6, -18.8, -0.18],
-    camDist: 23.5,
-    camYaw: -0.14,
+    mood: 1.76, // starry night right below the Castle!
+    road: [toBookX(29.2), toBookZ(-106.4)],
+    house: [toBookX(29.75), toBookZ(-113.4), 0.16],
+    cutout: [toBookX(37.6), toBookZ(-110.8), -0.18],
+    camDist: 21.0,
+    camYaw: 0.48,
   },
   {
     id: 'finale',
+    layoutId: 'tree',
     img: null,
     title: 'ツリー広場',
     caption: 'みんなの お手紙が そろって、大きな ツリーが かがやいたよ！',
-    duration: 8.4,
-    mood: 2.0, // full starry Christmas night
-    road: [0, -17.5],
-    house: [0, -28.0, 0],
+    duration: 8.6,
+    mood: 2.0, // full starry Christmas night!
+    road: [toBookX(3.2), toBookZ(-66.8)],
+    house: [toBookX(MAP_TREE.x + 1.8), toBookZ(MAP_TREE.z + 0.6), 0],
     cutout: null,
     camDist: 44,
-    camYaw: 0,
+    camYaw: 0.04,
   },
 ];
 
 const COVER_DURATION = 5.6;
 const CLOSING_DURATION = 3.4;
-
-const BOOK_W = 136;
-const HALF_W = BOOK_W / 2;
-const BOOK_D = 94;
-const PAGE_H = 2.6;
-const COVER_T = 0.72;
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -432,7 +468,7 @@ function makeTableTexture() {
   return tex;
 }
 
-// Hand-printed snow village ground map painted onto one large watercolor-and-cobblestone sheet!
+// Hand-printed REAL Usapon Village map (directly from layout.js!) painted onto one cotton-paper spread!
 function makePrintedGroundTexture(P2, paperSheet, roadPts, riverPts) {
   const W = 1536, H = Math.round((1536 * BOOK_D) / BOOK_W);
   const c = document.createElement('canvas');
@@ -443,9 +479,17 @@ function makePrintedGroundTexture(P2, paperSheet, roadPts, riverPts) {
   const pxPerUnit = W / BOOK_W;
   const r = P2.rng(202612);
 
-  // Soft snow-cream paper base (slightly cool cream so warm lights & lilac snow shadows shine)
-  g.fillStyle = '#f2f0eb';
+  // Soft snow-cream paper base (matches the warm parchment tone of the in-game map!)
+  g.fillStyle = '#f3efe6';
   g.fillRect(0, 0, W, H);
+
+  // Subtle snowy-meadow watercolor tint south of the castle hillside (like makeMap in game.js!)
+  const hillLineY = toY(toBookZ(MAP_COURT.z - 5));
+  const hillGrad = g.createLinearGradient(0, 0, 0, hillLineY + 70);
+  hillGrad.addColorStop(0, 'rgba(202, 212, 232, 0.34)');
+  hillGrad.addColorStop(1, 'rgba(243, 239, 230, 0)');
+  g.fillStyle = hillGrad;
+  g.fillRect(0, 0, W, hillLineY + 70);
 
   // Subtle watercolor snow washes (cool pale lavender-blue & soft cream drifts)
   for (let i = 0; i < 42; i++) {
@@ -455,23 +499,12 @@ function makePrintedGroundTexture(P2, paperSheet, roadPts, riverPts) {
     const cool = i % 3 !== 0;
     grad.addColorStop(0, cool ? 'rgba(196, 208, 232, 0.22)' : 'rgba(235, 224, 210, 0.18)');
     grad.addColorStop(0.75, cool ? 'rgba(182, 198, 224, 0.12)' : 'rgba(224, 212, 198, 0.08)');
-    grad.addColorStop(1, 'rgba(242, 240, 235, 0)');
+    grad.addColorStop(1, 'rgba(243, 239, 230, 0)');
     g.fillStyle = grad;
     g.beginPath(); g.arc(cx, cy, rad, 0, Math.PI * 2); g.fill();
   }
 
-  // Printed snow-drift contour edges (torn-paper layered washes)
-  g.strokeStyle = 'rgba(164, 178, 206, 0.24)';
-  g.lineWidth = 2.2;
-  for (let i = 0; i < 18; i++) {
-    const x0 = r() * W, y0 = r() * H, len = 120 + r() * 200;
-    g.beginPath();
-    g.moveTo(x0, y0);
-    g.quadraticCurveTo(x0 + len * 0.5, y0 - 16 - r() * 24, x0 + len, y0 + (r() - 0.5) * 18);
-    g.stroke();
-  }
-
-  // Blue watercolor river ribbon flowing gently across the mid-village (under the bridge by ふたりのお家)
+  // Real Usapon Village curving river directly from layout.js (riverZ & riverWidth)!
   g.save();
   g.lineCap = 'round'; g.lineJoin = 'round';
   const strokePoly = (pts, width, color) => {
@@ -481,11 +514,11 @@ function makePrintedGroundTexture(P2, paperSheet, roadPts, riverPts) {
     pts.forEach(([x, z], i) => (i === 0 ? g.moveTo(toX(x), toY(z)) : g.lineTo(toX(x), toY(z))));
     g.stroke();
   };
-  strokePoly(riverPts, 7.6, '#d9e3ec'); // snowy bank lip
-  strokePoly(riverPts, 6.0, '#7ea8bf'); // main watercolor river
-  strokePoly(riverPts, 4.1, '#92bbd0'); // lighter inner stream
-  // River ripples
-  g.strokeStyle = 'rgba(245, 250, 255, 0.45)';
+  strokePoly(riverPts, 7.6, '#d9e3ec'); // snowy stone bank lip
+  strokePoly(riverPts, 6.0, '#78a5b5'); // in-game river teal-blue
+  strokePoly(riverPts, 4.1, '#8fb9c9'); // lighter winter current
+  // Gentle white water ripples + waterwheel foam near mill
+  g.strokeStyle = 'rgba(245, 250, 255, 0.52)';
   g.lineWidth = 1.8;
   for (let i = 0; i < riverPts.length - 1; i += 2) {
     const [x, z] = riverPts[i];
@@ -495,54 +528,88 @@ function makePrintedGroundTexture(P2, paperSheet, roadPts, riverPts) {
   }
   g.restore();
 
-  // Tree Plaza circular cobblestone square around (0, -25)
+  // ALL real village squares (Tree Plaza outline, Castle Court, etc.) directly from layout.js!
   g.save();
-  const px = toX(0), py = toY(-25.5);
-  const prx = 18.5 * pxPerUnit, pry = 12.2 * pxPerUnit;
-  g.fillStyle = '#e5d4be';
-  g.beginPath(); g.ellipse(px, py, prx + 8, pry + 6, 0, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#d8be9e';
-  g.beginPath(); g.ellipse(px, py, prx, pry, 0, 0, Math.PI * 2); g.fill();
-  // Concentric cobblestone rings inside plaza
-  g.strokeStyle = 'rgba(132, 98, 72, 0.28)';
-  g.lineWidth = 1.6;
-  for (let ring = 1; ring <= 4; ring++) {
-    const k = ring / 4.4;
-    g.beginPath(); g.ellipse(px, py, prx * k, pry * k, 0, 0, Math.PI * 2); g.stroke();
+  for (const sq of MAP_SQUARES) {
+    g.beginPath();
+    if (sq.outline) {
+      sq.outline.forEach(([vx, vz], i) => {
+        const sx = toX(toBookX(vx)), sy = toY(toBookZ(vz));
+        if (i === 0) g.moveTo(sx, sy); else g.lineTo(sx, sy);
+      });
+      g.closePath();
+    } else {
+      g.ellipse(
+        toX(toBookX(sq.x)), toY(toBookZ(sq.z)),
+        sq.rx * MAP_SX * pxPerUnit, sq.rz * MAP_SZ * pxPerUnit,
+        0, 0, Math.PI * 2
+      );
+    }
+    g.fillStyle = '#e5d4be';
+    g.fill();
+    g.strokeStyle = 'rgba(255, 252, 246, 0.85)';
+    g.lineWidth = 5;
+    g.stroke();
+  }
+  // Concentric cobblestone rings inside Tree Plaza
+  const tpx = toX(toBookX(MAP_TREE_SQUARE.x)), tpy = toY(toBookZ(MAP_TREE_SQUARE.z));
+  const tprx = MAP_TREE_SQUARE.rx * MAP_SX * pxPerUnit, tpry = MAP_TREE_SQUARE.rz * MAP_SZ * pxPerUnit;
+  g.strokeStyle = 'rgba(132, 98, 72, 0.25)';
+  g.lineWidth = 1.5;
+  for (let ring = 1; ring <= 3; ring++) {
+    const k = ring / 3.4;
+    g.beginPath(); g.ellipse(tpx, tpy, tprx * k, tpry * k, 0, 0, Math.PI * 2); g.stroke();
   }
   g.restore();
 
-  // Winding cobblestone road with pale torn-snow border
+  // ALL real Usapon Village cobblestone paths directly from layout.js!
   g.save();
   g.lineCap = 'round'; g.lineJoin = 'round';
-  strokePoly(roadPts, 6.4, 'rgba(255, 252, 246, 0.85)'); // crisp snow rim
-  strokePoly(roadPts, 5.1, '#d8be9e'); // warm sandstone cobble base
-  strokePoly(roadPts, 4.1, '#e2ccb0'); // lighter middle crown
-  // Individual hand-stamped cobblestones along the route!
+  for (const p of MAP_PATHS) {
+    const bPts = p.points.map(([vx, vz]) => [toBookX(vx), toBookZ(vz)]);
+    const w = Math.max(2.2, p.width * 0.96);
+    strokePoly(bPts, w + 1.3, 'rgba(255, 252, 246, 0.80)');
+    strokePoly(bPts, w, '#d8be9e');
+    strokePoly(bPts, w * 0.78, '#e3ceb2');
+  }
+
+  // Stamp crisp cobblestones along Piyo & Santa's story walk route!
   for (let i = 0; i < roadPts.length - 1; i++) {
     const [x0, z0] = roadPts[i], [x1, z1] = roadPts[i + 1];
     const seg = Math.hypot(x1 - x0, z1 - z0);
-    const steps = Math.max(1, Math.round(seg / 0.85));
+    const steps = Math.max(1, Math.round(seg / 0.95));
     const ang = Math.atan2(z1 - z0, x1 - x0);
     for (let s = 0; s < steps; s++) {
       const u = s / steps;
       const cx = lerp(x0, x1, u), cz = lerp(z0, z1, u);
-      for (const side of [-1.25, 0, 1.25]) {
-        const ox = cx - Math.sin(ang) * (side + (r() - 0.5) * 0.45);
-        const oz = cz + Math.cos(ang) * (side + (r() - 0.5) * 0.45);
+      for (const side of [-1.05, 0, 1.05]) {
+        const ox = cx - Math.sin(ang) * (side + (r() - 0.5) * 0.35);
+        const oz = cz + Math.cos(ang) * (side + (r() - 0.5) * 0.35);
         g.save();
         g.translate(toX(ox), toY(oz));
         g.rotate(ang + (r() - 0.5) * 0.25);
-        g.fillStyle = r() > 0.5 ? 'rgba(196, 165, 134, 0.46)' : 'rgba(244, 232, 214, 0.52)';
-        g.strokeStyle = 'rgba(130, 96, 74, 0.24)';
+        g.fillStyle = r() > 0.5 ? 'rgba(196, 165, 134, 0.44)' : 'rgba(244, 232, 214, 0.48)';
+        g.strokeStyle = 'rgba(130, 96, 74, 0.22)';
         g.lineWidth = 1;
         g.beginPath();
-        g.roundRect(-5, -3.5, 10, 7, 2.5);
+        g.roundRect(-4.5, -3, 9, 6, 2);
         g.fill(); g.stroke();
         g.restore();
       }
     }
   }
+
+  // Vintage storybook map calligraphy labels (matching makeMap() in game.js!)
+  g.font = '700 18px "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", sans-serif';
+  g.fillStyle = 'rgba(105, 77, 67, 0.45)';
+  g.textAlign = 'center';
+  const mapLabel = (txt, vx, vz) => g.fillText(txt, toX(toBookX(vx)), toY(toBookZ(vz)));
+  mapLabel('北門', -8, -40.5);
+  mapLabel('水車', -11.5, -57.2);
+  mapLabel('ツリー広場', -8, -63.5);
+  mapLabel('商店街', 28, -81.5);
+  mapLabel('城門', 9.5, -118.5);
+  mapLabel('うさぽん城', 18, -131.5);
   g.restore();
 
   // Soft center gutter crease shadow along x = 0 (makes it unmistakably an open picture book!)
@@ -677,6 +744,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
     snowParticles: null,
     plazaLight: null,
     sparrowLight: null,
+    waterwheelPivot: null,
   };
 
   // DOM elements
@@ -904,23 +972,53 @@ export function createEndingBook({ onStateChange = null } = {}) {
     });
   }
 
+  function loadGlb(url) {
+    return new GLTFLoader()
+      .loadAsync(new URL(url, import.meta.url).href)
+      .then((gltf) => gltf.scene)
+      .catch(() => null);
+  }
+
   function preload() {
     if (depsPromise) return depsPromise;
     depsPromise = (async () => {
-      const [P2, P3, PM, assets, sparrowRes, ...imgs] = await Promise.all([
+      const [
+        P2, P3, PM, assets, props,
+        sparrowRes, gateRes, castleRes, firRes, lampRes, signRes, broomRes,
+        piyoImg, santaImg,
+        ...imgs
+      ] = await Promise.all([
         import('./papercraft/paperkit-2d.js'),
         import('./papercraft/paperkit-3d.js'),
         import('./papercraft/paper-motion.js'),
         import('./ending-papercraft-assets.js'),
-        new GLTFLoader()
-          .loadAsync(new URL('./assets/sparrow-plush.glb', import.meta.url).href)
-          .then((gltf) => gltf.scene)
-          .catch(() => null),
+        import('./ending-village-props.js'),
+        loadGlb('./assets/sparrow-plush.glb'),
+        loadGlb('./assets/gate.glb'),
+        loadGlb('./assets/castle.glb'),
+        loadGlb('./assets/fir.glb'),
+        loadGlb('./assets/lamp.glb'),
+        loadGlb('./assets/chalk-sign.glb'),
+        loadGlb('./assets/christmas-broom.glb'),
+        loadImage('./assets/ending/piyo.png'),
+        loadImage('./assets/ending/strawberry-santa.png'),
         ...STOPS.map((s) => (s.img ? loadImage(s.img) : Promise.resolve(null))),
       ]);
       const images = new Map();
       STOPS.forEach((s, idx) => { if (s.img && imgs[idx]) images.set(s.id, imgs[idx]); });
-      deps = { P2, P3, PM, assets, images, sparrowGLB: sparrowRes };
+      deps = {
+        P2, P3, PM, assets, props, images,
+        piyoImg, santaImg,
+        glbs: {
+          sparrow: sparrowRes,
+          gate: gateRes,
+          castle: castleRes,
+          fir: firRes,
+          lamp: lampRes,
+          sign: signRes,
+          broom: broomRes,
+        },
+      };
       sparrowReady = true;
       return deps;
     })();
@@ -930,7 +1028,8 @@ export function createEndingBook({ onStateChange = null } = {}) {
   function buildScene() {
     if (built || !deps) return;
     built = true;
-    const { P2, P3, assets, images, sparrowGLB } = deps;
+    const { P2, P3, assets, props, images, piyoImg, santaImg, glbs } = deps;
+    const sparrowGLB = glbs.sparrow;
     const isMobile = window.innerWidth < 600 || matchMedia('(pointer: coarse)').matches;
 
     renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -981,14 +1080,14 @@ export function createEndingBook({ onStateChange = null } = {}) {
       filterSamples: isMobile ? 12 : 20,
     });
 
-    // Warm festive practical lights that bloom at dusk & starry Christmas night
-    const plazaLight = new T.PointLight(0xffcb78, 0, 52, 1.2);
-    plazaLight.position.set(0, 9.5, -24.5);
+    // Warm festive practical lights positioned at REAL Tree Plaza & Sparrow house coordinates!
+    const plazaLight = new T.PointLight(0xffcb78, 0, 56, 1.2);
+    plazaLight.position.set(STOPS[8].house[0], 9.5, STOPS[8].house[1] + 2.5);
     scene.add(plazaLight);
     specialRig.plazaLight = plazaLight;
 
-    const sparrowLight = new T.PointLight(0xffd68e, 0, 22, 1.3);
-    sparrowLight.position.set(-32.5, 4.2, -17.2);
+    const sparrowLight = new T.PointLight(0xffd68e, 0, 24, 1.3);
+    sparrowLight.position.set(STOPS[7].house[0], 4.2, STOPS[7].house[1] + 4.8);
     scene.add(sparrowLight);
     specialRig.sparrowLight = sparrowLight;
 
@@ -1028,38 +1127,41 @@ export function createEndingBook({ onStateChange = null } = {}) {
       sharpen: isMobile ? 0.15 : 0.28,
     });
 
-    // Build winding cobblestone road & gentle river splines
+    // Build REAL Usapon Village walking route (from North Gate -> Stone Bridge past Waterwheel -> 8 houses -> Tree Plaza!)
     const roadControl = [
-      [-44, 28.5],
-      [-37, 26.5],
-      STOPS[0].road,
-      [-18.5, 23.2],
-      STOPS[1].road,
-      [1, 21.2],
-      STOPS[2].road,
-      [21.5, 19.0],
-      STOPS[3].road,
-      [35.0, 8.2],
-      [31.5, -0.8], // bridge over river!
-      STOPS[4].road,
-      [18.0, -6.4],
-      STOPS[5].road,
-      [-2.5, -7.5],
-      STOPS[6].road,
-      [-24.5, -9.8],
-      STOPS[7].road,
-      [-22.0, -17.5],
-      [-10.5, -18.5],
-      STOPS[8].road,
+      [toBookX(0.0), toBookZ(-39.5)],        // Start at 北門 (gate.glb)!
+      [toBookX(2.4), toBookZ(-46.5)],
+      [toBookX(MAP_BRIDGE.x), toBookZ(-52.5)],
+      [toBookX(MAP_BRIDGE.x), toBookZ(-60.0)], // Crossing 石のアーチ橋 right beside 回る水車!
+      [toBookX(MAP_BRIDGE.x), toBookZ(-67.0)],
+      STOPS[0].road,                          // 1. 緑のドアのお家 (letter)
+      STOPS[1].road,                          // 2. くまさんのいるお家 (gift)
+      [toBookX(7.5), toBookZ(-66.5)],
+      [toBookX(16.0), toBookZ(-66.8)],
+      STOPS[2].road,                          // 3. ふたりのお家 (rabbit-pair)
+      [toBookX(21.5), toBookZ(-74.5)],
+      STOPS[3].road,                          // 4. 軒下に薪のお家 (chimney)
+      STOPS[4].road,                          // 5. ランタン屋さん (lanterns)
+      [toBookX(16.0), toBookZ(-86.5)],
+      STOPS[5].road,                          // 6. 本屋さん (books)
+      [toBookX(1.5), toBookZ(-94.0)],
+      STOPS[6].road,                          // 7. 真鍮の鐘のお家 (keeper)
+      [toBookX(14.5), toBookZ(-105.0)],
+      STOPS[7].road,                          // 8. すずめのいるお家 (shelter, below 城門 & うさぽん城!)
+      [toBookX(16.5), toBookZ(-96.0)],
+      [toBookX(10.5), toBookZ(-82.5)],
+      STOPS[8].road,                          // 9. ツリー広場 フィナーレ!
     ];
     const roadCurve = P2.pathLine(roadControl, { step: 0.85 });
     roadSampler = makePolylineSampler(roadCurve.pts);
     stopArcDists = STOPS.map((s) => roadSampler.nearestDist(s.road[0], s.road[1]));
 
-    const riverCurve = P2.pathLine(
-      [[-68, 3.2], [-38, 0.2], [-8, 1.4], [18, 0.4], [32, -1.2], [50, -3.5], [68, -5.8]],
-      { step: 1.5 }
-    );
+    // Real river spline directly from layout.js riverZ(x)!
+    const riverCtrl = [];
+    for (let vx = MAP_BOUNDS.west - 18; vx <= MAP_BOUNDS.east + 18; vx += 6) {
+      riverCtrl.push([toBookX(vx), toBookZ(mapRiverZ(vx))]);
+    }
+    const riverCurve = P2.pathLine(riverCtrl, { step: 1.5 });
 
     // Warm wooden table underneath the book
     const tableMat = P3.paperMaterial({
@@ -1172,17 +1274,53 @@ export function createEndingBook({ onStateChange = null } = {}) {
       return item;
     }
 
-    // 1. Build all 8 village houses + castle + Tree Plaza finale tree + rabbit cutout standees
+    // Helper: turn Fumio's cute die-cut character PNG (piyo.png / strawberry-santa.png) into a crisp
+    // thick papercraft standee with bouncy waddling hop-stride animation!
+    function makeCharacterCutoutDoll(img, height, fallbackFn) {
+      if (!img) return fallbackFn();
+      const group = new T.Group();
+      const body = new T.Group();
+      const card = P3.imageCard(img, {
+        height,
+        paper,
+        thickness: 0.12,
+        back: 'kraft',
+        edgeColor: '#fbf6ed',
+        contact: 0.14,
+        tooth: 0.18,
+        alphaTest: 0.28,
+        rim: 0.03,
+        maxPx: 512,
+      });
+      body.add(card);
+      group.add(body);
+      return {
+        group,
+        stride(walked = 0, gait = 1) {
+          const amp = clamp01(gait);
+          const phase = walked * 5.2;
+          const hop = Math.abs(Math.sin(phase));
+          body.position.y = hop * 0.34 * amp;
+          body.rotation.z = Math.sin(phase) * 0.11 * amp;
+          body.rotation.x = Math.cos(phase * 2) * 0.05 * amp;
+        },
+      };
+    }
+
+    // 1. Build all 8 postcard houses (with in-game 3D signature features!), Tree Plaza Grand Christmas Tree (fir.glb),
+    //    and Fumio's 8 rabbit die-cut illustrations at their REAL Usapon Village (layout.js) positions!
     const propFactory = assets.createVillagePropFactories(paper, { glowTargets });
 
     STOPS.forEach((stop, idx) => {
       const roadD = stopArcDists[idx];
-      // Pop up slightly BEFORE Piyo & Santa reach the stop so the town rises magically ahead of them!
-      const lead = idx === 0 ? -1 : idx === STOPS.length - 1 ? roadD - 18 : roadD - 22;
+      // Pop up ahead of Piyo & Santa so the town rises magically as they walk!
+      const lead = idx === 0 ? -1 : idx === STOPS.length - 1 ? -1 : roadD - 26;
 
       if (stop.id !== 'finale') {
         const [hx, hz, hyaw] = stop.house;
         const builtHouse = assets.createHousePiece(stop.id, paper, { seed: 100 + idx * 17, glowTargets });
+        // Attach unmistakable 3D in-game signature accents (teddy bear showcase, books, lanterns, firewood, brass bell!)
+        props.attachHouseSignature3D(stop.id, builtHouse, glowTargets);
         addPopup(builtHouse.group, {
           x: hx, z: hz, yaw: hyaw, size: 0.62, rest: (idx % 2 ? 0.02 : -0.02), triggerDist: lead,
         });
@@ -1190,7 +1328,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
         if (stop.id === 'bell' && builtHouse.bellPivot) specialRig.bellPivot = builtHouse.bellPivot;
         if (stop.id === 'firewood' && builtHouse.smokePuffs) specialRig.smokePuffs = builtHouse.smokePuffs;
 
-        // Special Sparrow Plush window greeting rig on house 7!
+        // Special Sparrow Plush window greeting rig on house 8 (すずめのいるお家)!
         if (stop.id === 'sparrow') {
           const anchor = builtHouse.sparrowAnchor || (() => {
             const g = new T.Group();
@@ -1237,150 +1375,223 @@ export function createEndingBook({ onStateChange = null } = {}) {
         if (img && stop.cutout) {
           const [cx, cz, cyaw] = stop.cutout;
           const card = P3.imageCard(img, {
-            height: stop.cutoutHeight || 5.4,
+            height: stop.cutoutHeight || 5.2,
             paper,
             thickness: 0.11,
             back: 'kraft',
             contact: 0.22,
-            tooth: 0.36,
+            tooth: 0.32,
             alphaTest: 0.32,
-            rim: 0.05,
+            rim: 0.04,
             maxPx: 512,
           });
           addPopup(card, {
-            x: cx, z: cz, yaw: cyaw, size: 0.42, rest: -0.04, triggerDist: lead + 4.5,
+            x: cx, z: cz, yaw: cyaw, size: 0.42, rest: -0.04, triggerDist: lead + 4.0,
           });
         }
       } else {
-        // Grand Finale Tree Plaza centerpiece!
+        // Grand Finale Tree Plaza centerpiece: ACTUAL in-game fir.glb decorated like tree-celebration.js!
         const [tx, tz] = stop.house;
-        const treePiece = assets.createHousePiece('finale-tree', paper, { seed: 777, glowTargets });
+        const treePiece = glbs.fir
+          ? props.makeGameGrandChristmasTree(glbs.fir, 11.4, glowTargets)
+          : assets.createHousePiece('finale-tree', paper, { seed: 777, glowTargets });
         addPopup(treePiece.group, {
-          x: tx, z: tz, yaw: 0, size: 0.85, rest: 0, triggerDist: roadD - 14,
+          x: tx, z: tz, yaw: 0, size: 0.85, rest: 0, triggerDist: -1,
         });
         specialRig.finaleTreeStar = treePiece.starPivot || null;
 
-        // 8 cheering papercraft Strawberry Santas in a joyous semicircle around the grand tree!
-        for (let s = 0; s < 8; s++) {
-          const ang = -Math.PI * 0.72 + (Math.PI * 1.44 * s) / 7;
-          const rad = 7.4 + (s % 2) * 1.6;
+        // 8 cheering Strawberry Santa die-cut standees (Fumio's strawberry-santa.png!) around the grand tree,
+        // leaving the south bridge entrance wide open for Piyo & Santa!
+        const santaAngles = [-2.35, -1.85, -1.35, -0.82, 0.82, 1.35, 1.85, 2.35];
+        santaAngles.forEach((ang, s) => {
+          const rad = 5.4 + (s % 2) * 1.15;
           const sx = tx + Math.sin(ang) * rad;
-          const sz = tz + Math.cos(ang) * rad + 0.8;
-          const santa = assets.createPaperStrawberrySanta(paper, { seed: 50 + s });
+          const sz = tz + Math.cos(ang) * rad;
+          const santa = makeCharacterCutoutDoll(
+            santaImg, 2.55, () => assets.createPaperStrawberrySanta(paper, { seed: 50 + s })
+          );
           const item = addPopup(santa.group, {
-            x: sx, z: sz, yaw: -Math.sin(ang) * 0.35, size: 0.32, rest: 0, triggerDist: roadD - 10 + s * 0.8,
+            x: sx, z: sz, yaw: -Math.sin(ang) * 0.24, size: 0.32, rest: 0, triggerDist: roadD - 12 + s * 0.7,
           });
           specialRig.finaleSantas.push({ doll: santa, item, phase: s * 0.78 });
-        }
+        });
       }
     });
 
-    // Majestic Castle looming behind すずめのいるお家!
-    const castlePiece = assets.createHousePiece('castle', paper, { seed: 404, glowTargets });
-    addPopup(castlePiece.group, {
-      x: -38, z: -34.5, yaw: 0.24, size: 0.92, rest: 0, triggerDist: stopArcDists[6] - 10,
-    });
+    // 2. REAL IN-GAME USAPON VILLAGE LANDMARKS (from layout.js + browser-cached GLB models!)
+    //    北門 (gate.glb), 石のアーチ橋 (bridge), 回る水車小屋 (mill), 城門 (hillGate), うさぽん城 (castle.glb),
+    //    チョーク看板 (chalk-sign.glb), クリスマスほうき (christmas-broom.glb)!
+    if (glbs.gate) {
+      const gateNode = props.normalizeGlb(glbs.gate, 6.2);
+      addPopup(gateNode, {
+        x: toBookX(0), z: toBookZ(-41), yaw: 0, size: 0.65, rest: 0, triggerDist: -1,
+      });
+    }
 
-    // Walkable papercraft arched bridge crossing the river between ランタン屋さん and ふたりのお家!
-    const bridgeNode = propFactory.makeBridge(8.5, 4.6);
+    // Iconic Stone Arch Bridge with 4 glowing pier lanterns crossing the real river!
+    const bridgeZ = toBookZ((MAP_BRIDGE.a + MAP_BRIDGE.b) * 0.5);
+    const bridgeLen = Math.abs(toBookZ(MAP_BRIDGE.b) - toBookZ(MAP_BRIDGE.a)) + 1.2;
+    const bridgeNode = props.makeGameStoneBridge(bridgeLen, MAP_BRIDGE.halfWidth * 2 * MAP_SX, glowTargets);
     addPopup(bridgeNode, {
-      x: 31.8, z: -0.9, yaw: -0.35, size: 0.45, rest: 0, triggerDist: stopArcDists[3] - 12,
+      x: toBookX(MAP_BRIDGE.x), z: bridgeZ, yaw: 0, size: 0.52, rest: 0, triggerDist: -1,
     });
 
-    // Dense miniature dressing (firs, snow hills, glowing street lamps, snowmen, fences, bushes, log piles)
-    // Placed using a seeded RNG while keeping clear of the road, river & houses — giving authentic xikhar/papercraft richness!
+    // Iconic Watermill & CONTINUOUSLY SPINNING 12-spoke wooden waterwheel right beside the bridge!
+    const millHouse = MAP_HOUSES.find((h) => h.id === 'mill');
+    if (millHouse) {
+      const millRig = props.makeGameWatermill(paper, P3, { seed: 77, glowTargets });
+      addPopup(millRig.group, {
+        x: toBookX(millHouse.x), z: toBookZ(millHouse.z), yaw: millHouse.yaw, size: 0.62, rest: 0, triggerDist: -1,
+      });
+      specialRig.waterwheelPivot = millRig.wheelPivot;
+    }
+
+    // Stone Hill Gate (城門) on the road up to the Castle!
+    const hillGateNode = props.makeGameHillGate(glowTargets);
+    addPopup(hillGateNode, {
+      x: toBookX(MAP_HILL_GATE.x), z: toBookZ(MAP_HILL_GATE.z), yaw: 0, size: 0.58, rest: 0,
+      triggerDist: stopArcDists[6] - 14,
+    });
+
+    // ACTUAL Usapon Castle (castle.glb) towering majestically on the northern hill behind すずめのいるお家!
+    const castleNode = glbs.castle
+      ? props.normalizeGlb(glbs.castle, 19.5, { tintSnow: true, snowBias: 0.16 })
+      : assets.createHousePiece('castle', paper, { seed: 404, glowTargets }).group;
+    addPopup(castleNode, {
+      x: toBookX(MAP_CASTLE.x), z: toBookZ(MAP_CASTLE.z + 8.5), yaw: 0, size: 0.92, rest: 0,
+      triggerDist: -1,
+    });
+
+    // Real in-game chalk-sign.glb & christmas-broom.glb accents at Tree Plaza!
+    if (glbs.sign) {
+      const signNode = props.normalizeGlb(glbs.sign, 2.0);
+      addPopup(signNode, {
+        x: STOPS[8].house[0] + 4.8, z: STOPS[8].house[1] + 2.8, yaw: -0.32, size: 0.28, rest: 0, triggerDist: -1,
+      });
+    }
+    if (glbs.broom) {
+      const broomNode = props.normalizeGlb(glbs.broom, 1.35);
+      addPopup(broomNode, {
+        x: STOPS[0].house[0] + 3.2, z: STOPS[0].house[1] + 1.8, yaw: 0.35, size: 0.24, rest: 0, triggerDist: -1,
+      });
+    }
+
+    // Supporting real Usapon Village town houses from layout.js (bakery, tea, tailor, herbs, loom, cider, etc.)!
+    // Skip any supporting house that sits directly inside a hero stop's foreground camera sightline!
+    const SIGHTLINE_SKIP = new Set(['tower']);
+    for (const h of MAP_HOUSES) {
+      if (HERO_HOUSE_IDS.has(h.id) || SIGHTLINE_SKIP.has(h.id)) continue;
+      const bx = toBookX(h.x), bz = toBookZ(h.z);
+      // Skip if right on top of a hero cutout card, hero stop road, or Tree Plaza center
+      if (STOPS.some((s) => s.cutout && Math.hypot(bx - s.cutout[0], bz - s.cutout[1]) < 5.4)) continue;
+      if (STOPS.some((s) => s.road && Math.hypot(bx - s.road[0], bz - s.road[1]) < 5.8)) continue;
+      if (Math.hypot(bx - STOPS[8].house[0], bz - STOPS[8].house[1]) < 7.5) continue;
+      const supNode = props.makeSupportingVillageHouse(h, glowTargets);
+      const hd = roadSampler.nearestDist(bx, bz);
+      addPopup(supNode, {
+        x: bx, z: bz, yaw: h.yaw, size: 0.56, rest: 0, triggerDist: bz > 14 ? -1 : hd - 26,
+      });
+    }
+
+    // REAL in-game street lamps (lamp.glb) placed at the REAL layout.js streetLamps coordinates!
+    const usedLamps = [];
+    for (let i = 0; i < MAP_LAMPS.length; i++) {
+      const [lvx, lvz] = MAP_LAMPS[i];
+      const lx = toBookX(lvx), lz = toBookZ(lvz);
+      if (Math.abs(lx) > HALF_W - 6 || Math.abs(lz) > BOOK_D / 2 - 5) continue;
+      if (usedLamps.some(([ux, uz]) => Math.hypot(lx - ux, lz - uz) < 6.5)) continue;
+      if (STOPS.some((s) => s.cutout && Math.hypot(lx - s.cutout[0], lz - s.cutout[1]) < 3.4)) continue;
+      usedLamps.push([lx, lz]);
+      const lampNode = glbs.lamp
+        ? props.makeGameStreetLamp(glbs.lamp, 3.6, glowTargets)
+        : propFactory.makeStreetLamp(300 + i);
+      const ld = roadSampler.nearestDist(lx, lz);
+      addPopup(lampNode, {
+        x: lx, z: lz, yaw: (i % 2 ? 0.3 : -0.3), size: 0.30, rest: 0, triggerDist: lz > 12 ? -1 : ld - 24,
+      });
+    }
+
+    // Keep-clear check for background snow hills & real snowy fir forest (fir.glb)
     const r = P2.rng(90210);
     const keepClear = (x, z, minRoad = 4.6) => {
       if (Math.abs(x) > HALF_W - 6 || Math.abs(z) > BOOK_D / 2 - 5) return false;
       if (roadCurve.dist(x, z) < minRoad) return false;
-      if (riverCurve.dist(x, z) < 4.4) return false;
-      if (Math.hypot(x, z + 26.5) < 11.5) return false; // keep Tree Plaza clear
+      if (riverCurve.dist(x, z) < 4.5) return false;
+      if (Math.hypot(x - STOPS[8].house[0], z - STOPS[8].house[1]) < 10.5) return false;
+      if (Math.hypot(x - toBookX(0), z - toBookZ(-41)) < 7.5) return false; // North Gate
+      if (Math.hypot(x - toBookX(MAP_CASTLE.x), z - toBookZ(MAP_CASTLE.z + 3.5)) < 13) return false; // Castle
       for (const s of STOPS) {
-        if (s.house && Math.hypot(x - s.house[0], z - s.house[1]) < 6.4) return false;
-        if (s.cutout && Math.hypot(x - s.cutout[0], z - s.cutout[1]) < 4.5) return false;
+        if (s.house && Math.hypot(x - s.house[0], z - s.house[1]) < 6.6) return false;
+        if (s.cutout && Math.hypot(x - s.cutout[0], z - s.cutout[1]) < 4.8) return false;
       }
-      if (Math.hypot(x + 38, z + 34.5) < 11) return false; // castle footprint
+      for (const h of MAP_HOUSES) {
+        if (Math.hypot(x - toBookX(h.x), z - toBookZ(h.z)) < 5.2) return false;
+      }
       return true;
     };
 
-    // Street lamps lined gracefully along the cobblestone road
-    const lampSpots = [
-      [-34, 19], [-18, 22], [1, 14], [20, 19.5], [35, 11],
-      [15, -3], [-4, -12.5], [-23, -6.5], [-26, -18.5], [-9, -24.5], [9, -24.5],
-    ];
-    lampSpots.forEach(([lx, lz], i) => {
-      const ld = roadSampler.nearestDist(lx, lz);
-      addPopup(propFactory.makeStreetLamp(300 + i), {
-        x: lx, z: lz, yaw: (i % 2 ? 0.25 : -0.25), size: 0.30, rest: 0, triggerDist: i < 2 ? -1 : ld - 21,
-      });
-    });
-
-    // Layered snow-drift hills (near foreground edges for lush tilt-shift blur + far rim hills!)
+    // Layered papercraft snow-drift hills framing the foreground & northern castle skyline!
     const hillConfigs = [
-      // Foreground hills (blurred nicely at bottom edge during macro walk!)
-      [-48, 36, 14, 4.2, '#e4e8f2'], [-22, 37, 16, 4.6, '#dce2ef'], [6, 36, 15, 4.0, '#e6e8f0'],
-      [32, 35, 16, 4.5, '#dde2ee'], [50, 29, 13, 4.2, '#e3e7f0'],
-      // Mid-village snow banks
-      [-44, 4, 12, 3.6, '#dfe5f1'], [-4, 2, 11, 3.2, '#e6e9f2'], [44, -6, 13, 3.8, '#dce2ef'],
-      // Far horizon hills framing the northern village & castle
-      [-52, -37, 18, 6.2, '#d3dbea'], [-18, -38, 17, 5.8, '#cfd8e8'],
-      [18, -38, 18, 6.0, '#d2dae9'], [46, -34, 16, 5.6, '#d6deec'],
+      [-52, 44, 15, 4.2, '#e4e8f2'], [-24, 46, 16, 4.4, '#dce2ef'], [16, 45, 16, 4.2, '#e6e8f0'], [48, 42, 16, 4.5, '#dde2ee'],
+      [-54, 10, 14, 4.0, '#dfe5f1'], [52, 6, 14, 4.0, '#dce2ef'],
+      [-52, -40, 18, 6.2, '#d3dbea'], [-24, -44, 18, 6.0, '#cfd8e8'], [44, -42, 18, 6.0, '#d2dae9'],
     ];
     hillConfigs.forEach(([hx, hz, hw, hh, tint], i) => {
       const hd = roadSampler.nearestDist(hx, hz);
       addPopup(propFactory.makeSnowHill(500 + i, hw, hh, tint), {
-        x: hx, z: hz, yaw: (r() - 0.5) * 0.35, size: 0.55, rest: 0, triggerDist: hz > 20 ? -1 : hd - 26,
+        x: hx, z: hz, yaw: (r() - 0.5) * 0.35, size: 0.55, rest: 0, triggerDist: hz > 16 ? -1 : hd - 28,
       });
     });
 
-    // Clustered snow-dusted pine trees (42 varied slotted crosses across the village)
+    // Real snowy fir trees (fir.glb!) ringing the village, riverbanks & Castle hillside!
     const placedTrees = [];
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < 40; i++) {
       let tx = 0, tz = 0, ok = false;
       for (let tries = 0; tries < 24; tries++) {
         tx = (r() - 0.5) * (BOOK_W - 14);
         tz = (r() - 0.5) * (BOOK_D - 12);
-        if (keepClear(tx, tz, 4.8) && placedTrees.every(([px, pz]) => Math.hypot(tx - px, tz - pz) > 4.6)) {
+        if (keepClear(tx, tz, 4.8) && placedTrees.every(([px, pz]) => Math.hypot(tx - px, tz - pz) > 5.0)) {
           ok = true; break;
         }
       }
       if (!ok) continue;
       placedTrees.push([tx, tz]);
-      const sc = 0.78 + r() * 0.52;
+      const h = 4.4 + r() * 2.8;
+      const firNode = glbs.fir
+        ? props.makeGameSnowFir(glbs.fir, h, 600 + i)
+        : propFactory.makeFir(600 + i, h / 5.2);
       const td = roadSampler.nearestDist(tx, tz);
-      addPopup(propFactory.makeFir(600 + i, sc), {
-        x: tx, z: tz, yaw: r() * Math.PI, size: 0.42, rest: (r() - 0.5) * 0.05, triggerDist: tz > 14 ? -1 : td - 24,
+      addPopup(firNode, {
+        x: tx, z: tz, yaw: r() * Math.PI, size: 0.42, rest: (r() - 0.5) * 0.04, triggerDist: tz > 12 ? -1 : td - 26,
       });
     }
 
-    // Charming small props: snowmen, holly bushes, wooden fences, log piles, signposts
-    const extraKinds = ['bush', 'bush', 'fence', 'snowman', 'log', 'sign'];
-    for (let i = 0; i < 34; i++) {
+    // Charming snowmen & holly bushes in open snowy clearings
+    const extraKinds = ['bush', 'snowman', 'fence', 'bush'];
+    for (let i = 0; i < 20; i++) {
       let px = 0, pz = 0, ok = false;
       for (let tries = 0; tries < 20; tries++) {
         px = (r() - 0.5) * (BOOK_W - 18);
         pz = (r() - 0.5) * (BOOK_D - 16);
-        if (keepClear(px, pz, 3.8)) { ok = true; break; }
+        if (keepClear(px, pz, 4.2)) { ok = true; break; }
       }
       if (!ok) continue;
       const kind = extraKinds[i % extraKinds.length];
       let node;
-      if (kind === 'bush') node = propFactory.makeBush(700 + i, 0.8 + r() * 0.45);
-      else if (kind === 'fence') node = propFactory.makeFence(740 + i, 3.8 + r() * 1.4);
-      else if (kind === 'snowman') node = propFactory.makeSnowman(780 + i);
-      else if (kind === 'log') node = propFactory.makeLogPile(820 + i);
-      else node = propFactory.makeSignpost(860 + i);
+      if (kind === 'bush') node = propFactory.makeBush(700 + i, 0.8 + r() * 0.4);
+      else if (kind === 'fence') node = propFactory.makeFence(740 + i, 3.6 + r() * 1.2);
+      else node = propFactory.makeSnowman(780 + i);
       const pd = roadSampler.nearestDist(px, pz);
       addPopup(node, {
-        x: px, z: pz, yaw: (r() - 0.5) * 0.6, size: 0.25, rest: (r() - 0.5) * 0.04, triggerDist: pz > 14 ? -1 : pd - 20,
+        x: px, z: pz, yaw: (r() - 0.5) * 0.6, size: 0.25, rest: (r() - 0.5) * 0.04, triggerDist: pz > 12 ? -1 : pd - 22,
       });
     }
 
-    // 2. Traveling 3D papercraft hero dolls: Piyo & Strawberry Santa!
-    piyoDoll = assets.createPaperPiyo(paper);
-    santaDoll = assets.createPaperStrawberrySanta(paper, { seed: 1 });
-    piyoHinge = P3.hinge(piyoDoll.group, { at: new T.Vector3(-42, 0, 26), open: 0, size: 0.28, rest: 0 });
-    santaHinge = P3.hinge(santaDoll.group, { at: new T.Vector3(-40, 0, 27), open: 0, size: 0.25, rest: 0 });
+    // 3. Traveling Heroes: Fumio's super-cute die-cut Piyo-chan & Strawberry Santa standees!
+    piyoDoll = makeCharacterCutoutDoll(piyoImg, 3.55, () => assets.createPaperPiyo(paper));
+    santaDoll = makeCharacterCutoutDoll(santaImg, 2.65, () => assets.createPaperStrawberrySanta(paper, { seed: 1 }));
+    piyoHinge = P3.hinge(piyoDoll.group, { at: new T.Vector3(toBookX(-1), 0, toBookZ(-40)), open: 0, size: 0.28, rest: 0 });
+    santaHinge = P3.hinge(santaDoll.group, { at: new T.Vector3(toBookX(1.5), 0, toBookZ(-40)), open: 0, size: 0.25, rest: 0 });
     piyoHinge.reset(0);
     santaHinge.reset(0);
     worldGroup.add(piyoHinge.group, santaHinge.group);
@@ -1555,15 +1766,15 @@ export function createEndingBook({ onStateChange = null } = {}) {
       charPopOpen = localT >= 0.58;
       moodVal = 0;
 
-      // Overview camera framing the whole opening hardcover book & rising street
-      const overviewDist = (portrait ? 174 : 134);
-      const closedDist = (portrait ? 124 : 90);
+      // Overview camera framing the whole opening hardcover book & rising real Usapon Village!
+      const overviewDist = (portrait ? 186 : 144);
+      const closedDist = (portrait ? 132 : 96);
       camDist = lerp(closedDist, overviewDist, smootherstep(0.18, 0.58, localT));
       camPitch = lerp(0.72, 0.62, openAmt);
       camYaw = lerp(-0.08, -0.04, openAmt);
-      lookX = lerp(0, -8, startWalkU * 0.5);
+      lookX = lerp(0, -4, startWalkU * 0.5);
       lookY = portrait ? -2.8 : 0.4;
-      lookZ = lerp(2, 10, startWalkU * 0.4);
+      lookZ = lerp(2, 12, startWalkU * 0.5);
       maxBlur = lerp(3, 7, startWalkU);
     } else if (stage >= 0 && stage < STOPS.length) {
       openAmt = 1;
@@ -1586,34 +1797,34 @@ export function createEndingBook({ onStateChange = null } = {}) {
       const houseX = stop.house[0], houseZ = stop.house[1];
       const cutX = stop.cutout ? stop.cutout[0] : houseX;
       const cutZ = stop.cutout ? stop.cutout[1] : houseZ;
-      const midX = stop.id === 'finale' ? 0 : (sample.x * 0.36 + houseX * 0.40 + cutX * 0.24);
+      const midX = stop.id === 'finale' ? houseX : (sample.x * 0.36 + houseX * 0.40 + cutX * 0.24);
       // Push lookZ slightly closer toward the foreground (+Z) so Piyo & Santa sit in the middle-lower third ABOVE the caption card!
-      const midZ = stop.id === 'finale' ? -21.0 : (sample.z * 0.66 + houseZ * 0.22 + cutZ * 0.12 + 2.6);
+      const midZ = stop.id === 'finale' ? (houseZ + 4.8) : (sample.z * 0.66 + houseZ * 0.22 + cutZ * 0.12 + 2.6);
 
       if (stage === 0) {
-        // Dramatic cinematic ZOOM-IN from overview right onto Piyo & Strawberry Santa as they walk!
+        // Dramatic cinematic ZOOM-IN from overview right onto Piyo & Strawberry Santa as they cross the Stone Bridge into Tree Plaza!
         const zoomU = smootherstep(0.0, 0.44, localT);
-        const startDist = portrait ? 174 : 134;
+        const startDist = portrait ? 186 : 144;
         camDist = lerp(startDist, stop.camDist * portraitScale, zoomU);
         camPitch = lerp(0.62, portrait ? 0.44 : 0.39, zoomU);
         camYaw = lerp(-0.04, stop.camYaw, zoomU);
         lookX = lerp(-4, midX, zoomU);
-        lookZ = lerp(10, midZ, zoomU);
+        lookZ = lerp(12, midZ, zoomU);
         lookY = lerp(portrait ? -2.8 : 0.4, portrait ? -0.4 : 1.1, zoomU);
         // Ramp up lush macro tilt-shift background blur as we zoom in!
         maxBlur = lerp(7, 19, zoomU);
       } else if (stage === STOPS.length - 1) {
-        // Grand Finale: camera glides smoothly BACK OUT to frame the towering Christmas tree, Piyo & 8 cheering Santas!
+        // Grand Finale: camera glides smoothly BACK OUT to frame Tree Plaza's decorated fir.glb Christmas Tree, Piyo & 8 cheering Santas!
         const outU = smootherstep(0.15, 0.65, localT);
         const fromDist = STOPS[stage - 1].camDist * portraitScale;
         const toDist = stop.camDist * (portrait ? 1.38 : 1.05);
         camDist = lerp(fromDist, toDist, outU);
-        camPitch = lerp(0.39, portrait ? 0.50 : 0.44, outU);
-        camYaw = lerp(STOPS[stage - 1].camYaw, Math.sin(worldElapsed * 0.22) * 0.12, outU);
-        lookX = lerp(sample.x, 0, outU);
-        lookZ = lerp(sample.z + 1.5, -21.0, outU);
+        camPitch = lerp(0.39, portrait ? 0.50 : 0.43, outU);
+        camYaw = lerp(STOPS[stage - 1].camYaw, stop.camYaw + Math.sin(worldElapsed * 0.22) * 0.10, outU);
+        lookX = lerp(sample.x, houseX, outU);
+        lookZ = lerp(sample.z + 1.5, houseZ + 5.2, outU);
         lookY = lerp(1.1, portrait ? 0.6 : 2.8, outU);
-        maxBlur = lerp(18, 10, outU);
+        maxBlur = lerp(18, 9, outU);
       } else {
         // Macro follow-cam gliding smoothly through the popping-up village with blurred background!
         const prevDist = STOPS[stage - 1].camDist * portraitScale;
@@ -1637,9 +1848,9 @@ export function createEndingBook({ onStateChange = null } = {}) {
       camDist = lerp(52 * portraitScale, (portrait ? 116 : 86), smootherstep(0.0, 0.7, localT));
       camPitch = lerp(0.56, 0.76, smootherstep(0.0, 0.7, localT));
       camYaw = lerp(0, -0.08, smootherstep(0.0, 0.7, localT));
-      lookX = 0;
+      lookX = lerp(STOPS[8].house[0], 0, smootherstep(0.0, 0.65, localT));
       lookY = portrait ? -1.8 : 1.0;
-      lookZ = lerp(-24, 2, smootherstep(0.0, 0.65, localT));
+      lookZ = lerp(STOPS[8].house[1] + 5.2, 2, smootherstep(0.0, 0.65, localT));
       maxBlur = lerp(11, 3, smootherstep(0.0, 0.6, localT));
       closeSparkleT = clamp01((localT - 0.52) / 0.44);
     }
@@ -1673,19 +1884,12 @@ export function createEndingBook({ onStateChange = null } = {}) {
     piyoHinge.group.position.set(px, 0, pz);
     santaHinge.group.position.set(sx, 0, sz);
 
-    // Turn to an adorable three-quarter front greeting pose when paused at a stop (so both faces shine!),
-    // otherwise face along the walking path!
-    let pYaw = pSample.yaw;
-    let sYaw = sSample.yaw;
-    if (stage >= 0 && stage < STOPS.length && localT >= 0.40) {
-      const turnU = smootherstep(0.40, 0.58, localT);
-      const angleLerp = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
-      // 3/4 view toward the viewer & slightly angled toward each other / the house
-      const poseP = stage === STOPS.length - 1 ? 0.18 : (stage % 2 === 0 ? 0.48 : -0.42);
-      const poseS = stage === STOPS.length - 1 ? -0.22 : (stage % 2 === 0 ? -0.36 : 0.46);
-      pYaw = angleLerp(pSample.yaw, poseP, turnU);
-      sYaw = angleLerp(sSample.yaw, poseS, turnU);
-    }
+    // Keep Fumio's die-cut Piyo & Strawberry Santa standees facing charmingly toward the viewer/camera
+    // (gentle storybook 3/4 tilt so their adorable faces NEVER turn edge-on while walking or greeting!)
+    const walkLean = Math.sin(worldElapsed * 2.2) * 0.08;
+    const baseCamYaw = camYaw;
+    const pYaw = baseCamYaw + (stage >= 0 && localT >= 0.40 ? 0.18 : walkLean + 0.10);
+    const sYaw = baseCamYaw + (stage >= 0 && localT >= 0.40 ? -0.18 : -walkLean - 0.10);
     piyoHinge.group.rotation.y = pYaw;
     santaHinge.group.rotation.y = sYaw;
 
@@ -1768,6 +1972,10 @@ export function createEndingBook({ onStateChange = null } = {}) {
       }
     }
 
+    // Continuously spinning wooden waterwheel beside the Stone Arch Bridge!
+    if (specialRig.waterwheelPivot) {
+      specialRig.waterwheelPivot.rotation.z = -worldElapsed * 0.95;
+    }
     // House 6: Gentle swinging brass bell
     if (specialRig.bellPivot) {
       specialRig.bellPivot.rotation.z = Math.sin(worldElapsed * 3.4) * 0.28;
