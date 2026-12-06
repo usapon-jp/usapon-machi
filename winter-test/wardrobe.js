@@ -1,0 +1,69 @@
+/* おきがえ（ピヨの服）: 持っている服・いま着ている服と、仕立て屋さんの品ぞろえ。
+   - 保存: localStorage usapon-winter-wardrobe-v1 = ["服のid", ...]（仕立て屋さんで買った服）
+           usapon-winter-cape = いま着ている服のid（前からあるケープの保存先をそのまま使う）
+     どちらも usapon-winter- で始まるので「はじめからやり直す」で消える（コインと一緒）。
+   - サンタケープ・トナカイケープは、ツリー広場の「ぽんっ！」（santa-outfit）でもらう。
+   - 仕立て屋さんの服は WinterCoins（winter-coins.js）で買う。値段は6着で合計48まい（設計メモ flow_design_v2）。
+   - 服のファイルは assets/piyo-outfit/ の下。parts の1つずつが GLB で、
+       mount:'skin'（ふつう）… ピヨ（assets/piyo.glb）の骨にスキンした布。ケープと同じつけ方
+       mount:'head'          … ピヨの座標で作った かたい小物を 頭の骨につける（帽子と同じつけ方）
+       mount:'neck'          … 同じく 体（Spine）の骨につける（マフラー）
+     icon は画面の絵（cape/scarf/antlers/hood/lop、なければ cape）。hat:true なら いつものサンタ帽もかぶる。tint は布の色をぬりかえる（{材料の名前: 色}）。
+   - temp:true は 仮の服（いまは なし）。 */
+
+const OWNED_KEY='usapon-winter-wardrobe-v1';
+const WEAR_KEY='usapon-winter-cape';
+
+export const LOOKS=[
+  {id:'santa',name:'サンタケープ',hat:true,swatch:'#c52636',parts:[{file:'santa-cape-wing-follow.glb'}]},
+  {id:'reindeer',name:'トナカイケープ',hat:true,swatch:'#9a6a43',parts:[{file:'reindeer-cape-wing-follow.glb'}]},
+  // 仕立て屋さん: Codex（うーちゃん）作、assets/piyo-outfit/tailor/。5着で合計48まい
+  {id:'tailor-reindeer-ribbon',name:'リボンのトナカイケープ',price:3,hat:true,swatch:'#b58a5e',
+    parts:[{file:'tailor/reindeer-cape-light-brown-ribbon.glb'}]},
+  {id:'tailor-red-scarf',name:'あかいマフラー',price:8,hat:true,icon:'scarf',swatch:'#d8282f',
+    parts:[{file:'tailor/red-scarf-soft-squeeze.glb',mount:'neck'}]},
+  {id:'tailor-antlers',name:'トナカイのカチューシャ',price:11,hat:false,icon:'antlers',swatch:'#7a4527',
+    parts:[{file:'tailor/reindeer-antlers-headband-side-arms-fit.glb',mount:'head'}]},
+  {id:'tailor-upright-hood',name:'うさみみフード',price:12,hat:false,icon:'hood',swatch:'#f7f3ee',
+    parts:[{file:'tailor/upright-hood-longer-fit.glb',mount:'head'}]},
+  {id:'tailor-lop-hood',name:'たれみみフード',price:14,hat:false,icon:'lop',swatch:'#ecd3b8',
+    parts:[{file:'tailor/lop-hood.glb',mount:'head'}]}
+];
+export const lookById=id=>LOOKS.find(look=>look.id===id);
+export const tailorLooks=()=>LOOKS.filter(look=>look.price!==undefined);
+
+const seasonOwns=key=>!!window.VillageSeasons?.owns?.(key);
+function bought(){
+  try{const list=JSON.parse(localStorage.getItem(OWNED_KEY)||'[]');return Array.isArray(list)?list:[];}catch{return [];}
+}
+export function owns(id){
+  const look=lookById(id);
+  if(!look)return false;
+  if(look.price===undefined)return seasonOwns('santa-outfit'); // サンタ・トナカイは「ぽんっ！」でもらう
+  return bought().includes(id);
+}
+export const ownedLooks=()=>LOOKS.filter(look=>owns(look.id));
+export function wornId(){
+  let id=null;
+  try{id=localStorage.getItem(WEAR_KEY);}catch{}
+  return id&&lookById(id)&&(id==='santa'||id==='reindeer'||owns(id))?id:'santa';
+}
+export function saveWorn(id){try{localStorage.setItem(WEAR_KEY,id);}catch{}}
+
+const changed=()=>dispatchEvent(new CustomEvent('winter-wardrobe'));
+// 'ok' | 'owned' | 'closed'（コインがまだ） | 'short'（コインがたりない） | 'error'
+export function buy(id){
+  const look=lookById(id),coins=window.WinterCoins;
+  if(!look||look.price===undefined||!coins)return 'error';
+  if(owns(id))return 'owned';
+  if(!coins.open())return 'closed';
+  if(coins.total()<look.price)return 'short';
+  const list=bought();list.push(id);
+  try{localStorage.setItem(OWNED_KEY,JSON.stringify(list));}catch{return 'error';}
+  if(!coins.add(-look.price)){
+    try{localStorage.setItem(OWNED_KEY,JSON.stringify(list.filter(item=>item!==id)));}catch{}
+    return 'error';
+  }
+  changed();
+  return 'ok';
+}

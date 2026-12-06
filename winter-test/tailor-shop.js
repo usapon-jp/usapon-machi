@@ -107,6 +107,41 @@ async function loadShopkeeper(holder) {
   model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
   model.name = 'Tailor shopkeeper';
   holder.add(model);
+  // The cap rides on the head bone so it follows her when she turns to look at Piyo.
+  holder.updateMatrixWorld(true);
+  body.skeleton.bones.find(bone => bone.name.replace(/^mixamorig:?/, '') === 'Head')?.attach(cap);
+  // As in the Halloween village shops (2026/index.html npcTick): keep each bone's rest pose and
+  // its parent's world turn, so a turn can be given about the world's axes.
+  const rig = {};
+  model.traverse(bone => {
+    if (!bone.isBone) return;
+    const parentTurn = bone.parent.getWorldQuaternion(new T.Quaternion());
+    rig[bone.name.replace(/^mixamorig:?/, '')] = {bone, rest: bone.quaternion.clone(), parentTurn, parentTurnInverse: parentTurn.clone().invert()};
+  });
+  holder.userData.shopkeeper = {rig, look: 0, phase: Math.random() * 6};
+}
+
+const lookTurn = new T.Quaternion(), lookPart = new T.Quaternion();
+const axisX = new T.Vector3(1, 0, 0), axisY = new T.Vector3(0, 1, 0), axisZ = new T.Vector3(0, 0, 1);
+function turnBone(entry, yaw, pitch, roll) {
+  if (!entry) return;
+  lookTurn.setFromAxisAngle(axisY, yaw);
+  lookTurn.multiply(lookPart.setFromAxisAngle(axisX, pitch));
+  lookTurn.multiply(lookPart.setFromAxisAngle(axisZ, roll));
+  entry.bone.quaternion.copy(entry.parentTurnInverse).multiply(lookTurn).multiply(entry.parentTurn).multiply(entry.rest);
+}
+// Gentle sway and breathing, and she looks at Piyo (the customer) while Piyo is in the shop.
+function shopkeeperTick(holder, piyo, dt, time) {
+  const keeper = holder.userData.shopkeeper;
+  if (!keeper) return;
+  const {rig} = keeper, phase = time * 1.6 + keeper.phase;
+  const dx = piyo.x - holder.position.x, dz = piyo.z - holder.position.z;
+  const want = T.MathUtils.clamp(Math.atan2(dx, dz) - holder.rotation.y, -.7, .7);
+  keeper.look += (T.MathUtils.euclideanModulo(want - keeper.look + Math.PI, Math.PI * 2) - Math.PI) * Math.min(1, dt * 3);
+  turnBone(rig.Head, keeper.look, Math.sin(phase * .5) * .04, Math.sin(phase * .7) * .08);
+  turnBone(rig.Spine, keeper.look * .25, 0, Math.sin(phase * .5) * .03);
+  turnBone(rig.LeftArm, 0, 0, Math.sin(phase) * .06);
+  turnBone(rig.RightArm, 0, 0, -Math.sin(phase) * .06);
 }
 
 function texture(draw, size = 128) {
@@ -414,7 +449,7 @@ export function buildTailorShop() {
   box(scene, wood, staffX, .17, staffZ, .40, .06, .38);
   const staff = new T.Group();
   staff.position.set(staffX, stepHeight, staffZ);
-  staff.rotation.y = -1.19;
+  staff.rotation.y = -.82; // toward the door and the room, so her face shows from the usual camera
   scene.add(staff);
   const staffFallback = new T.Group();
   staff.add(staffFallback);
@@ -487,7 +522,10 @@ export function buildTailorShop() {
     if (x > .23 && x < .72 && z > .19 && z < 1.25) return 'staff';
     return null;
   }
+  let clock = 0;
   function syncCamera(camera, position, dt) {
+    clock += dt;
+    shopkeeperTick(staff, position, dt, clock);
     const overview = camera.position.y > 2.55;
     for (const wall of walls) {
       const towardsCamera = (camera.position.x - wall.position.x) * Math.sin(wall.rotation.y)
@@ -510,6 +548,7 @@ export function buildTailorShop() {
     cameraClear:(x,y,z)=>Math.abs(x)<halfW-.14&&Math.abs(z)<halfD-.14&&
       (y>1.53||Math.abs(x-booth.left)>.13||z>booth.front),
     toggleCurtain:()=>{privacy=!privacy;},
+    setPrivacy:on=>{privacy=on;},
     curtainLabel:()=>privacy?'カーテンを あける':'カーテンを しめる'
   };
 }
