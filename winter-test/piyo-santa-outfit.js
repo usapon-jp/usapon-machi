@@ -9,6 +9,116 @@ const CAPE_KEY='usapon-winter-cape';
 const HAT_URL=new URL('./assets/piyo-outfit/santa-hat-fitted.glb',import.meta.url);
 const boneName=bone=>bone.name.replace(/^mixamorig:?/i,'');
 
+const smoothstep=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+// Raise the cape's collar slightly so it hugs Piyo's face line (both walking and flying),
+// and bake a soft, bell-curved morph target that gently drapes the front hem along the broom handle.
+function fitCapeAndBroomDrape(cape,avatar,playerJoints,key){
+  avatar.updateMatrixWorld(true);
+  const body=avatar.parent;
+  const invBody=new T.Matrix4().copy(body?body.matrixWorld:avatar.matrixWorld).invert();
+  const cLean=Math.cos(.25),sLean=Math.sin(.25),tanPitch=Math.tan(.36);
+  const isReindeer=key==='reindeer';
+  const v=new T.Vector3(),p=new T.Vector3(),dp=new T.Vector3();
+  cape.traverse(mesh=>{
+    if(!mesh.isSkinnedMesh)return;
+    const geo=mesh.geometry,pos=geo.getAttribute('position');
+    if(!pos)return;
+    const bodyM=new T.Matrix4().multiplyMatrices(invBody,mesh.matrixWorld);
+    const dirInv=new T.Matrix4().copy(bodyM).invert();
+    dirInv.elements[12]=dirInv.elements[13]=dirInv.elements[14]=0;
+    const delta=new Float32Array(pos.count*3);
+    for(let i=0;i<pos.count;i++){
+      v.fromBufferAttribute(pos,i);
+      p.copy(v).applyMatrix4(bodyM);
+      // 1. Snug collar: lift upper rim slightly and draw it in toward the face line.
+      // For reindeer, keep the front bow/pom-poms (z > 0.20) gentle so they stay round.
+      const collarW=smoothstep(.45,.66,p.y)*(isReindeer?1-smoothstep(.20,.36,p.z)*.7:1);
+      if(collarW>0){
+        const cx=-p.x*collarW*.045,cy=collarW*(isReindeer?.042:.052),cz=-p.z*collarW*.045;
+        dp.set(cx,cy,cz).applyMatrix4(dirInv);
+        pos.setXYZ(i,v.x+dp.x,v.y+dp.y,v.z+dp.z);
+        p.x+=cx;p.y+=cy;p.z+=cz;
+      }
+      // 2. Soft squishy drape along the broom handle (predicted in the forward-leaning ride pose).
+      const ry=.45+(p.y-.45)*cLean-p.z*sLean;
+      const rz=(p.y-.45)*sLean+p.z*cLean;
+      let dxRide=0,dyRide=0,dzRide=0;
+      if(isReindeer){
+        // Reindeer cape is open in front with two round pom-poms sitting right above the broom:
+        // keep the pom-poms (ry >= 0.27) untouched and gently lift only the lower hem to hug the broom.
+        const wz=smoothstep(.08,.30,rz);
+        const wx=Math.exp(-Math.pow(p.x/.20,2));
+        const broomTop=.09+Math.max(0,rz)*tanPitch+.045;
+        const neededLift=Math.max(0,broomTop-ry);
+        const wy=1-smoothstep(.18,.27,ry);
+        dyRide+=neededLift*wx*wz*wy*1.1;
+        // Gently puff the brown front-side cloth over the forward-tucked wings so yellow wings stay inside.
+        const wingX=smoothstep(.08,.18,Math.abs(p.x))*(1-smoothstep(.30,.44,Math.abs(p.x)));
+        const wingY=smoothstep(.20,.32,ry)*(1-smoothstep(.48,.58,ry));
+        const wingZ=smoothstep(.12,.24,rz)*(1-smoothstep(.46,.60,rz));
+        const wc=wingX*wingY*wingZ;
+        if(wc>0){
+          dxRide+=Math.sign(p.x)*wc*.06;
+          dzRide+=wc*.075;
+        }
+      }else{
+        // Santa cape: trace the broom handle's top contour closely and smoothly without over-lifting.
+        const wz=smoothstep(.08,.30,rz);
+        const wx=Math.exp(-Math.pow(p.x/.22,2));
+        const broomTop=.09+Math.max(0,rz)*tanPitch+.052;
+        const hemBaseY=.135;
+        const neededLift=Math.max(0,broomTop-hemBaseY);
+        const wy=1-smoothstep(.24,.56,ry);
+        const lift=neededLift*wx*wz*wy;
+        dyRide+=lift;
+        dzRide+=lift*.06*smoothstep(.12,.34,ry);
+      }
+      if(Math.abs(dxRide)>1e-4||Math.abs(dyRide)>1e-4||Math.abs(dzRide)>1e-4){
+        // Rotate displacement back from leaned ride space to bind-pose body space.
+        const dyBind=dyRide*cLean+dzRide*sLean;
+        const dzBind=-dyRide*sLean+dzRide*cLean;
+        dp.set(dxRide,dyBind,dzBind).applyMatrix4(dirInv);
+        delta[i*3]=dp.x;delta[i*3+1]=dp.y;delta[i*3+2]=dp.z;
+      }
+    }
+    pos.needsUpdate=true;
+    geo.computeVertexNormals();
+    geo.morphAttributes.position=[new T.BufferAttribute(delta,3)];
+    geo.morphTargetsRelative=true;
+    mesh.updateMorphTargets();
+    mesh.morphTargetInfluences[0]=0;
+  });
+  // For the reindeer cape, fill the front chest V-gap up to the collar with matching warm white fur.
+  if(isReindeer){
+    const spine=playerJoints.get('Spine');
+    if(spine){
+      const fill=new T.Group();
+      fill.name='Reindeer cape chest fur fill';
+      const invAvatar=new T.Matrix4().copy(avatar.matrix).invert();
+      fill.matrix.multiplyMatrices(spine.inverse,invAvatar);
+      fill.matrixAutoUpdate=false;
+      const furMat=new T.MeshStandardMaterial({color:0xf4ead8,roughness:.95});
+      const bib=new T.Mesh(new T.SphereGeometry(.22,24,18),furMat);
+      bib.scale.set(.95,.74,.58);
+      bib.position.set(0,.48,.25);
+      fill.add(bib);
+      for(const sx of [-1,1]){
+        const puff=new T.Mesh(new T.SphereGeometry(.14,18,14),furMat);
+        puff.scale.set(.95,.78,1.10);
+        puff.position.set(.135*sx,.47,.34);
+        fill.add(puff);
+      }
+      const neckFill=new T.Mesh(new T.CylinderGeometry(.21,.24,.14,24),furMat);
+      neckFill.scale.set(.96,1,.90);
+      neckFill.position.set(0,.60,.13);
+      fill.add(neckFill);
+      fill.visible=false;
+      spine.bone.add(fill);
+      cape.userData.extras=[fill];
+    }
+  }
+}
+
 function bindCape(scene,avatar,playerJoints,key){
   scene.updateMatrixWorld(true);
   const cape=new T.Group();
@@ -29,6 +139,7 @@ function bindCape(scene,avatar,playerJoints,key){
   }
   cape.visible=false;
   avatar.add(cape);
+  fitCapeAndBroomDrape(cape,avatar,playerJoints,key);
   return cape;
 }
 
@@ -90,7 +201,11 @@ export function createSantaOutfit(body){
     hat.visible=on&&!fittedHat;
     if(fittedHat)fittedHat.visible=on;
     outfit.visible=on&&!capes.has(active);
-    for(const [key,cape] of capes)cape.visible=on&&key===active;
+    for(const [key,cape] of capes){
+      const showCape=on&&key===active;
+      cape.visible=showCape;
+      if(cape.userData.extras)for(const extra of cape.userData.extras)extra.visible=showCape;
+    }
     const label=`${CAPES[otherCape()].label}に着替える`;
     picker.setAttribute('aria-label',label);
     picker.title=label;
@@ -151,6 +266,8 @@ export function createSantaOutfit(body){
           cape.userData.pop.push({mesh,bind:mesh.bindMatrix.clone(),pivot:new T.Vector3(center.x,box.max.y,center.z)});
         });
         capes.set(key,cape);
+        if(tuckApplied>0)applyTuck(cape,tuckApplied);
+        if(rideDrape>0)applyRideDrape(rideDrape);
       }
       failed.delete(key);
       active=preferred=key;
@@ -187,7 +304,57 @@ export function createSantaOutfit(body){
     else if(animate)popWaiting=true;
     refresh();
   }
+  // Holding the stick: roll the cape's right flap up and back by letting the right wing pull the cloth less,
+  // so the cloth stays out of the stick. Riding the broom: move both arms' weights to Spine and softly drape over the handle.
+  let tuckGoal=0,tuck=0,tuckApplied=0,tuckBoth=false,tuckDirty=false;
+  let rideGoal=0,rideDrape=0,rideVel=0;
+  function applyTuck(cape,amount){
+    cape.traverse(mesh=>{
+      if(!mesh.isSkinnedMesh)return;
+      const geo=mesh.geometry,index=geo.getAttribute('skinIndex'),weight=geo.getAttribute('skinWeight');
+      if(!index||!weight)return;
+      const names=mesh.skeleton.bones.map(boneName),spine=names.indexOf('Spine');
+      const arms=(tuckBoth?['LeftArm','RightArm']:['RightArm']).map(n=>names.indexOf(n)).filter(i=>i>=0);
+      if(!arms.length||spine<0)return;
+      if(!geo.userData.tuckBase)geo.userData.tuckBase=Float32Array.from(weight.array);
+      const base=geo.userData.tuckBase,keep=Math.max(0,1-amount*(tuckBoth?1:.75));
+      for(let v=0;v<weight.count;v++){
+        let moved=0,spineSlot=-1;
+        for(let k=0;k<4;k++){
+          const w=base[v*4+k],id=index.getComponent(v,k);
+          weight.array[v*4+k]=w;
+          if(id===spine)spineSlot=k;
+          else if(arms.includes(id)&&w>0){weight.array[v*4+k]=w*keep;moved+=w*(1-keep);}
+        }
+        if(moved>0){
+          if(spineSlot<0){for(let k=0;k<4;k++){if(weight.array[v*4+k]<=1e-4&&!arms.includes(index.getComponent(v,k))){spineSlot=k;index.setComponent(v,k,spine);break;}}}
+          if(spineSlot>=0)weight.array[v*4+spineSlot]+=moved;
+          else for(let k=0;k<4;k++)if(arms.includes(index.getComponent(v,k)))weight.array[v*4+k]+=moved;
+        }
+      }
+      weight.needsUpdate=true;index.needsUpdate=true;
+    });
+  }
+  function applyRideDrape(value){
+    const w=Math.max(0,value);
+    for(const cape of capes.values())cape.traverse(mesh=>{
+      if(mesh.isSkinnedMesh&&mesh.morphTargetInfluences&&mesh.morphTargetInfluences.length)mesh.morphTargetInfluences[0]=w;
+    });
+  }
   function update(dt){
+    if(tuck!==tuckGoal||tuckDirty){
+      tuckDirty=false;
+      tuck+=(tuckGoal-tuck)*Math.min(1,dt*8);
+      if(Math.abs(tuck-tuckGoal)<.01)tuck=tuckGoal;
+      if(Math.abs(tuck-tuckApplied)>.02||tuck===tuckGoal){tuckApplied=tuck;for(const cape of capes.values())applyTuck(cape,tuck);}
+    }
+    if(Math.abs(rideGoal-rideDrape)>1e-3||Math.abs(rideVel)>1e-3){
+      const step=Math.min(dt,.04);
+      rideVel+=((rideGoal-rideDrape)*120-rideVel*14)*step;
+      rideDrape+=rideVel*step;
+      if(Math.abs(rideGoal-rideDrape)<.002&&Math.abs(rideVel)<.005){rideDrape=rideGoal;rideVel=0;}
+      applyRideDrape(rideDrape);
+    }
     if(popWaiting&&ready()){popWaiting=false;pop=0;}
     if(pop>=1)return;
     pop=Math.min(1,pop+dt*2.2);
@@ -200,5 +367,5 @@ export function createSantaOutfit(body){
   loadHat();
   wearCape(preferred,false);
   show(false);
-  return {show,update,wearing:()=>wearing};
+  return {show,update,wearing:()=>wearing,ride:amount=>{rideGoal=amount;},tuck:(amount,both=false)=>{tuckGoal=amount;if(both!==tuckBoth){tuckBoth=both;tuckDirty=true;}}};
 }

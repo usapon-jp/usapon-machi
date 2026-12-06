@@ -63,6 +63,16 @@ export function createWandMagic({scene,camera,player,wandModel}){
   stick.position.y=GRIP;
   const wand=new T.Group();wand.add(stick);wand.visible=false;wand.scale.setScalar(.95);player.add(wand);
   const rest={x:.53,y:.35,z:.1}; // at the end of her wing (wing tip is about x .55 y .34 z .05), the handle laid against it
+  // game.js writes the tip of Piyo's raised right wing here (Piyo's own space) every frame while she holds
+  // the stick, so the stick follows the wing like the Halloween one; the fixed spot is only the fallback.
+  const hand={on:false,x:0,y:0,z:0,dx:0,dy:1,dz:0};
+  const up=new T.Vector3(0,1,0),aim=new T.Vector3();
+  function follow(){
+    if(!hand.on)return;
+    rest.x=hand.x;rest.y=hand.y;rest.z=hand.z;
+    aim.set(hand.dx,hand.dy,hand.dz).normalize();
+    wand.quaternion.setFromUnitVectors(up,aim);
+  }
   let holding=false,swing=-1,cooldown=0,pending=null,rocket=null;
   const tip=new T.Vector3(),forward=new T.Vector3();
 
@@ -87,6 +97,7 @@ export function createWandMagic({scene,camera,player,wandModel}){
   if(location.search.includes('inspect'))window.__wandSwing=u=>{wand.visible=true;u<0?(wand.rotation.set(0,0,TILT),wand.position.set(rest.x,rest.y,rest.z)):swingPose(u);};
   function update(dt){
     cooldown=Math.max(0,cooldown-dt);
+    if(hand.on){rest.x=hand.x;rest.y=hand.y;rest.z=hand.z;}
     // swing: lift, flick forward, settle
     if(swing>=0){
       swing+=dt/.6;
@@ -101,7 +112,8 @@ export function createWandMagic({scene,camera,player,wandModel}){
       }
       if(swing>=1){swing=-1;wand.rotation.set(0,0,TILT);wand.position.set(rest.x,rest.y,rest.z);}
     }else if(holding){
-      wand.rotation.set(Math.sin(performance.now()*.002)*.05,0,TILT);wand.position.set(rest.x,rest.y,rest.z);
+      if(hand.on){follow();wand.position.set(rest.x,rest.y,rest.z);}
+      else{wand.rotation.set(Math.sin(performance.now()*.002)*.05,0,TILT);wand.position.set(rest.x,rest.y,rest.z);}
     }
     if(rocket){
       rocket.age+=dt;const u=Math.min(1,rocket.age/.7);
@@ -123,5 +135,5 @@ export function createWandMagic({scene,camera,player,wandModel}){
       p.sprite.visible=true;
     }
   }
-  return {hold,holding:()=>holding,cast,update,twinkle:(p,n=14)=>twinkle(p,n,.7)};
+  return {hold,hand,holding:()=>holding,cast,update,twinkle:(p,n=14)=>twinkle(p,n,.7)};
 }
