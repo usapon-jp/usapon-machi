@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="./postcards.css">
 <link rel="stylesheet" href="./wardrobe.css">
 <link rel="stylesheet" href="./missions.css">
+<link rel="stylesheet" href="./ending-book.css">
 <script>
 // Test build: with ?movies the progress lives only in memory, so watching scenes never changes the real save.
 if(new URLSearchParams(location.search).has('movies'))try{
@@ -129,6 +130,7 @@ if(new URLSearchParams(location.search).has('movies'))try{
       <div id="albumPostcards" hidden>
         <p class="pc-lead">いちごサンタを お家に とどけると、お礼の はがきが もらえるよ</p>
         <div id="postcardGrid"></div>
+        <button type="button" class="btn pc-ending-btn" id="btnPostcardsEnding" hidden>エンディング絵本を もういちど 見る</button>
       </div>
       <div class="actions"><button class="btn sub" id="btnAlbumListClose" type="button">とじる</button></div>
     </div>
@@ -209,7 +211,7 @@ if(new URLSearchParams(location.search).has('movies'))try{
         </div>
         <p class="small">右上の <b>？</b> を押すと、いまのおねがいや ヒントが出ます。案内中は 目的地の家まで 道がキラキラ光ります。</p>
         <p class="small">「景色を見る」が出たら、その場所のながめを ゆっくり見られます。写真や お礼のはがきは「アルバム」に のこります。</p>
-        <div class="actions"><button class="btn sub" id="btnWinterReset" type="button">はじめからやり直す</button><button class="btn sub" id="btnTourReplay" type="button">カメラのせつめいを見る</button></div>
+        <div class="actions"><button class="btn sub" id="btnWinterReset" type="button">はじめからやり直す</button><button class="btn sub" id="btnTourReplay" type="button">カメラのせつめいを見る</button><button class="btn sub" id="btnEndingReplay" type="button" hidden>エンディングを もういちど 見る</button></div>
       </div>
       <div class="actions"><button class="btn" id="btnMenuClose" type="button">とじる</button></div>
     </div>

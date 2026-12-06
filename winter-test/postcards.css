@@ -13,6 +13,8 @@
 .pc-slot.locked{border:2px dashed #fff5;background:#ffffff0d;box-shadow:none;transform:none}
 .pc-slot.locked span{position:absolute;inset:0;display:grid;place-items:center;font-size:34px;font-weight:900;color:#fff5}
 .pc-slot.locked small{position:absolute;left:6px;top:4px;font-size:10px;color:#fff6}
+.pc-ending-btn{width:100%;margin-top:12px;background:linear-gradient(#ff8f8f,#d94657);color:#fff;border-color:#ffd2d2}
+.pc-ending-btn[hidden]{display:none}
 
 #postcardSheet{width:min(400px,100%)}
 .pc-stage{perspective:1200px;display:flex;justify-content:center}
