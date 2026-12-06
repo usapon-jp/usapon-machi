@@ -77,21 +77,16 @@ function fitCapeAndBroomDrape(cape,avatar,playerJoints,key){
         dp.set(dxRide,dyBind,dzBind).applyMatrix4(dirInv);
         delta[i*3]=dp.x;delta[i*3+1]=dp.y;delta[i*3+2]=dp.z;
       }
-      // 3. Soft cloth/slime yielding around the raised right wing (p.x < 0) and wand grip.
-      // Starts past -p.x = 0.20 so front clasps, ribbons, and reindeer pom-poms stay untouched,
-      // and fades out smoothly over a wide vertical band so the collar stays snug with zero creasing.
-      const wxWand=smoothstep(.20,.48,-p.x);
+      // 3. Soft slime-like drape wrapping smoothly outside the raised right wing (p.x < 0)
+      // so the wing never pokes through the cape sleeve while the hem lifts gently for the wand.
+      const wxWand=smoothstep(.22,.46,-p.x);
       if(wxWand>0){
-        const wzSide=Math.exp(-Math.pow((p.z-.08)/.36,2));
-        const wyHem=1-smoothstep(.24,.58,p.y);
-        const hemW=wxWand*wyHem*wzSide;
-        const wyPocket=Math.exp(-Math.pow((p.y-.41)/.14,2))*(1-smoothstep(.48,.60,p.y));
-        const wzPocket=Math.exp(-Math.pow((p.z-.10)/.24,2));
-        const pocketW=wxWand*wyPocket*wzPocket;
-        const frontW=smoothstep(-.10,.30,p.z);
-        const dxWand=hemW*(isReindeer?.062:.048)+pocketW*(isReindeer?.026:.020);
-        const dyWand=hemW*(isReindeer?.062:.066)+pocketW*.014;
-        const dzWand=-(hemW*frontW*(isReindeer?.046:.042)+pocketW*.024);
+        const wzSide=Math.exp(-Math.pow((p.z-.09)/.34,2));
+        const wyCloth=smoothstep(.20,.34,p.y)*(1-smoothstep(.56,.67,p.y));
+        const wyHem=1-smoothstep(.25,.46,p.y);
+        const dxWand=-wxWand*wzSide*wyCloth*(isReindeer?.065:.088);
+        const dyWand=wxWand*wzSide*wyHem*(isReindeer?.050:.055);
+        const dzWand=wxWand*wzSide*wyCloth*(isReindeer?.045:.055);
         if(Math.abs(dxWand)>1e-4||Math.abs(dyWand)>1e-4||Math.abs(dzWand)>1e-4){
           dp.set(dxWand,dyWand,dzWand).applyMatrix4(dirInv);
           wandDelta[i*3]=dp.x;wandDelta[i*3+1]=dp.y;wandDelta[i*3+2]=dp.z;

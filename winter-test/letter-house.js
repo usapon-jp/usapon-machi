@@ -136,7 +136,7 @@ export function buildLetterHouse(h,groundHeight,scene,winter,tex,roses){
   const door={x:entry.x,y:entry.threshold,w:1.02,h:1.84};
   door.shape=arch(door.w,door.h);
   const width=2*(sideX+wallDepth);
-  wall(width,0,frontZ,[door,...windows.filter(w=>w.angle===0)],true);
+  wall(width,0,frontZ,[{...door,shape:arch(door.w+.04,door.h+.02)},...windows.filter(w=>w.angle===0)],true);
   wall(width,Math.PI,frontZ,windows.filter(w=>w.angle===Math.PI),true);
   for(const a of [-Math.PI/2,Math.PI/2])wall(2*(frontZ+.06),a,sideX,windows.filter(w=>w.angle===a));
 
@@ -198,8 +198,8 @@ export function buildLetterHouse(h,groundHeight,scene,winter,tex,roses){
 
   const surround=arch(door.w+.23,door.h+.153,new T.Shape(),-.048);
   surround.holes.push(arch(door.w,door.h,new T.Path()));
-  const jamb=new T.ExtrudeGeometry(surround,{depth:.086,bevelEnabled:true,bevelSize:.014,bevelThickness:.016,bevelSegments:1,curveSegments:14});
-  place(jamb,woodEdge,door.x,door.y,frontZ+.194);
+  const jamb=new T.ExtrudeGeometry(surround,{depth:.175,bevelEnabled:true,bevelSize:.014,bevelThickness:.016,bevelSegments:1,curveSegments:14});
+  place(jamb,woodEdge,door.x,door.y,frontZ+.105);
   const doorFace=new T.ExtrudeGeometry(door.shape,{depth:.056,bevelEnabled:true,bevelSize:.012,bevelThickness:.014,bevelSegments:1});
   const hinge=new T.Group();
   hinge.position.set(door.x-door.w/2,door.y,frontZ+.119);
