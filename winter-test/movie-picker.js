@@ -3,7 +3,7 @@
 import {tree} from './layout.js';
 
 const MOVIES=[
-  {id:'m0',label:'M0　おきがえ（ぽんっ！）',spot:()=>[4.4,-69.98,Math.PI]},
+  {id:'m0',label:'M0　おきがえ（ぽんっ！）',spot:()=>[6.0,-70.4,Math.PI]},
   {id:'m1',label:'M1　1けんめ：スティック',spot:door=>{
     const p=door.house.localToWorld(door.house.position.clone().set(door.entry.x,0,door.frontZ+2.2));
     return [p.x,p.z];

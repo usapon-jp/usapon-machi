@@ -41,7 +41,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   const fade=document.querySelector('#season-fade');
   const guide=new T.Group();
   const guideMotion=window.SantaGuide.create(T,guide,walkHeight,
-    [[-1.3,-47],[2.35,-47],[4.65,-50.4],[4.8,-54],[4.8,-66],[5.35,-68]]);
+    [[-1.3,-47],[2.35,-47],[4.65,-50.4],[4.8,-54],[4.8,-66],[5.8,-68.6]]);
   scene.add(guide);
   // Where a scene camera may stand: open ground, not a raised terrace behind a wall (also keeps walls and the
   // tree's planter out from between the camera and the two).
@@ -587,7 +587,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     const p=player.position;
     const nearGuide=Math.hypot(p.x-guide.position.x,p.z-guide.position.z)<3.3;
     const interactive=canInteract()&&!leaving;
-    const atPlaza=p.z<-66.9&&Math.hypot(p.x-4.4,p.z+69.98)<4;
+    const atPlaza=p.z<-66.9&&Math.hypot(p.x-6.0,p.z+70.4)<4;
     if(!retired&&!dressing.active()&&atPlaza&&(!guiding||guideMotion.arrived())&&!hud.anyModal()){
       if(dressed||guideDone)retired=true;
       else startDressing(guiding);
@@ -646,7 +646,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     coach.visible(!!lesson&&!giftScene&&interactive);
     if(lightSpot&&!seasons.owns('seed-told')&&!hud.anyModal()){seasons.grant('seed-told');showCard('seeds');}
     if(lightSpot){
-      const on=lights.isLit(lightSpot.id),label=on?'あかりを けす':`${SEED}ひからせる（たね ${lightSpot.cost}・のこり ${seedsLeftNow}）`;
+      const on=lights.isLit(lightSpot.id),label=on?'あかりを けす':(lightSpot.cost>1?`${SEED}ひからせる（たね${lightSpot.cost}）`:`${SEED}ひからせる`);
       if(lightButton.dataset.label!==label){lightButton.dataset.label=label;lightButton.innerHTML=label;}
     }
     const showSeedBadge=seedsGiven&&magic.holding()&&!wandButton.hidden&&(seasons.owns('seed-told')||inLightLesson);
@@ -762,7 +762,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     hasOldBroom:()=>!!oldBroom,broomStyle:()=>broomStyle,setBroomStyle,
     seedsLeft:()=>Math.max(0,seedTotal()-lights.used()),seedsTotal:()=>seedTotal(),
     showItemCard:(kind,then=null)=>showCard(kind,then,false,true),
-    guideTarget:()=>retired?null:{x:guiding?4.4:guide.position.x,z:guiding?-69.98:guide.position.z,guiding},
+    guideTarget:()=>retired?null:{x:guiding?6.0:guide.position.x,z:guiding?-70.4:guide.position.z,guiding},
     tailorLessonTarget:()=>lesson?.steps===tailorSteps&&lesson.waiting?{x:tailorSpot[0],z:tailorSpot[1]}:null,
     lightActionVisible:()=>!lightButton.hidden,guideActionVisible:()=>!guideButton.hidden};
 }
