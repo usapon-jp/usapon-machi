@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {easels,groundHeight,houses} from './layout.js';
+import {pairSign} from './santa-destinations.js';
 
 // Pictures by the doors the strawberry Santas go home to: a chalkboard sign on the right of each
 // door (the Santa waits on the left in the arrival scene). A sign stays hidden until its Santa is home:
@@ -104,8 +105,8 @@ export function createChristmasPictures({scene,definitions,walkHeight,isHome=()=
   const shown=new Map();
   const star=starTexture();
   const popping=[];
-  const upNow=id=>id==='tailor-open'?shopOpen():isHome(id);
-  const signs=[...definitions,{id:'tailor-open',tint:0xf6a6ae}];
+  const upNow=id=>id==='tailor-open'?shopOpen():id===pairSign.id?pairSign.of.every(isHome):isHome(id);
+  const signs=[...definitions,pairSign,{id:'tailor-open',tint:0xf6a6ae}];
   for(const definition of signs){
     const spot=easels.find(e=>e.id===definition.id);if(!spot)continue;
     const {house:h,u,v}=spot;
@@ -136,6 +137,8 @@ export function createChristmasPictures({scene,definitions,walkHeight,isHome=()=
   function reveal(id,animate=true){
     const entry=shown.get(id);if(!entry||entry.spot.shown)return;
     entry.spot.shown=entry.group.visible=true;
+    // The second rabbit of the two-door house home: the sign with both of them goes up between the doors too.
+    if(pairSign.of.includes(id)&&pairSign.of.every(other=>shown.get(other)?.spot.shown))setTimeout(()=>reveal(pairSign.id,animate),animate?700:0);
     if(!animate)return;
     entry.age=0;popping.push(entry);
     window.WinterAudio?.sfx('sparkle');
