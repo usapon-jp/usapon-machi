@@ -60,9 +60,34 @@ async function play() {
       if(!o.isBone)return;
       o.parent.getWorldQuaternion(parentQ);
       const pq=bodyQ.clone().multiply(parentQ);
-      bones[o.name.replace(/^mixamorig:?/,'')]={b:o,q:o.quaternion.clone(),pq,pqi:pq.clone().invert()};
+      bones[o.name.replace(/^mixamorig:?/,'')]={b:o,q:o.quaternion.clone(),pq,pqi:pq.clone().invert(),p0:o.position.clone()};
     });
   }
+  // Straddling the handle: a groove is pressed up into the underside of the body (a morph target that is
+  // blended in while riding), so the handle passes through the crotch instead of through the belly.
+  const DENT={depth:.14,half:.16,reach:.2,on:null,mesh:null};
+  function buildDent(){
+    let mesh=null;body.traverse(o=>{if(o.isSkinnedMesh&&o.name==='piyo')mesh=o;});
+    if(!mesh)return;
+    const geo=mesh.geometry,pos=geo.attributes.position,si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight;
+    const names=mesh.skeleton.bones.map(b=>b.name.replace(/^mixamorig:?/,''));
+    const core=new Set(['Hips','Spine']);
+    const isCore=i=>{let w=0;for(let k=0;k<4;k++)if(core.has(names[si.getComponent(i,k)]))w+=sw.getComponent(i,k);return w>.85;};
+    let minY=1e9;for(let i=0;i<pos.count;i++)if(isCore(i)&&Math.abs(pos.getX(i))<.1)minY=Math.min(minY,pos.getY(i));
+    const delta=new Float32Array(pos.count*3);
+    for(let i=0;i<pos.count;i++){
+      if(!isCore(i))continue;
+      const x=Math.abs(pos.getX(i)),y=pos.getY(i);
+      if(x>=DENT.half||y>=minY+DENT.reach)continue;
+      const fx=Math.cos(x/DENT.half*Math.PI/2),fy=1-(y-minY)/DENT.reach;
+      delta[i*3+1]=DENT.depth*fx*fx*fy*fy;
+    }
+    geo.morphAttributes.position=[new T.BufferAttribute(delta,3)];
+    geo.morphTargetsRelative=true;
+    mesh.morphTargetInfluences=[0];mesh.morphTargetDictionary={dent:0};
+    DENT.mesh=mesh;DENT.minY=minY;
+  }
+  buildDent();
   const turn=new T.Quaternion(),axis=new T.Vector3();
   function pose(name,ax,angle){
     const o=bones[name];if(!o)return;
@@ -71,27 +96,66 @@ async function play() {
   }
   // Several axes at once (x, then y, then z about Piyo's own axes), for the broom pose.
   const euler=new T.Euler();
-  function poseXYZ(name,x,y,z){
+  const roll=new T.Quaternion(),fwd=new T.Vector3(0,0,1);
+  function poseXYZ(name,x,y,z,r=0){
     const o=bones[name];if(!o)return;
     turn.setFromEuler(euler.set(x,y,z));
+    if(r)turn.premultiply(roll.setFromAxisAngle(fwd,r)); // turn the whole wing about her forward axis, root fixed
     o.b.quaternion.copy(o.pqi).multiply(turn).multiply(o.pq).multiply(o.q);
   }
-  // On the broom: lean forward and hold the stick in front with both wings (ride = 0..1 blends it in).
-  // Her wings are short, so they reach down beside her to the stick rather than in front of her chest.
-  const BROOM_POSE={hips:.2,lean:.5,head:-.3,armX:-.35,armY:-.6,armZ:-.6,leg:-.9};
+  // On the broom: sit almost upright with the handle in the small groove under her body (DENT), the feet
+  // hanging from the body on both sides of the handle and the wings in their own shape along her sides,
+  // tips turned forward and down toward the handle like the reference sheet. Only bone rotations: moving the shoulder or hip bones
+  // stretched the wings and pulled the feet off the body (ride = 0..1 blends it in).
+  const BROOM_POSE={hips:.1,lean:.15,head:-.15,armX:-.34,armY:-1.78,armZ:.2,armRoll:-1.05,leg:-.2,legOut:-.1};
+  const WAND_ARM={tuck:0,push:.06,pitch:-.55,raise:.55,len:.27,grip:.2,rest:new T.Vector3(-.85,-.45,.2).normalize(),dir:new T.Vector3(-.32,1,.35).normalize()};
+  let wandArmW=0;
+  // The rig has no hand bone (same as the Halloween village): the stick sits at the tip of the short right wing.
+  const wq1=new T.Quaternion(),wq2=new T.Quaternion(),wq3=new T.Quaternion(),wv=new T.Vector3(),wd=new T.Vector3();
+  function placeWand(){
+    const hand=season.wandHand,o=bones.RightArm;
+    hand.on=!!o&&wandArmW>.02&&season.wandHeld();
+    if(!hand.on)return;
+    player.updateMatrixWorld(true);
+    wq1.copy(o.pq).multiply(o.b.quaternion).multiply(wq2.copy(o.q).invert()).multiply(o.pqi);
+    body.getWorldQuaternion(wq3);
+    o.b.getWorldPosition(wv);
+    wd.copy(WAND_ARM.rest).applyQuaternion(wq1).applyQuaternion(wq3).multiplyScalar(WAND_ARM.len).add(wv);
+    wd.addScaledVector(wv.copy(WAND_ARM.dir).applyQuaternion(wq3).normalize(),WAND_ARM.grip+(outfit.wearing()?WAND_ARM.push:0));
+    player.worldToLocal(wd);
+    hand.x=wd.x;hand.y=wd.y;hand.z=wd.z;
+    player.getWorldQuaternion(wq1).invert();
+    wv.copy(WAND_ARM.dir).applyQuaternion(wq3).applyQuaternion(wq1);
+    hand.dx=wv.x;hand.dy=wv.y;hand.dz=wv.z;
+  }
+  // On the broom the wing roots slide forward and down along the body (body space, z is forward),
+  // so the wing tips reach the handle from both sides.
+  const RIDE_ARM={x:.06,y:-.03,z:.08};
+  const shoulder=new T.Vector3();
+  function moveShoulders(r){
+    for(const [name,side] of [['LeftArm',1],['RightArm',-1]]){
+      const o=bones[name];if(!o)continue;
+      shoulder.set(-side*RIDE_ARM.x*r,RIDE_ARM.y*r,RIDE_ARM.z*r).applyQuaternion(o.pqi);
+      o.b.position.copy(o.p0).add(shoulder);
+    }
+  }
   let stride=0;
-  function walkPose(dt,mode,phase,t,wave,ride=0){
+  function walkPose(dt,mode,phase,t,wave,ride=0,wandArm=0){
     stride+=((mode==='walk'?1:mode==='run'?1.35:0)-stride)*Math.min(1,dt*10);
-    const mv=stride*(1-ride),air=mode==='air',sp=Math.sin(phase),sp2=Math.sin(phase*2); // as in the Halloween village: wings flap twice per step pair
-    const B=BROOM_POSE,r=ride,w=1-ride;
+    const mv=stride*(1-ride),air=mode==='air',sp=Math.sin(phase),sp2=sp; // wings swing once per step pair (the step rhythm is quicker than in the Halloween village)
+    const B=BROOM_POSE,r=ride,w=1-ride,ar=outfit.wearing()?0:r; // wings rest naturally inside the cape when dressed so they never poke through
+    moveShoulders(ar);
+    if(DENT.mesh)DENT.mesh.morphTargetInfluences[0]=r;
     poseXYZ('Hips',r*B.hips,0,sp*.07*mv);poseXYZ('Spine',r*B.lean,0,-sp*.05*mv);poseXYZ('Head',r*B.head,0,sp*.06*mv);
     // A cape amplifies wing motion. Keep its walking swing close to the body.
     const wingStride=mv*(outfit.wearing()?.33:1);
     const la=air?.95+Math.sin(t*14)*.25:.08+Math.sin(t*2.2)*.04+wingStride*(.35+.35*sp2);
     const ra=air?.95+Math.sin(t*14+1)*.25:.08+Math.sin(t*2.2+1.5)*.04+wingStride*(.35-.35*sp2);
-    poseXYZ('LeftArm',r*B.armX,r*B.armY,la*w+r*B.armZ);
-    poseXYZ('RightArm',r*B.armX,-r*B.armY*(1-wave),-ra*(1-wave)*w-r*B.armZ*(1-wave));
-    poseXYZ('LeftUpLeg',(air?.5:sp*.5*mv)*w+r*B.leg,0,0);poseXYZ('RightUpLeg',(air?-.3:-sp*.5*mv)*w+r*B.leg,0,0);
+    poseXYZ('LeftArm',ar*B.armX,ar*B.armY,la*w+ar*B.armZ,ar*B.armRoll);
+    const rx=ar*B.armX,rz=-ra*(1-wave)*w-ar*B.armZ*(1-wave),k=wandArm*(1-wave)*(1-r);
+    // holding the stick: the right wing lifts forward and out, the stick sits at its tip
+    poseXYZ('RightArm',rx+(WAND_ARM.pitch-rx)*k,-ar*B.armY*(1-wave),rz+(-WAND_ARM.raise-rz)*k,-ar*B.armRoll*(1-wave));
+    poseXYZ('LeftUpLeg',(air?.5:sp*.62*mv)*w+r*B.leg,0,r*B.legOut);poseXYZ('RightUpLeg',(air?-.3:-sp*.62*mv)*w+r*B.leg,0,-r*B.legOut);
   }
   const arm=bones.RightArm?{bone:bones.RightArm.b}:null;
   let bob=0,jumpY=0,jumpV=0,wave=0,ride=0;
@@ -350,7 +414,11 @@ async function play() {
     const gait=inTailor?speed/TAILOR_PLAYER_SCALE:speed;
     bob+=speed>.4?dt*(5+gait*1.15):dt*1.5;
     ride+=((season.height()>.07?1:0)-ride)*Math.min(1,dt*5);
-    walkPose(dt,jumpY>0?'air':speed>5.5?'run':speed>.4?'walk':'idle',bob,t,wave,ride);
+    wandArmW+=((season.wandHeld()&&!season.flying()?1:0)-wandArmW)*Math.min(1,dt*8);
+    walkPose(dt,jumpY>0?'air':speed>5.5?'run':speed>.4?'walk':'idle',bob,t,wave,ride,wandArmW);
+    if(ride>.5)outfit.tuck(1,true);else outfit.tuck(wandArmW>.5?WAND_ARM.tuck:0); // drape along Spine while riding so wings do not twist the cape
+    outfit.ride(ride);
+    placeWand();
     if(arm)arm.bone.rotation[WAVE.axis]+=wave*(WAVE.amt+Math.sin(t*9)*.12);
     // Feet are placed first with the body at rest, then the hop only lifts her (never into the paving).
     body.position.y=0;
@@ -423,7 +491,7 @@ async function play() {
       camera:camera.position.toArray().map(v=>+v.toFixed(2)),fov:+camera.fov.toFixed(1),
       rig:{yaw:rig.yaw,pitch:rig.pitch,dist:rig.dist,camMode:rig.camMode,selfie:rig.selfie,zoom:rig.zoom},fx:fx.inspect(),photo:photo.inspect()
     });
-    window.townTest={postcards,WAVE,BROOM_POSE,rig,photo,fx,hud,player,season,santa:santa.inspect,arrive:santa.testArrival,door:town.letterDoor,pictures,
+    window.townTest={postcards,outfit,bones,RIDE_ARM,DENT,buildDent,WAVE,BROOM_POSE,WAND_ARM,rig,photo,fx,hud,player,season,santa:santa.inspect,arrive:santa.testArrival,door:town.letterDoor,pictures,
       // inspect only: hold the camera at a spot to check something (pass null to let it follow again)
       shot:(from,to)=>{window.__shotCamera=!!from;if(from){camera.position.set(...from);camera.lookAt(...to);}},teleport:(x,z,yaw)=>{player.position.set(x,walkHeight(x,z),z);if(yaw!==undefined)rig.yaw=yaw;rig.update(0,true);}};
   }
