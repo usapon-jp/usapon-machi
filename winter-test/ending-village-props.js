@@ -390,19 +390,42 @@ export function makeGameWatermill(paper, P3, { seed = 11, glowTargets = [] } = {
   beam.position.y = 2.35;
   group.add(beam);
 
-  // Gabled roof with visible terracotta shingles + crisp snow ridge cap
-  const roofGeo = new T.ConeGeometry(3.85, 2.15, 4);
-  roofGeo.rotateY(Math.PI / 4);
-  const roof = new T.Mesh(roofGeo, roofMat);
-  roof.scale.set(1.02, 1.0, 0.78);
-  roof.position.y = 4.65;
-  roof.castShadow = true;
-  group.add(roof);
+  // Gabled pitched shingle roof with cozy overhanging snow eaves & ridge cap
+  const eaveY = 3.66;
+  const roofH = 1.98;
+  const halfZ = 2.15;
+  const roofLenX = 5.45;
+  const gableShape = new T.Shape();
+  gableShape.moveTo(-1.78, 0);
+  gableShape.lineTo(1.78, 0);
+  gableShape.lineTo(0, roofH - 0.08);
+  gableShape.closePath();
+  const gableGeo = new T.ExtrudeGeometry(gableShape, { depth: 4.86, bevelEnabled: false });
+  gableGeo.translate(0, 0, -2.43);
+  gableGeo.rotateY(Math.PI / 2);
+  const gableMesh = new T.Mesh(gableGeo, plasterMat);
+  gableMesh.position.y = eaveY;
+  gableMesh.castShadow = true;
+  gableMesh.receiveShadow = true;
+  group.add(gableMesh);
 
-  const snowCap = new T.Mesh(roofGeo, snowMat);
-  snowCap.scale.set(0.72, 0.56, 0.56);
-  snowCap.position.y = 5.18;
-  group.add(snowCap);
+  const slopeW = Math.hypot(halfZ, roofH);
+  const slopeAng = Math.atan2(roofH, halfZ);
+  for (const side of [-1, 1]) {
+    const slope = new T.Mesh(new T.BoxGeometry(roofLenX, 0.14, slopeW), roofMat);
+    slope.position.set(0, eaveY + roofH * 0.5, side * halfZ * 0.5);
+    slope.rotation.x = side * slopeAng;
+    slope.castShadow = true;
+    slope.receiveShadow = true;
+    const eaveSnow = new T.Mesh(new T.BoxGeometry(roofLenX + 0.08, 0.16, 0.52), snowMat);
+    eaveSnow.position.set(0, 0.08, side * (slopeW * 0.5 - 0.24));
+    slope.add(eaveSnow);
+    group.add(slope);
+  }
+  const ridgeCap = new T.Mesh(new T.CylinderGeometry(0.18, 0.18, roofLenX + 0.08, 6), snowMat);
+  ridgeCap.rotation.z = Math.PI / 2;
+  ridgeCap.position.y = eaveY + roofH + 0.04;
+  group.add(ridgeCap);
 
   // Door + warm glowing windows
   const door = new T.Mesh(new T.BoxGeometry(0.95, 1.65, 0.14), greenDoorMat);
@@ -764,12 +787,14 @@ function townTextures() {
       g.arc((i * 73) % n, (i * 119) % n, 18 + (i % 5) * 10, 0, TAU);
       g.fill();
     }
-    // Warm half-timber borders
-    g.strokeStyle = '#6c4d3b';
-    g.lineWidth = 10;
-    g.strokeRect(5, 5, n - 10, n - 10);
-    g.beginPath(); g.moveTo(0, n * 0.52); g.lineTo(n, n * 0.52); g.stroke();
-    g.beginPath(); g.moveTo(n * 0.5, 0); g.lineTo(n * 0.5, n); g.stroke();
+    // Subtle stone plinth base and soft warm timber borders (no stark dark cross grid)
+    g.fillStyle = 'rgba(167, 148, 130, 0.55)';
+    g.fillRect(0, n * 0.80, n, n * 0.20);
+    g.strokeStyle = '#7b5a46';
+    g.lineWidth = 6;
+    g.strokeRect(3, 3, n - 6, n - 6);
+    g.beginPath(); g.moveTo(0, n * 0.78); g.lineTo(n, n * 0.78); g.stroke();
+    g.beginPath(); g.moveTo(0, n * 0.10); g.lineTo(n, n * 0.10); g.stroke();
   });
   const shingle = mk((g, n) => {
     g.fillStyle = '#8b4e43';

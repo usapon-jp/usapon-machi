@@ -1404,6 +1404,62 @@ export function createHousePiece(id, paper, { seed = 1, glowTargets = [] } = {})
   return result;
 }
 
+const SUPPORT_PALETTES = {
+  bakery: { plaster: '#efe0c2', timber: '#754e3c', tile: '#9e534a', door: '#8b3e3d' },
+  shop: { plaster: '#ead8bc', timber: '#6a4e40', tile: '#7f544c' },
+  bay: { plaster: '#e8d9c0', timber: '#634d52', tile: '#665b74' },
+  hip: { plaster: '#ebd8b8', timber: '#73513e', tile: '#925447' },
+  balcony: { plaster: '#ede0c8', timber: '#6a4f3d', tile: '#7e594c' },
+  workshop: { plaster: '#cfb08c', timber: '#6c4d3b', tile: '#6a5b58', siding: true },
+  tower: { plaster: '#e5d5bd', timber: '#604b53', tile: '#6b5a78' },
+};
+
+/** Build a foldable papercraft supporting village cottage matching the hero cottages. */
+export function createSupportingCottagePiece(h, paper, { seed = 1, glowTargets = [] } = {}) {
+  const doorHex = '#' + (h.trim || 0x5c7767).toString(16).padStart(6, '0');
+  const pal = SUPPORT_PALETTES[h.style] || { plaster: '#ead8bc', timber: '#6e5040', tile: '#87544a' };
+  const w = Math.max(3.6, h.w * 0.82);
+  const d = Math.max(3.1, h.d * 0.82);
+  const wall = Math.max(2.75, h.h * 0.70);
+  const roof = h.style === 'tower' ? 2.15 : h.style === 'bakery' ? 1.85 : 1.75;
+  const s = { w, d, wall, roof, door: doorHex, ...pal };
+
+  const doorW = Math.min(1.18, w * 0.25);
+  const doorH = Math.min(1.92, wall * 0.66);
+  const doorX = -w * 0.23;
+  const holly = h.style === 'bakery' || h.style === 'balcony' || h.style === 'hip';
+  const panes = [pane(w * 0.21, Math.min(0.95, wall * 0.31), Math.min(1.24, w * 0.29), Math.min(1.06, wall * 0.36))];
+  if (wall >= 2.85) {
+    panes.push(pane(-w * 0.22, wall - 0.84, 0.56, 0.48), pane(w * 0.22, wall - 0.84, 0.56, 0.48));
+  }
+  const details = { doors: [door(doorX, doorW, doorH, s.door, holly)], panes };
+
+  const group = new THREE.Group();
+  group.name = `SupportCottage: ${h.id}`;
+  const house = boxFold({
+    paper,
+    w,
+    d,
+    wallH: wall,
+    roofH: roof,
+    seed,
+    thickness: 0.085,
+    overhang: 0.22,
+    print: foldPrint(24, true),
+    paints: {
+      front: cottageWall(s, { id: 'support', details }),
+      gable: cottageWall(s, { id: 'support', flank: true }),
+      roof: shingleRoof(s.tile),
+    },
+  });
+  put(group, house, 0, 0, d / 2);
+  backFlap(house, paper, s, cottageWall(s, { id: 'support', flank: true }), seed + 79);
+  ledge(paper, group, { w: doorW + 0.34, d: 0.48, h: 0.18, x: doorX, z: d / 2 + 0.44, seed: seed + 19 });
+  followFolds(group, house);
+  setGlowTargets(group, glowTargets);
+  return { group, width: w, depth: d, height: wall + roof };
+}
+
 const streetPost = [
   [-0.34, 0], [0.34, 0], [0.34, 0.11], [0.27, 0.20], [0.20, 0.25], [0.15, 0.63],
   [0.125, 0.72], [0.089, 1.01], [0.089, 2.48], [0.18, 2.65], [0.15, 2.76],

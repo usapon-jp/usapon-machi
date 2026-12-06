@@ -73,7 +73,7 @@ const HERO_HOUSE_IDS = new Set([
 ]);
 
 // All 9 story stops placed at their REAL Usapon Village (layout.js) positions,
-// with collision-free open-street approaches and zero-occlusion camera angles!
+// with cutouts in the foreground beside Piyo & Santa and zero-occlusion camera angles!
 const STOPS = [
   {
     id: 'letter',
@@ -81,12 +81,13 @@ const STOPS = [
     img: './assets/ending/letter.png',
     duration: 7.6,
     mood: 0.0, // crisp winter morning
-    vRoad: [-0.8, -75.8],
+    vRoad: [0.9, -74.6],
     vHouse: [-0.82, -79.6, 0.08],
-    vCut: [3.2, -78.8, -0.26],
-    cutoutHeight: 4.5,
-    camDist: 22.0,
-    camYaw: -0.44,
+    vCut: [-4.6, -75.2, 0.22],
+    cutSide: -1,
+    cutoutHeight: 5.1,
+    camDist: 23.5,
+    camYaw: 0.28,
     camPitch: 0.46,
     walkPitch: 0.70,
   },
@@ -96,13 +97,14 @@ const STOPS = [
     img: './assets/ending/gift.png',
     duration: 6.6,
     mood: 0.28, // bright winter morning
-    vRoad: [-1.4, -68.8],
+    vRoad: [-1.2, -68.0],
     vHouse: [-6.35, -70.1, 0.68],
-    vCut: [-8.6, -65.4, 0.56],
-    cutoutHeight: 4.0,
-    camDist: 22.0,
-    camYaw: 0.46,
-    camPitch: 0.46,
+    vCut: [-6.8, -64.6, 0.34],
+    cutSide: -1,
+    cutoutHeight: 5.0,
+    camDist: 24.0,
+    camYaw: 0.34,
+    camPitch: 0.44,
     walkPitch: 0.68,
   },
   {
@@ -111,13 +113,14 @@ const STOPS = [
     img: './assets/ending/rabbit-pair.png',
     duration: 7.0,
     mood: 0.85, // warm afternoon -> golden sunset begins!
-    vRoad: [24.0, -69.0],
+    vRoad: [21.0, -68.4],
     vHouse: [24.0, -74.15, -0.10],
-    vCut: [32.2, -73.0, -0.26],
-    cutoutHeight: 5.2,
+    vCut: [27.2, -69.2, -0.12],
+    cutSide: 1,
+    cutoutHeight: 5.3,
     camDist: 25.0,
-    camYaw: 0.14,
-    camPitch: 0.46,
+    camYaw: 0.08,
+    camPitch: 0.44,
     walkPitch: 0.66,
   },
   {
@@ -126,12 +129,13 @@ const STOPS = [
     img: './assets/ending/firewood.png',
     duration: 6.8,
     mood: 1.25, // golden sunset glow + first street lamps blinking ON!
-    vRoad: [24.6, -81.4],
+    vRoad: [23.5, -80.6],
     vHouse: [24.85, -86.8, -0.16],
-    vCut: [28.6, -88.8, -0.32],
-    cutoutHeight: 4.5,
-    camDist: 21.5,
-    camYaw: 0.64,
+    vCut: [28.4, -82.8, 0.44],
+    cutSide: 1,
+    cutoutHeight: 5.1,
+    camDist: 23.5,
+    camYaw: 0.62,
     camPitch: 0.50,
     walkPitch: 0.68,
   },
@@ -141,13 +145,14 @@ const STOPS = [
     img: './assets/ending/lanterns.png',
     duration: 6.8,
     mood: 1.72, // blue-hour twilight + lantern shop & lamps glowing warmly!
-    vRoad: [31.6, -86.2],
+    vRoad: [29.4, -85.2],
     vHouse: [31.6, -91.7, -0.20],
-    vCut: [37.4, -91.4, -0.28],
-    cutoutHeight: 4.8,
-    camDist: 21.5,
-    camYaw: 0.42,
-    camPitch: 0.48,
+    vCut: [35.0, -87.0, 0.18],
+    cutSide: 1,
+    cutoutHeight: 5.1,
+    camDist: 24.0,
+    camYaw: 0.26,
+    camPitch: 0.46,
     walkPitch: 0.66,
   },
   {
@@ -156,11 +161,12 @@ const STOPS = [
     img: './assets/ending/books.png',
     duration: 6.8,
     mood: 2.15, // deepening twilight + village windows illuminated!
-    vRoad: [1.0, -86.6],
+    vRoad: [-1.2, -85.8],
     vHouse: [1.45, -91.96, 0.10],
-    vCut: [6.4, -89.2, -0.28],
-    cutoutHeight: 4.6,
-    camDist: 21.5,
+    vCut: [4.4, -86.2, -0.38],
+    cutSide: 1,
+    cutoutHeight: 5.1,
+    camDist: 23.5,
     camYaw: -0.46,
     camPitch: 0.54,
     walkPitch: 0.96,
@@ -171,13 +177,14 @@ const STOPS = [
     img: './assets/ending/bell.png',
     duration: 6.8,
     mood: 2.52, // starry night rising above the bell hill!
-    vRoad: [3.2, -103.2],
+    vRoad: [5.0, -102.6],
     vHouse: [3.3, -108.5, 0.12],
-    vCut: [-2.4, -107.6, 0.24],
-    cutoutHeight: 4.6,
-    camDist: 22.0,
-    camYaw: -0.28,
-    camPitch: 0.48,
+    vCut: [-0.6, -103.0, -0.14],
+    cutSide: -1,
+    cutoutHeight: 5.2,
+    camDist: 24.0,
+    camYaw: -0.18,
+    camPitch: 0.46,
     walkPitch: 0.72,
   },
   {
@@ -186,13 +193,14 @@ const STOPS = [
     img: './assets/ending/sparrow.png',
     duration: 9.0,
     mood: 2.82, // starry night right below Usapon Castle!
-    vRoad: [29.8, -108.0],
+    vRoad: [31.0, -107.6],
     vHouse: [29.75, -113.4, 0.12],
-    vCut: [35.6, -112.6, -0.22],
-    cutoutHeight: 4.8,
-    camDist: 21.5,
-    camYaw: 0.28,
-    camPitch: 0.44,
+    vCut: [25.4, -108.4, -0.16],
+    cutSide: -1,
+    cutoutHeight: 5.0,
+    camDist: 25.5,
+    camYaw: -0.18,
+    camPitch: 0.43,
     walkPitch: 0.88,
   },
   {
@@ -201,12 +209,13 @@ const STOPS = [
     img: null,
     duration: 9.4,
     mood: 3.0, // full magical Christmas Eve starry night!
-    vRoad: [3.2, -67.2],
+    vRoad: [4.8, -68.5],
     vHouse: [TREE_V[0], TREE_V[1], 0],
     vCut: null,
-    camDist: 46.0,
-    camYaw: 0.04,
-    camPitch: 0.45,
+    cutSide: 0,
+    camDist: 43.5,
+    camYaw: 0.0,
+    camPitch: 0.55,
     walkPitch: 0.88,
   },
 ].map((s) => ({
@@ -386,6 +395,23 @@ function createPaperSfx() {
         osc.connect(g).connect(c.destination);
         osc.start(t + off);
         osc.stop(t + off + 0.14);
+      });
+    },
+    sparkle() {
+      const c = ensure();
+      if (!c) return;
+      const t = c.currentTime + 0.01;
+      [1318.5, 1568, 2093, 2637].forEach((freq, i) => {
+        const osc = c.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t + i * 0.045);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.0001, t + i * 0.045);
+        g.gain.linearRampToValueAtTime(0.024, t + i * 0.045 + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.045 + 0.28);
+        osc.connect(g).connect(c.destination);
+        osc.start(t + i * 0.045);
+        osc.stop(t + i * 0.045 + 0.30);
       });
     },
   };
@@ -677,6 +703,61 @@ function makePostcardBackCanvas(variant = 1) {
   return c;
 }
 
+// Crisp 4-point storybook sparkle texture (visible on both morning snow & starry night)
+function makeSparkleStarTexture() {
+  const S = 128;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  const cx = S / 2, cy = S / 2;
+  const glow = g.createRadialGradient(cx, cy, 4, cx, cy, 58);
+  glow.addColorStop(0, 'rgba(255, 244, 190, 0.85)');
+  glow.addColorStop(0.42, 'rgba(246, 194, 72, 0.42)');
+  glow.addColorStop(1, 'rgba(246, 194, 72, 0)');
+  g.fillStyle = glow;
+  g.fillRect(0, 0, S, S);
+
+  const traceFourPoint = (rx, ry) => {
+    g.beginPath();
+    g.moveTo(cx, cy - rx);
+    g.quadraticCurveTo(cx + ry, cy - ry, cx + rx, cy);
+    g.quadraticCurveTo(cx + ry, cy + ry, cx, cy + rx);
+    g.quadraticCurveTo(cx - ry, cy + ry, cx - rx, cy);
+    g.quadraticCurveTo(cx - ry, cy - ry, cx, cy - rx);
+    g.closePath();
+  };
+  traceFourPoint(52, 11);
+  g.fillStyle = '#ffe588';
+  g.fill();
+  g.strokeStyle = 'rgba(184, 115, 20, 0.65)';
+  g.lineWidth = 3;
+  g.stroke();
+
+  traceFourPoint(34, 6);
+  g.fillStyle = '#fffef2';
+  g.fill();
+
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
+}
+
+function makeWarmHaloTexture() {
+  const S = 128;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(64, 64, 6, 64, 64, 62);
+  grad.addColorStop(0, 'rgba(255, 224, 128, 0.92)');
+  grad.addColorStop(0.45, 'rgba(255, 196, 86, 0.42)');
+  grad.addColorStop(1, 'rgba(255, 184, 72, 0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, S, S);
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
+}
+
 // Procedural warm walnut table texture
 function makeTableTexture() {
   const c = document.createElement('canvas');
@@ -953,6 +1034,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
   let deps = null; // { P2, P3, PM, assets, images: Map, sparrowGLB }
   let sparrowReady = false;
   let chirpPlayedForVisit = false;
+  let sparklePlayedForVisit = false;
 
   // Three.js scene objects (lazy-initialized on first open())
   let built = false;
@@ -982,6 +1064,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
     smokePuffs: [],
     finaleTreeStar: null,
     finaleSantas: [],
+    cutoutSparkles: [],
     snowParticles: null,
     stars: null,
     plazaLight: null,
@@ -1376,15 +1459,15 @@ export function createEndingBook({ onStateChange = null } = {}) {
     // Build REAL Usapon Village collision-free piecewise route!
     // Built leg-by-leg so stopArcDists[0..8] is exact even though Tree Plaza is visited at start & finale!
     const vLegs = [
-      [[0.0, -39.5], [0.0, -42.5], [2.35, -47.0], [4.65, -50.6], [4.8, -54.0], [4.8, -60.0], [4.8, -65.8], [1.4, -66.4], [-1.0, -68.4], [-1.4, -72.2], [-1.4, -74.6], STOPS[0].vRoad],
-      [[-1.6, -74.0], [-1.5, -71.5], STOPS[1].vRoad],
-      [[0.6, -66.0], [5.2, -65.8], [10.0, -65.8], [15.5, -66.6], [20.6, -68.4], STOPS[2].vRoad],
-      [[28.8, -68.8], [36.4, -70.6], [37.0, -76.8], [33.5, -80.4], [28.8, -81.4], STOPS[3].vRoad],
-      [[28.2, -82.0], [32.2, -83.4], STOPS[4].vRoad],
-      [[32.0, -83.0], [26.8, -81.2], [22.8, -79.4], [19.4, -78.2], [15.4, -82.8], [13.2, -85.2], [9.4, -83.8], [5.2, -84.6], [2.6, -85.6], STOPS[5].vRoad],
-      [[-3.8, -87.4], [-4.8, -92.5], [-4.6, -98.5], [-3.2, -102.8], [0.2, -103.6], STOPS[6].vRoad],
-      [[7.2, -105.6], [14.8, -106.8], [22.6, -107.6], [27.0, -108.0], STOPS[7].vRoad],
-      [[29.8, -104.0], [29.8, -98.4], [27.0, -95.2], [21.0, -92.4], [15.8, -88.2], [12.8, -83.6], [9.8, -79.4], [8.6, -74.0], [7.6, -67.6], STOPS[8].vRoad],
+      [[0.0, -39.5], [0.0, -42.5], [2.35, -47.0], [4.65, -50.6], [4.8, -54.0], [4.8, -60.0], [4.8, -65.8], [1.4, -66.4], [-1.4, -68.4], [-0.6, -72.2], STOPS[0].vRoad],
+      [[0.2, -72.4], [-0.8, -70.0], STOPS[1].vRoad],
+      [[1.2, -66.2], [5.8, -65.8], [11.0, -65.8], [16.0, -66.6], [19.2, -67.8], STOPS[2].vRoad],
+      [[23.4, -66.4], [27.6, -65.6], [33.2, -67.2], [37.2, -70.8], [37.2, -76.8], [33.6, -79.6], [28.2, -79.2], STOPS[3].vRoad],
+      [[26.4, -79.0], [31.8, -79.6], [32.4, -82.2], STOPS[4].vRoad],
+      [[32.2, -82.0], [31.4, -79.0], [25.6, -78.4], [20.6, -77.6], [18.2, -77.2], [16.0, -81.8], [14.2, -84.8], [12.4, -85.2], [8.8, -83.6], [4.6, -83.2], [1.4, -84.0], STOPS[5].vRoad],
+      [[-4.4, -87.2], [-5.0, -92.5], [-4.8, -98.5], [-2.6, -100.2], [1.8, -100.8], STOPS[6].vRoad],
+      [[8.6, -104.8], [15.6, -106.4], [22.0, -106.0], [27.6, -106.2], STOPS[7].vRoad],
+      [[30.8, -103.6], [30.0, -98.4], [26.8, -95.0], [20.8, -92.2], [15.6, -88.0], [12.6, -83.4], [9.6, -79.0], [8.4, -73.6], [7.6, -69.2], STOPS[8].vRoad],
     ];
     const allRoadPts = [];
     stopArcDists = [];
@@ -1637,9 +1720,11 @@ export function createEndingBook({ onStateChange = null } = {}) {
     }
 
     // 1. Build all 8 postcard houses (hero-house: pop up on approach), Fumio's 8 face-down rabbit cards
-    //    (cutout: flip upright to reveal face on arrival!), Tree Plaza Christmas Tree (town), and
-    //    8 finale Santas (finale-santa: hidden until Stage 8!)
+    //    (cutout: flip upright to reveal face on arrival with ✨ sparkles!), Tree Plaza Christmas Tree (town),
+    //    and 8 finale Santas (finale-santa: hidden until Stage 8!)
     const propFactory = assets.createVillagePropFactories(paper, { glowTargets });
+    const cutoutStarTex = makeSparkleStarTexture();
+    const cutoutHaloTex = makeWarmHaloTexture();
 
     STOPS.forEach((stop, idx) => {
       if (stop.id !== 'finale') {
@@ -1716,8 +1801,9 @@ export function createEndingBook({ onStateChange = null } = {}) {
         const img = images.get(stop.id);
         if (img && stop.cutout) {
           const [cx, cz, cyaw] = stop.cutout;
+          const cutH = stop.cutoutHeight || 5.0;
           const card = P3.imageCard(img, {
-            height: stop.cutoutHeight || 4.8,
+            height: cutH,
             paper,
             thickness: 0.11,
             back: makePostcardBackCanvas(idx + 1),
@@ -1732,6 +1818,56 @@ export function createEndingBook({ onStateChange = null } = {}) {
             size: 0.44, rest: -0.04, flat: Math.PI / 2 - 0.015,
             kind: 'cutout', stopIdx: idx, stagger: 0.04,
           });
+
+          // ✨ Hero arrival sparkle burst + subtle golden rim halo
+          const cutAspect = (img.naturalWidth || img.width || 1) / Math.max(1, img.naturalHeight || img.height || 1);
+          const cutW = cutH * cutAspect;
+          const spGroup = new T.Group();
+          spGroup.position.set(cx, 0, cz);
+          spGroup.rotation.y = cyaw;
+          spGroup.visible = false;
+          worldGroup.add(spGroup);
+
+          const halo = new T.Sprite(new T.SpriteMaterial({
+            map: cutoutHaloTex,
+            color: 0xffe494,
+            transparent: true,
+            opacity: 0,
+            depthWrite: false,
+            blending: T.AdditiveBlending,
+          }));
+          halo.position.set(0, cutH * 0.52, -0.22);
+          halo.scale.setScalar(cutH * 1.55);
+          spGroup.add(halo);
+
+          const starSpecs = [
+            [-0.56, 0.36, 0.24, 0.88, -0.45, 0.55, false],
+            [-0.50, 0.78, 0.28, 1.12, -0.35, 0.75, true],
+            [-0.24, 1.06, 0.32, 0.96, -0.15, 0.85, true],
+            [0.00, 1.16, 0.38, 1.18, 0.00, 0.95, true],
+            [0.26, 1.05, 0.30, 0.92, 0.18, 0.82, true],
+            [0.52, 0.76, 0.26, 1.10, 0.38, 0.72, false],
+            [0.58, 0.34, 0.22, 0.82, 0.45, 0.50, false],
+            [-0.38, 0.56, 0.36, 0.54, -0.28, 0.65, false],
+            [0.36, 0.58, 0.36, 0.58, 0.30, 0.68, false],
+            [0.12, 0.92, 0.42, 0.48, 0.10, 0.70, false],
+          ];
+          const starColors = [0xfff6cf, 0xffe184, 0xffffff, 0xffd27a];
+          const stars = starSpecs.map(([ux, uy, lz, sc, dx, dy, linger], k) => {
+            const sp = new T.Sprite(new T.SpriteMaterial({
+              map: cutoutStarTex,
+              color: starColors[k % starColors.length],
+              transparent: true,
+              opacity: 0,
+              depthWrite: false,
+            }));
+            const bx = ux * cutW;
+            const by = uy * cutH;
+            sp.position.set(bx, by, lz);
+            spGroup.add(sp);
+            return { sp, bx, by, lz, baseScale: sc, dx, dy, linger, delay: k * 0.024 };
+          });
+          specialRig.cutoutSparkles.push({ group: spGroup, halo, stars, cutH, stopIdx: idx });
         }
       } else {
         // Grand Finale Tree Plaza centerpiece: rises immediately with the town wave!
@@ -1747,9 +1883,9 @@ export function createEndingBook({ onStateChange = null } = {}) {
         specialRig.finaleTreeStar = treePiece.starPivot || null;
 
         // 8 cheering Strawberry Santas: strictly invisible until Finale, then pop up one-by-one (`ポコ・ポコ・ポコ`)!
-        const santaAngles = [-2.35, -1.85, -1.35, -0.82, 0.82, 1.35, 1.85, 2.35];
+        const santaAngles = [-2.35, -1.88, -1.42, -0.98, 0.98, 1.42, 1.88, 2.35];
         santaAngles.forEach((ang, s) => {
-          const rad = 4.6 + (s % 2) * 1.0;
+          const rad = 5.0 + (s % 2) * 0.9;
           const sx = tx + Math.sin(ang) * rad;
           const sz = tz + Math.cos(ang) * rad;
           const santa = makeCharacterCutoutDoll(
@@ -1818,7 +1954,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
     if (glbs.sign) {
       const signNode = props.normalizeGlb(glbs.sign, 2.0);
       addPopup(signNode, {
-        x: STOPS[8].house[0] + 5.2, z: STOPS[8].house[1] + 2.8, yaw: -0.32, size: 0.28, rest: 0, kind: 'town',
+        x: STOPS[8].house[0] + 6.4, z: STOPS[8].house[1] + 3.2, yaw: -0.32, size: 0.28, rest: 0, kind: 'town',
       });
     }
     if (glbs.broom) {
@@ -1828,8 +1964,9 @@ export function createEndingBook({ onStateChange = null } = {}) {
       });
     }
 
-    // Supporting real Usapon Village town houses (bakery, tea, tailor, herbs, loom, cider, etc.) — ALL upright with town wave!
+    // Supporting real Usapon Village town houses (bakery, tea, tailor, herbs, loom, cider, etc.) — built with full papercraft craft!
     const SIGHTLINE_SKIP = new Set(['tower', 'terrace']);
+    let supIdx = 0;
     for (const h of MAP_HOUSES) {
       if (HERO_HOUSE_IDS.has(h.id) || SIGHTLINE_SKIP.has(h.id)) continue;
       const bx = toBookX(h.x), bz = toBookZ(h.z);
@@ -1837,10 +1974,18 @@ export function createEndingBook({ onStateChange = null } = {}) {
       if (STOPS.some((s) => s.road && Math.hypot(bx - s.road[0], bz - s.road[1]) < 5.0)) continue;
       if (Math.hypot(bx - STOPS[8].house[0], bz - STOPS[8].house[1]) < 7.2) continue;
       const gBefore = glowTargets.length;
-      const supNode = props.makeSupportingVillageHouse(h, glowTargets);
+      const piece = assets.createSupportingCottagePiece(h, paper, { seed: 200 + supIdx * 13, glowTargets });
+      supIdx += 1;
       tagGlows(gBefore, { minOn: 0.78, maxOn: 2.05 });
-      addPopup(supNode, {
-        x: bx, z: bz, yaw: h.yaw, size: 0.56, rest: 0, kind: 'town',
+      const halfD = piece.depth * 0.5;
+      piece.group.position.z = -halfD;
+      const mount = new T.Group();
+      mount.add(piece.group);
+      mount.userData.follow = (p) => piece.group.userData.follow?.(p);
+      const hx = bx + Math.sin(h.yaw) * halfD;
+      const hz = bz + Math.cos(h.yaw) * halfD;
+      addPopup(mount, {
+        x: hx, z: hz, yaw: h.yaw, size: 0.56, rest: 0, kind: 'town',
       });
     }
 
@@ -2147,7 +2292,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
     const { P3, PM } = deps;
     const aspect = camera.aspect || 1;
     const portrait = aspect < 0.85;
-    const portraitScale = portrait ? 1.55 : 1.0;
+    const portraitScale = portrait ? 1.92 : 1.0;
 
     let openAmt = 1;
     let roadDist = 0;
@@ -2199,20 +2344,21 @@ export function createEndingBook({ onStateChange = null } = {}) {
       const houseX = stop.house[0], houseZ = stop.house[1];
       const cutX = stop.cutout ? stop.cutout[0] : houseX;
       const cutZ = stop.cutout ? stop.cutout[1] : houseZ;
-      const midX = stop.id === 'finale' ? houseX : sample.x * 0.36 + houseX * 0.42 + cutX * 0.22;
-      const midZ = stop.id === 'finale' ? houseZ + 3.2 : sample.z * 0.54 + houseZ * 0.30 + cutZ * 0.16;
+      const midX = stop.id === 'finale' ? houseX + 0.7 : sample.x * 0.34 + cutX * 0.44 + houseX * 0.22;
+      const midZ = stop.id === 'finale' ? houseZ + 1.8 : sample.z * 0.42 + cutZ * 0.40 + houseZ * 0.18;
 
       const walkArch = Math.sin(clamp01(localT / 0.54) * Math.PI);
       if (stage === 0) {
         // Dramatic sweeping ZOOM-IN onto Piyo & Strawberry Santa crossing the Stone Bridge past spinning Waterwheel!
         const zoomU = smootherstep(0.0, 0.52, localT);
         const startDist = portrait ? 295 : 176;
-        camDist = lerp(startDist, stop.camDist * portraitScale, zoomU);
+        const heroPush = 1 - 0.06 * smootherstep(0.46, 0.85, localT);
+        camDist = lerp(startDist, stop.camDist * portraitScale, zoomU) * heroPush;
         camPitch = lerp(0.64, stop.camPitch, zoomU) + walkArch * 0.16;
         camYaw = lerp(-0.04, stop.camYaw, zoomU);
         lookX = lerp(0, midX, zoomU);
         lookZ = lerp(4, midZ, zoomU);
-        lookY = lerp(portrait ? 0.0 : 0.6, portrait ? 0.6 : 1.5, zoomU);
+        lookY = lerp(portrait ? 0.0 : 0.6, portrait ? 1.4 : 2.1, zoomU);
         maxBlur = lerp(5.5, 19, zoomU);
       } else if (stage === STOPS.length - 1) {
         // Grand Finale: crane up cleanly across town -> pull out to show starry Christmas tree & 8 popping Santas!
@@ -2222,22 +2368,22 @@ export function createEndingBook({ onStateChange = null } = {}) {
         camDist = lerp(fromDist, toDist, outU) + walkArch * 7.0;
         camPitch = lerp(STOPS[stage - 1].camPitch, stop.camPitch, outU) + walkArch * 0.44;
         camYaw = lerp(STOPS[stage - 1].camYaw, stop.camYaw + Math.sin(worldElapsed * 0.22) * 0.12, outU);
-        lookX = lerp(sample.x, houseX, smootherstep(0.28, 0.72, localT));
-        lookZ = lerp(sample.z + 1.0, houseZ + 3.2, smootherstep(0.28, 0.72, localT));
-        lookY = lerp(portrait ? 1.0 : 1.9, portrait ? 2.8 : 3.6, outU);
+        lookX = lerp(sample.x, houseX + 0.7, smootherstep(0.28, 0.72, localT));
+        lookZ = lerp(sample.z + 1.0, houseZ + 1.8, smootherstep(0.28, 0.72, localT));
+        lookY = lerp(portrait ? 1.5 : 2.2, portrait ? 2.6 : 3.1, outU);
         maxBlur = lerp(18, 9, outU);
       } else {
         // Crane-arched follow-cam: rises gently over foreground roofs while walking, swoops down on arrival!
         const prevDist = STOPS[stage - 1].camDist;
         const prevYaw = STOPS[stage - 1].camYaw;
         const prevPitch = STOPS[stage - 1].camPitch;
-        const sparrowPush = stage === 7 ? 1 - 0.11 * smootherstep(0.55, 0.90, localT) : 1;
-        camDist = (lerp(prevDist, stop.camDist, smootherstep(0.0, 0.55, localT)) * portraitScale + walkArch * 6.5) * sparrowPush;
+        const heroPush = 1 - (stage === 7 ? 0.07 : 0.06) * smootherstep(0.46, 0.85, localT);
+        camDist = (lerp(prevDist, stop.camDist, smootherstep(0.0, 0.55, localT)) * portraitScale + walkArch * 6.5) * heroPush;
         camPitch = lerp(prevPitch, stop.camPitch, smootherstep(0.0, 0.55, localT)) + walkArch * (stop.walkPitch - stop.camPitch);
         camYaw = lerp(prevYaw, stop.camYaw, smootherstep(0.0, 0.45, localT)) + Math.sin(worldElapsed * 0.35) * 0.035;
         lookX = lerp(sample.x, midX, arriveU);
         lookZ = lerp(sample.z + 1.0, midZ, arriveU);
-        lookY = stage === 7 ? (portrait ? 1.0 : 1.9) : (portrait ? 0.6 : 1.5);
+        lookY = stage === 7 ? (portrait ? 1.5 : 2.2) : (portrait ? 1.4 : 2.1);
         maxBlur = 19;
       }
     } else {
@@ -2253,9 +2399,9 @@ export function createEndingBook({ onStateChange = null } = {}) {
       camDist = lerp(STOPS[STOPS.length - 1].camDist * (portrait ? 1.32 : 1.0), portrait ? 345 : 225, closeCamU);
       camPitch = lerp(STOPS[STOPS.length - 1].camPitch, 0.88, closeCamU);
       camYaw = lerp(0.04, -0.10, closeCamU);
-      lookX = lerp(STOPS[8].house[0], 0, smootherstep(0.0, 0.65, closeT));
-      lookY = lerp(portrait ? 2.8 : 3.6, portrait ? 0.0 : 0.6, closeCamU);
-      lookZ = lerp(STOPS[8].house[1] + 3.2, 0, smootherstep(0.0, 0.65, closeT));
+      lookX = lerp(STOPS[8].house[0] + 0.7, 0, smootherstep(0.0, 0.65, closeT));
+      lookY = lerp(portrait ? 2.6 : 3.1, portrait ? 0.0 : 0.6, closeCamU);
+      lookZ = lerp(STOPS[8].house[1] + 1.8, 0, smootherstep(0.0, 0.65, closeT));
       maxBlur = lerp(9, 2.0, closeCamU);
       closeSparkleT = clamp01((closeT - 0.52) / 0.44);
     }
@@ -2287,18 +2433,41 @@ export function createEndingBook({ onStateChange = null } = {}) {
     let sz = sSample.z - Math.sin(sSample.yaw) * 0.65;
     if (stage >= 0 && stage < STOPS.length && localT >= 0.38) {
       const sideU = smootherstep(0.38, 0.56, localT);
-      const cx = (pSample.x + sSample.x) * 0.5;
-      const cz = (pSample.z + sSample.z) * 0.5;
-      px = lerp(px, cx - 1.25, sideU);
-      pz = lerp(pz, cz + 0.30, sideU);
-      sx = lerp(sx, cx + 1.35, sideU);
-      sz = lerp(sz, cz + 0.55, sideU);
+      const stop = STOPS[stage];
+      const fX = Math.sin(stop.camYaw), fZ = Math.cos(stop.camYaw);
+      const rX = Math.cos(stop.camYaw), rZ = -Math.sin(stop.camYaw);
+      if (stop.id === 'finale') {
+        px = lerp(px, stop.road[0] - 0.15, sideU);
+        pz = lerp(pz, stop.road[1] - 0.15, sideU);
+        sx = lerp(sx, stop.road[0] + 1.55, sideU);
+        sz = lerp(sz, stop.road[1] + 0.05, sideU);
+      } else if ((stop.cutSide ?? 1) >= 0) {
+        px = lerp(px, stop.road[0] - rX * 1.15, sideU);
+        pz = lerp(pz, stop.road[1] - rZ * 1.15, sideU);
+        sx = lerp(sx, stop.road[0] + rX * 0.85 + fX * 0.25, sideU);
+        sz = lerp(sz, stop.road[1] + rZ * 0.85 + fZ * 0.25, sideU);
+      } else {
+        px = lerp(px, stop.road[0] - rX * 0.85, sideU);
+        pz = lerp(pz, stop.road[1] - rZ * 0.85, sideU);
+        sx = lerp(sx, stop.road[0] + rX * 1.15 + fX * 0.25, sideU);
+        sz = lerp(sz, stop.road[1] + rZ * 1.15 + fZ * 0.25, sideU);
+      }
     }
 
     piyoHinge.group.position.set(px, 0, pz);
     santaHinge.group.position.set(sx, 0, sz);
     if (specialRig.travelLight) {
-      specialRig.travelLight.position.set((px + sx) * 0.5, 4.2, (pz + sz) * 0.5 + 1.5);
+      if (stage >= 0 && stage < STOPS.length - 1 && STOPS[stage].cutout) {
+        const cutU = smootherstep(0.42, 0.64, localT);
+        const [cutX, cutZ] = STOPS[stage].cutout;
+        specialRig.travelLight.position.set(
+          lerp((px + sx) * 0.5, ((px + sx) * 0.5 + cutX) * 0.5 + Math.sin(camYaw) * 2.2, cutU),
+          4.6,
+          lerp((pz + sz) * 0.5 + 1.5, ((pz + sz) * 0.5 + cutZ) * 0.5 + Math.cos(camYaw) * 2.2, cutU)
+        );
+      } else {
+        specialRig.travelLight.position.set((px + sx) * 0.5, 4.2, (pz + sz) * 0.5 + 1.5);
+      }
     }
 
     // Keep Piyo & Strawberry Santa facing warmly toward the viewer/house (never edge-on)
@@ -2372,6 +2541,42 @@ export function createEndingBook({ onStateChange = null } = {}) {
         if (item.kind === 'finale-santa' && !wantOpen && item.h.p < 0.04) {
           item.h.group.visible = false;
         }
+      }
+    }
+
+    // ✨ Sparkle burst & subtle golden halo when each cutout illustration stands up!
+    for (const cs of specialRig.cutoutSparkles) {
+      const active = !foldAllDown && openAmt > 0.55 && stage === cs.stopIdx && localT >= 0.44;
+      if (!active) {
+        cs.group.visible = false;
+        continue;
+      }
+      cs.group.visible = true;
+      if (localT >= 0.46 && !sparklePlayedForVisit && !inspectFrozen) {
+        sparklePlayedForVisit = true;
+        sfx.sparkle();
+      }
+      const haloIn = smoothstep(0.44, 0.62, localT);
+      const haloSettle = smoothstep(0.64, 0.90, localT);
+      cs.halo.material.opacity = lerp(0.42 * haloIn, 0.20, haloSettle);
+      cs.halo.scale.setScalar(cs.cutH * (1.28 + 0.34 * haloIn));
+
+      for (let k = 0; k < cs.stars.length; k++) {
+        const st = cs.stars[k];
+        const u = clamp01((localT - (0.44 + st.delay)) / 0.34);
+        if (u <= 0) {
+          st.sp.visible = false;
+          continue;
+        }
+        st.sp.visible = true;
+        const pop = Math.max(0.001, easeOutBack(u, 2.0));
+        const tw = 0.72 + 0.28 * Math.sin(worldElapsed * 6.4 + k * 1.9);
+        st.sp.position.set(st.bx + st.dx * u * 0.65, st.by + st.dy * u * 0.85, st.lz);
+        st.sp.scale.setScalar(st.baseScale * pop * tw);
+        const fadeOut = st.linger
+          ? lerp(1.0, 0.58, smoothstep(0.70, 0.92, localT))
+          : (1 - smoothstep(0.68, 0.98, u));
+        st.sp.material.opacity = clamp01(fadeOut * tw);
       }
     }
 
@@ -2463,8 +2668,16 @@ export function createEndingBook({ onStateChange = null } = {}) {
     camera.lookAt(camTarget);
     camera.updateMatrixWorld();
 
-    // Point macro tilt-shift lens sharp focus directly at Piyo & Santa (or open spread center)!
-    if (stage >= 0 && stage < STOPS.length - 1) {
+    // Point macro tilt-shift lens sharp focus directly at Piyo, Santa & hero illustration!
+    if (stage >= 0 && stage < STOPS.length - 1 && STOPS[stage].cutout) {
+      const cutU = smootherstep(0.42, 0.64, localT);
+      const [cutX, cutZ] = STOPS[stage].cutout;
+      focusPos.set(
+        lerp(px * 0.65 + lookX * 0.35, px * 0.38 + cutX * 0.62, cutU),
+        lerp(1.8, 2.3, cutU),
+        lerp(pz * 0.65 + lookZ * 0.35, pz * 0.38 + cutZ * 0.62, cutU)
+      );
+    } else if (stage >= 0 && stage < STOPS.length - 1) {
       focusPos.set(px * 0.65 + lookX * 0.35, 1.8, pz * 0.65 + lookZ * 0.35);
     } else {
       focusPos.set(lookX, 2.2, lookZ);
@@ -2493,6 +2706,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
     stage = next;
     localT = 0.02;
     chirpPlayedForVisit = false;
+    sparklePlayedForVisit = false;
     sfx.bookOpen();
     syncUI();
   }
@@ -2517,6 +2731,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
           localT = 0;
           stage += 1;
           chirpPlayedForVisit = false;
+          sparklePlayedForVisit = false;
           if (stage === 0) sfx.chime();
           else if (stage > 0 && stage < STOPS.length) sfx.chime();
           else if (stage === STOPS.length) sfx.bookOpen();
@@ -2555,6 +2770,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
     localT = 0;
     worldElapsed = 0;
     chirpPlayedForVisit = false;
+    sparklePlayedForVisit = false;
     tiltYaw = tiltPitch = targetTiltYaw = targetTiltPitch = 0;
 
     overlay.hidden = false;
@@ -2631,6 +2847,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
         paused = true;
         inspectFrozen = true;
         chirpPlayedForVisit = true;
+        sparklePlayedForVisit = true;
         syncUI();
         if (built) {
           updateWorld(0, true);
