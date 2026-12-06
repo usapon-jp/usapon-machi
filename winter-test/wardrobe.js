@@ -17,8 +17,8 @@ export const LOOKS=[
   {id:'santa',name:'サンタケープ',hat:true,swatch:'#c52636',parts:[{file:'santa-cape-wing-follow.glb'}]},
   {id:'reindeer',name:'トナカイケープ',hat:true,swatch:'#9a6a43',parts:[{file:'reindeer-cape-wing-follow.glb'}]},
   // 仕立て屋さん（仮）: 本番の服が届いたら、ここを差しかえる
-  {id:'tailor-green',name:'もみの木ケープ',price:3,temp:true,hat:true,swatch:'#2f7a4a',
-    tint:{santa_red:0x2f7a4a},parts:[{file:'santa-cape-wing-follow.glb'}]},
+  {id:'tailor-reindeer-ribbon',name:'リボンのトナカイケープ',price:3,hat:true,swatch:'#b58a5e',
+    parts:[{file:'tailor/reindeer-cape-light-brown-ribbon.glb'}]},
   {id:'tailor-snow',name:'ゆきのケープ',price:7,temp:true,hat:true,swatch:'#eef3f6',
     tint:{santa_red:0xdfe9ef},hatTint:0xdfe9ef,parts:[{file:'santa-cape-wing-follow.glb'}]},
   {id:'tailor-night',name:'よぞらのケープ',price:8,temp:true,hat:true,swatch:'#2d3f78',
