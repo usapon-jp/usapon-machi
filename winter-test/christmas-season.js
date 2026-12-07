@@ -306,8 +306,9 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   let returnSpot=null,m5Active=false;
   const ending=createEndingBook({onStateChange:()=>{if(!ending.busy()&&!celebration.active())m5Active=false;}});
   const canReplayEnding=()=>seasons.owns('tree-grown')||seasons.owns('ending-seen');
+  let endingWatched=false;
   function finishM5(firstTime){
-    m5Active=false;
+    m5Active=false;endingWatched=true;
     ending.closeThanks();
     seasons.grant('tree-grown');seasons.grant('ending-seen');
     guide.visible=false;if(santaBroom)santaBroom.visible=false;
@@ -369,6 +370,97 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     if(magic.holding()){magic.hold(false);wandButton.setAttribute('aria-pressed','false');}
     if(inTailor()){startM5({replay:true,bookOnly:true});return;}
     startM5({replay:true,bookOnly:false});
+  }
+  // Players who cleared the town before the picture book existed (tree-grown, but ending-seen missing):
+  // a softly glowing strawberry Santa waits by the tree. Talking to her (or swinging the stick at the tree)
+  // opens the book in the same talk box and camera as the other Santa scenes. New players never see her,
+  // because their first ending grants ending-seen. Nothing is saved until the book has been watched.
+  const INVITE={line:'ピヨちゃんに みせたいものが あるよ！',button:'絵本を ひらく'};
+  const inviteWaiting=()=>!endingWatched&&seasons.owns('tree-grown')&&!seasons.owns('ending-seen');
+  const inviteTalk=window.SantaGuide.encounter(T,camera,guide,'いちごサンタ',[INVITE.line],{
+    last:INVITE.button,clear:sceneClear,pair:()=>player.position,facePair:yaw=>{player.rotation.y=yaw(player.rotation.y);}});
+  // Her spot: in front of the tree on the bridge side, clear of the eight Santas who stand behind it.
+  const inviteSpot=(()=>{
+    const open=Math.atan2(4.4-tree.x,-62-tree.z);
+    for(const turn of [.42,-.42,.62,-.62,.25,-.25,.85,-.85])for(const r of [tree.radius+2.7,tree.radius+2.2]){
+      const x=tree.x+Math.sin(open+turn)*r,z=tree.z+Math.cos(open+turn)*r;
+      if(canWalk(x,z,.45))return {x,z,yaw:Math.atan2(4.4-x,-62-z)};
+    }
+    return {x:tree.x+Math.sin(open)*(tree.radius+2),z:tree.z+Math.cos(open)*(tree.radius+2),yaw:open};
+  })();
+  // A soft glow around her and a ring at her feet (no light source, so it stays cheap on phones).
+  const inviteGlow=new T.Group();inviteGlow.visible=false;scene.add(inviteGlow);
+  {
+    const c=document.createElement('canvas');c.width=c.height=128;
+    const g=c.getContext('2d'),grad=g.createRadialGradient(64,64,0,64,64,64);
+    grad.addColorStop(0,'rgba(255,238,200,1)');grad.addColorStop(.45,'rgba(255,214,170,.45)');grad.addColorStop(1,'rgba(255,200,160,0)');
+    g.fillStyle=grad;g.fillRect(0,0,128,128);
+    const halo=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),color:0xfff0d8,transparent:true,opacity:.5,depthWrite:false,blending:T.AdditiveBlending,fog:false}));
+    halo.position.y=.55;halo.scale.set(2.5,2.5,1);
+    const ring=new T.Mesh(new T.TorusGeometry(.62,.05,8,48),new T.MeshBasicMaterial({color:0xffe29a,transparent:true,opacity:.6,depthWrite:false,fog:false}));
+    ring.rotation.x=Math.PI/2;ring.position.y=.06;
+    // Little lights rising around her, so she stands out from the eight Santas behind the tree.
+    const motes=[];
+    for(let i=0;i<10;i++){
+      const m=new T.Sprite(new T.SpriteMaterial({map:halo.material.map,color:i%2?0xfff3c4:0xffc9c9,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,fog:false}));
+      m.userData={a:i*2.4,r:.42+(i%3)*.12,off:i/10};motes.push(m);inviteGlow.add(m);
+    }
+    inviteGlow.add(halo,ring);inviteGlow.userData={halo,ring,motes};
+  }
+  let invitePlaced=false;
+  function placeInvite(){
+    guide.position.set(inviteSpot.x,walkHeight(inviteSpot.x,inviteSpot.z),inviteSpot.z);
+    guide.rotation.y=inviteSpot.yaw;invitePlaced=true;
+  }
+  function updateInvite(t,interactive){
+    const show=inviteWaiting()&&guideReady&&!m5Active&&!inviteTalk.active()&&!celebration.active()&&!giftScene&&!lesson;
+    if(show){
+      if(!invitePlaced)placeInvite();
+      guide.visible=true;
+      inviteGlow.visible=true;inviteGlow.position.copy(guide.position);
+      const {halo,ring,motes}=inviteGlow.userData;
+      halo.material.opacity=.55+.18*Math.sin(t*2.2);
+      for(const m of motes){
+        const u=(t*.32+m.userData.off)%1,a=m.userData.a+t*.6;
+        m.position.set(Math.sin(a)*m.userData.r,.1+u*1.5,Math.cos(a)*m.userData.r);
+        m.material.opacity=Math.sin(u*Math.PI)*.9;m.scale.setScalar(.13+.05*Math.sin(u*9));
+      }halo.position.y=.55+Math.sin(t*1.6)*.03;
+      ring.material.opacity=.6+.25*Math.sin(t*2.8);ring.scale.setScalar(1+.07*Math.sin(t*2.2));
+      if(guidePose)guidePose((Math.sin(t*1.3)*.5+.5)*.12); // a small, slow sway
+    }else inviteGlow.visible=false;
+    return show&&interactive&&Math.hypot(player.position.x-guide.position.x,player.position.z-guide.position.z)<3.3;
+  }
+  function startInvite(){
+    if(!inviteWaiting()||m5Active||scenes.active()||!guideReady||hud.anyModal())return false;
+    if(flying)return false;
+    if(magic.holding()){magic.hold(false);wandButton.setAttribute('aria-pressed','false');}
+    // From further away (the stick), she hops over to Piyo first.
+    if(!guide.visible||Math.hypot(player.position.x-guide.position.x,player.position.z-guide.position.z)>6){
+      guideToPlayer();sparkle.start(guide.position);
+    }
+    m5Active=true;inviteGlow.visible=false;
+    guide.visible=true;
+    guide.rotation.y=Math.atan2(player.position.x-guide.position.x,player.position.z-guide.position.z);
+    ending.preload();
+    window.WinterAudio?.sfx('talk');
+    inviteTalk.begin(player.position,()=>{
+      ending.open(()=>{
+        ending.showThanks({
+          onReturn:()=>finishM5(true),
+          onReplay:()=>{ending.closeThanks();startM5({replay:true,bookOnly:true});}
+        });
+      });
+    });
+    return true;
+  }
+  // The stick swung toward the tree (キラキラ or 花火) while she waits.
+  function wandAtTree(){
+    if(!inviteWaiting()||flying)return;
+    const p=player.position,dx=tree.x-p.x,dz=tree.z-p.z;
+    if(Math.hypot(dx,dz)>tree.radius+9)return;
+    const diff=Math.atan2(dx,dz)-player.rotation.y;
+    if(Math.abs(Math.atan2(Math.sin(diff),Math.cos(diff)))>.9)return;
+    setTimeout(()=>{if(canInteract()&&!hud.anyModal())startInvite();},900);
   }
   function celebrated(){
     seasons.grant('tree-grown');lesson=null;coach.hide();
@@ -444,7 +536,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       guideReady=true;
     }).catch(error=>{guideReady=true;console.warn('北門のいちごサンタ',error);});
   }
-  if(!guideDone||!hasBroom||!seasons.owns('coins-told'))ensureGuideLoaded();
+  if(!guideDone||!hasBroom||!seasons.owns('coins-told')||inviteWaiting())ensureGuideLoaded();
   else guideReady=true;
 
   // While Piyo practises, the Santa hops after her and keeps watching, beside her as the camera sees it
@@ -568,6 +660,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   // wait: seconds to let the last Santa's goodbye bubble finish before the broom talk starts.
   function allSantasHome(wait=0){if(!hasBroom){pendingBroom=true;broomWait=Math.max(broomWait,wait);}}
   guideButton.onclick=()=>{
+    if(inviteWaiting()){startInvite();return;}
     guiding=true;guideMotion.greetClose();window.WinterAudio?.sfx('talk');
     meeting.begin(player.position,()=>guideMotion.start());
   };
@@ -593,13 +686,14 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     if(!magic.cast(false))return;
     lessonEvent('spark');
     dispatchEvent(new CustomEvent('winter-magic',{detail:{kind:'spark'}})); // やってみよう (missions.js)
+    wandAtTree();
     window.WinterAudio?.sfx('sparkle');
     if(delivered&&!lit&&nearLantern()){
       lit=true;seasons.grant('lantern-lit');letterDoor.lanternColor(wandColor,true);light.intensity=3;
       setTimeout(()=>{magic.twinkle(lantern,24);window.WinterAudio?.sfx('seed');if(!lesson)hud.toast('ランタンに あかりが ともった！',3200);lessonEvent('lantern');},520);
     }
   };
-  fireButton.onclick=()=>{if(magic.cast(true)){window.WinterAudio?.sfx('firework');lessonEvent('fire');dispatchEvent(new CustomEvent('winter-magic',{detail:{kind:'fire'}}));}};
+  fireButton.onclick=()=>{if(magic.cast(true)){window.WinterAudio?.sfx('firework');lessonEvent('fire');dispatchEvent(new CustomEvent('winter-magic',{detail:{kind:'fire'}}));wandAtTree();}};
   // Where the stick buttons sit (as dock() in the Halloween village): the stick above the camera button,
   // clear of the other round buttons; the spells in a row above it.
   let dockKey='';
@@ -681,7 +775,8 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     else if(calm&&pendingStick){pendingStick=false;giveStick();}
     else if(calm&&pendingCoins){pendingCoins=false;giveCoins();}
     else if(calm&&pendingBroom&&!pendingStick&&broomWait<=0){pendingBroom=false;giveBroom();}
-    guideButton.hidden=!interactive||!nearGuide||guiding||guideDone||retired;
+    const nearInvite=updateInvite(t,interactive&&!hud.anyModal()&&!busy());
+    guideButton.hidden=!nearInvite&&(!interactive||!nearGuide||guiding||guideDone||retired);
     if(interactive&&nearGuide&&!guideCalled&&!guideDone){
       guideCalled=true;guideMotion.greet();
     }
@@ -703,7 +798,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       }
     }else{
       ring.visible=false;tailorMark.visible=false;
-      if((delivered||retired)&&!giftScene&&!lesson&&!celebration.active()&&!m5Active)guide.visible=false;
+      if((delivered||retired)&&!giftScene&&!lesson&&!celebration.active()&&!m5Active&&!inviteWaiting())guide.visible=false;
     }
     const lanternReady=delivered&&!lit&&nearLantern();
     lanternButton.hidden=true;
@@ -836,14 +931,15 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     else if(id==='m4'){guideToPlayer();celebration.start(celebrated);}
     else if(id==='m5'){startM5({replay:true,bookOnly:false});}
   }
-  const scenes={active:()=>meeting.active()||dressing.active()||!!giftScene||celebration.active()||ending.busy()||m5Active,
-    frame:dt=>{meeting.frame(dt);dressing.frame(dt);giftScene?.frame(dt);celebration.frame(dt);}};
+  const scenes={active:()=>meeting.active()||inviteTalk.active()||dressing.active()||!!giftScene||celebration.active()||ending.busy()||m5Active,
+    frame:dt=>{meeting.frame(dt);inviteTalk.frame(dt);dressing.frame(dt);giftScene?.frame(dt);celebration.frame(dt);}};
   return {RIDE_BROOM,lights,update,deliver,wandHeld:()=>magic.holding(),wandHand:magic.hand,allSantasHome,letterHome,up,down,teaching:()=>!!lesson,celebration,ending,replayEnding,canReplayEnding,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,movie,lessonCamera,
     land:()=>{flying=false;flightHeight=0;document.body.classList.remove('flying');},
     hasWand:()=>hasWand,hasSeeds:()=>hasWand&&seasons.owns('seed-told'),hasCoins:()=>seasons.owns('coins-told'),hasBroom:()=>hasBroom,
     hasOldBroom:()=>!!oldBroom,broomStyle:()=>broomStyle,setBroomStyle,
     seedsLeft:()=>Math.max(0,seedTotal()-lights.used()),seedsTotal:()=>seedTotal(),
     showItemCard:(kind,then=null)=>showCard(kind,then,false,true),
+    inviteTarget:()=>inviteWaiting()&&!m5Active?{x:inviteSpot.x,z:inviteSpot.z}:null,startInvite,
     guideTarget:()=>retired?null:{x:guiding?4.4:guide.position.x,z:guiding?-69.98:guide.position.z,guiding},
     tailorLessonTarget:()=>lesson?.steps===tailorSteps&&lesson.waiting?{x:tailorSpot[0],z:tailorSpot[1]}:null,
     lightActionVisible:()=>!lightButton.hidden,guideActionVisible:()=>!guideButton.hidden};

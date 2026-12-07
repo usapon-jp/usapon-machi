@@ -386,6 +386,12 @@ async function play() {
       hintTrail.show(player.position,tailorTarget,{duration:11,beacon:true});
       return;
     }
+    const inviteTarget=season.inviteTarget();
+    if(inviteTarget){
+      showHintBanner('ツリーの そばで いちごサンタが\nまってるよ',inviteTarget,9000);
+      hintTrail.show(player.position,inviteTarget,{duration:9.5,beacon:true});
+      return;
+    }
     const guideTarget=season.guideTarget();
     if(guideTarget){
       showHintBanner(guideTarget.guiding?'橋の先の ツリー広場へ いこう':'北門の いちごサンタに\nはなしかけてみよう',guideTarget,9000);
@@ -587,7 +593,7 @@ async function play() {
       loginBonus.update(dt);missions.update(dt);
       if(!inTailor)hintTrail.update(dt);
       const escortNow=santa.escorting(), guideNow=season.guideTarget(), tailorNow=season.tailorLessonTarget();
-      hintButton.classList.toggle('has-quest',!inTailor&&(!!escortNow||!!tailorNow||(!!guideNow&&guideNow.guiding)));
+      hintButton.classList.toggle('has-quest',!inTailor&&(!!escortNow||!!tailorNow||(!!guideNow&&guideNow.guiding)||!!season.inviteTarget()));
       if(hintUntil){
         if(now>hintUntil){hintUntil=0;hintTarget=null;hintBox.classList.remove('on');}
         else if(hintTarget&&!inTailor){
