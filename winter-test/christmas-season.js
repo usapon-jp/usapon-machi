@@ -310,11 +310,12 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     ending.closeThanks();
     seasons.grant('tree-grown');seasons.grant('ending-seen');
     guide.visible=false;if(santaBroom)santaBroom.visible=false;
-    if(returnSpot){
-      player.position.copy(returnSpot.pos);
+    // Only back to a spot she can stand on (a replay opened in flight over roofs or the river stays by the tree).
+    if(returnSpot&&canWalk(returnSpot.pos.x,returnSpot.pos.z)){
+      player.position.set(returnSpot.pos.x,walkHeight(returnSpot.pos.x,returnSpot.pos.z),returnSpot.pos.z);
       player.rotation.y=returnSpot.yaw;
-      returnSpot=null;
     }
+    returnSpot=null;
     if(firstTime)hud.toast(M5_TEXT.returnToast,4200);
   }
   function startM5({replay=false,bookOnly=false}={}){
