@@ -170,16 +170,19 @@ export function createChristmasPictures({scene,definitions,walkHeight,isHome=()=
 function addSparrow(scene){
   const h=houses.find(house=>house.id==='shelter');if(!h)return;
   new GLTFLoader().load(new URL('./assets/sparrow-plush.glb',import.meta.url).href,({scene:model})=>{
-    const sparrow=new T.Group();sparrow.add(model);
-    const box=new T.Box3().setFromObject(model),size=.40;
-    const k=size/(box.max.y-box.min.y);sparrow.scale.setScalar(k);
+    const box=new T.Box3().setFromObject(model),size=.38;
+    const k=size/(box.max.y-box.min.y);
+    // Two plush sparrows side by side (as in the Sorakun illustration).
+    const makeSparrow=(mdl)=>{const g=new T.Group();g.add(mdl);g.scale.setScalar(k);return g;};
+    const sparrow=makeSparrow(model),sparrow2=makeSparrow(model.clone());
     const face=h.d/2+.09,windowX=-1.15,sill=.86;
     const holder=new T.Group();
     const [x,z]=toWorld(h,windowX,face+.17);
     holder.position.set(x,groundHeight(h.x,h.z)+sill,z);holder.rotation.y=h.yaw+.18;
-    const shelf=new T.Mesh(new T.BoxGeometry(.62,.05,.30),matte(0x80523b));shelf.position.set(0,-.025,-.02);
-    const snow=new T.Mesh(new T.BoxGeometry(.6,.02,.26),matte(0xf6f8fb));snow.position.set(0,.002,-.02);snow.scale.x=.4;snow.position.x=.2;
-    sparrow.position.set(-.04,-box.min.y*k,0);
-    holder.add(shelf,snow,sparrow);scene.add(holder);
+    const shelf=new T.Mesh(new T.BoxGeometry(.8,.05,.30),matte(0x80523b));shelf.position.set(0,-.025,-.02);
+    const snow=new T.Mesh(new T.BoxGeometry(.78,.02,.26),matte(0xf6f8fb));snow.position.set(0,.002,-.02);snow.scale.x=.3;snow.position.x=.28;
+    sparrow.position.set(-.2,-box.min.y*k,0);sparrow.rotation.y=.18;
+    sparrow2.position.set(.15,-box.min.y*k,.01);sparrow2.rotation.y=-.3;sparrow2.scale.multiplyScalar(.93);
+    holder.add(shelf,snow,sparrow,sparrow2);scene.add(holder);
   });
 }
