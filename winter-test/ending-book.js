@@ -66,7 +66,7 @@ const toBookX = (vx) => (vx - MAP_CX) * MAP_SX;
 const toBookZ = (vz) => (vz - MAP_CZ) * MAP_SZ;
 
 const HERO_SCALE = 0.78;
-const TREE_V = [3.2, -71.2];
+const TREE_V = [MAP_TREE.x, MAP_TREE.z];
 
 const HERO_HOUSE_IDS = new Set([
   'letter', 'gift', 'rabbit-pair', 'chimney', 'lanterns', 'books', 'keeper', 'shelter', 'mill',
@@ -79,7 +79,7 @@ const STOPS = [
     id: 'gift',
     layoutId: 'gift',
     img: './assets/ending/gift.png',
-    duration: 7.6,
+    duration: 5.4,
     mood: 0.0, // crisp winter morning
     vRoad: [-1.2, -68.0],
     vHouse: [-6.35, -70.1, 0.68],
@@ -95,23 +95,24 @@ const STOPS = [
     id: 'letter',
     layoutId: 'letter',
     img: './assets/ending/letter.png',
-    duration: 6.6,
+    duration: 4.8,
     mood: 0.28, // bright winter morning
-    vRoad: [-2.0, -75.4],
-    vHouse: [-0.82, -79.6, 0.08],
-    vCut: [-6.8, -74.6, 0.04],
-    cutSide: -1,
+    // House nudged back; Piyo, Santa & the cutout stand in the wide open snow beside it (east side).
+    vRoad: [4.9, -77.4],
+    vHouse: [6.2, -82.6, 0.08],
+    vCut: [10.8, -77.6, -0.06],
+    cutSide: 1,
     cutoutHeight: 5.0,
-    camDist: 28.0,
-    camYaw: 0.0,
-    camPitch: 0.96,
-    walkPitch: 0.70,
+    camDist: 23.0,
+    camYaw: 0.14,
+    camPitch: 0.58,
+    walkPitch: 1.0,
   },
   {
     id: 'rabbit-pair',
     layoutId: 'rabbit-pair',
     img: './assets/ending/rabbit-pair.png',
-    duration: 7.0,
+    duration: 5.6,
     mood: 0.85, // warm afternoon -> golden sunset begins!
     vRoad: [21.0, -68.4],
     vHouse: [24.0, -74.15, -0.10],
@@ -127,7 +128,7 @@ const STOPS = [
     id: 'firewood',
     layoutId: 'chimney',
     img: './assets/ending/firewood.png',
-    duration: 6.8,
+    duration: 5.0,
     mood: 1.25, // golden sunset glow + first street lamps blinking ON!
     vRoad: [24.8, -80.6],
     vHouse: [24.85, -86.8, -0.16],
@@ -143,7 +144,7 @@ const STOPS = [
     id: 'lanterns',
     layoutId: 'lanterns',
     img: './assets/ending/lanterns.png',
-    duration: 6.8,
+    duration: 4.8,
     mood: 1.72, // blue-hour twilight + lantern shop & lamps glowing warmly!
     vRoad: [33.4, -86.0],
     vHouse: [31.6, -91.7, -0.20],
@@ -159,7 +160,7 @@ const STOPS = [
     id: 'books',
     layoutId: 'books',
     img: './assets/ending/books.png',
-    duration: 6.8,
+    duration: 5.6,
     mood: 2.15, // deepening twilight + village windows illuminated!
     vRoad: [-1.2, -85.8],
     vHouse: [1.45, -91.96, 0.10],
@@ -175,7 +176,7 @@ const STOPS = [
     id: 'bell',
     layoutId: 'keeper',
     img: './assets/ending/bell.png',
-    duration: 6.8,
+    duration: 5.6,
     mood: 2.52, // starry night rising above the bell hill!
     vRoad: [5.0, -102.6],
     vHouse: [3.3, -108.5, 0.12],
@@ -191,7 +192,7 @@ const STOPS = [
     id: 'sparrow',
     layoutId: 'shelter',
     img: './assets/ending/sparrow.png',
-    duration: 9.0,
+    duration: 6.6,
     mood: 2.82, // starry night right below Usapon Castle!
     vRoad: [31.0, -107.6],
     vHouse: [29.75, -113.4, 0.12],
@@ -207,7 +208,7 @@ const STOPS = [
     id: 'finale',
     layoutId: 'tree',
     img: null,
-    duration: 9.4,
+    duration: 11.5,
     mood: 3.0, // full magical Christmas Eve starry night!
     vRoad: [4.8, -68.5],
     vHouse: [TREE_V[0], TREE_V[1], 0],
@@ -225,8 +226,9 @@ const STOPS = [
   cutout: s.vCut ? [toBookX(s.vCut[0]), toBookZ(s.vCut[1]), s.vCut[2]] : null,
 }));
 
-const COVER_DURATION = 6.8;
-const CLOSING_DURATION = 3.6;
+const FINALE_WALK_END = 0.62;
+const COVER_DURATION = 5.0;
+const CLOSING_DURATION = 3.2;
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -1469,8 +1471,8 @@ export function createEndingBook({ onStateChange = null } = {}) {
     // Built leg-by-leg so stopArcDists[0..8] is exact even though Tree Plaza is visited at start & finale!
     const vLegs = [
       [[0.0, -39.5], [0.0, -42.5], [2.35, -47.0], [4.65, -50.6], [4.8, -54.0], [4.8, -60.0], [4.8, -65.8], [1.4, -66.4], [-1.4, -68.4], STOPS[0].vRoad],
-      [[-1.4, -70.0], [-1.6, -72.2], STOPS[1].vRoad],
-      [[-1.6, -72.4], [-1.4, -68.4], [1.2, -66.2], [5.8, -65.8], [11.0, -65.8], [16.0, -66.6], [19.2, -67.8], STOPS[2].vRoad],
+      [[-1.4, -70.0], [1.8, -74.2], [3.6, -76.6], STOPS[1].vRoad],
+      [[3.0, -74.0], [0.6, -69.8], [1.2, -66.2], [5.8, -65.8], [11.0, -65.8], [16.0, -66.6], [19.2, -67.8], STOPS[2].vRoad],
       [[23.4, -66.2], [28.2, -65.4], [33.6, -67.2], [37.2, -70.8], [37.2, -76.8], [33.6, -79.6], [29.0, -79.2], STOPS[3].vRoad],
       [[27.2, -79.0], [32.4, -79.6], [33.6, -82.8], STOPS[4].vRoad],
       [[33.4, -82.4], [32.2, -79.2], [25.6, -78.4], [20.6, -77.6], [18.2, -77.2], [16.0, -81.8], [14.2, -84.8], [12.4, -85.2], [8.8, -83.6], [4.6, -83.2], [1.4, -84.0], STOPS[5].vRoad],
@@ -1671,7 +1673,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
     function addPopup(node, {
       x, z, yaw = 0, size = 0.45, rest = 0,
       flat = -Math.PI / 2 + 0.015,
-      kind = 'town', stopIdx = -1, santaIdx = 0, stagger = null,
+      kind = 'town', stopIdx = -1, santaIdx = 0, stagger = null, openAt = 0,
     } = {}) {
       const h = P3.hinge(node, {
         at: new T.Vector3(x, 0, z),
@@ -1689,8 +1691,10 @@ export function createEndingBook({ onStateChange = null } = {}) {
         ? stagger
         : kind === 'town'
           ? clamp01((52 - z) / 104) * 0.92 + Math.abs(Math.sin(seed)) * 0.14
-          : Math.abs(Math.sin(seed)) * 0.18;
-      const item = { h, x, z, kind, stopIdx, santaIdx, stagger: autoStagger, wasOpen: false, seed };
+          : kind === 'walk'
+            ? 0.02
+            : Math.abs(Math.sin(seed)) * 0.18;
+      const item = { h, x, z, kind, stopIdx, santaIdx, stagger: autoStagger, wasOpen: false, seed, openAt };
       popItems.push(item);
       return item;
     }
@@ -1967,12 +1971,17 @@ export function createEndingBook({ onStateChange = null } = {}) {
         x: STOPS[8].house[0] + 6.4, z: STOPS[8].house[1] + 3.2, yaw: -0.32, size: 0.28, rest: 0, kind: 'town',
       });
     }
-    if (glbs.broom) {
-      const broomNode = props.normalizeGlb(glbs.broom, 1.35);
-      addPopup(broomNode, {
-        x: STOPS[0].house[0] + 3.0, z: STOPS[0].house[1] + 1.8, yaw: 0.35, size: 0.24, rest: 0, kind: 'town',
-      });
-    }
+    // Helper: prevent tall trees/lamps/props from sitting directly in front of a stop's southern camera sightline!
+    const inStopCameraCone = (x, z, perpMax = 3.4, alongMax = 14.5) => STOPS.some((s) => {
+      if (s.id === 'finale') return false;
+      const [rx, rz] = s.road;
+      const dz = z - rz;
+      if (dz < -1.0 || dz > alongMax - 0.5) return false;
+      const camDirX = Math.sin(s.camYaw), camDirZ = Math.cos(s.camYaw);
+      const along = (x - rx) * camDirX + (z - rz) * camDirZ;
+      const perp = Math.abs((x - rx) * camDirZ - (z - rz) * camDirX);
+      return along > 0.5 && along < alongMax && perp < perpMax;
+    });
 
     // Supporting real Usapon Village town houses (bakery, tea, tailor, herbs, loom, cider, etc.) — built with full papercraft craft!
     const SIGHTLINE_SKIP = new Set(['tower', 'terrace']);
@@ -1982,6 +1991,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
       const bx = toBookX(h.x), bz = toBookZ(h.z);
       if (STOPS.some((s) => s.cutout && Math.hypot(bx - s.cutout[0], bz - s.cutout[1]) < 5.0)) continue;
       if (STOPS.some((s) => s.road && Math.hypot(bx - s.road[0], bz - s.road[1]) < 5.0)) continue;
+      if (inStopCameraCone(bx, bz, 8.0, 18.0)) continue; // never let a roof sit between the camera and the heroes
       if (Math.hypot(bx - STOPS[8].house[0], bz - STOPS[8].house[1]) < 7.2) continue;
       const gBefore = glowTargets.length;
       const piece = assets.createSupportingCottagePiece(h, paper, { seed: 200 + supIdx * 13, glowTargets });
@@ -1998,18 +2008,6 @@ export function createEndingBook({ onStateChange = null } = {}) {
         x: hx, z: hz, yaw: h.yaw, size: 0.56, rest: 0, kind: 'town',
       });
     }
-
-    // Helper: prevent tall trees/lamps/props from sitting directly in front of a stop's southern camera sightline!
-    const inStopCameraCone = (x, z) => STOPS.some((s) => {
-      if (s.id === 'finale') return false;
-      const [rx, rz] = s.road;
-      const dz = z - rz;
-      if (dz < -1.0 || dz > 14.0) return false;
-      const camDirX = Math.sin(s.camYaw), camDirZ = Math.cos(s.camYaw);
-      const along = (x - rx) * camDirX + (z - rz) * camDirZ;
-      const perp = Math.abs((x - rx) * camDirZ - (z - rz) * camDirX);
-      return along > 0.5 && along < 14.5 && perp < 3.4;
-    });
 
     // REAL in-game street lamps (lamp.glb) — ALL upright with town wave & staggered warm evening ignition!
     const usedLamps = [];
@@ -2042,14 +2040,14 @@ export function createEndingBook({ onStateChange = null } = {}) {
       const homeTo = stopArcDists[STOPS.length - 1] - 7;
       let side = 1;
       let n = 0;
-      for (let d = homeFrom; d < homeTo; d += 7.5) {
+      for (let d = homeFrom; d < homeTo; d += 4.4) {
         const a = roadSampler.atDist(d);
         const lx = a.x + Math.cos(a.yaw) * 3.5 * side;
         const lz = a.z - Math.sin(a.yaw) * 3.5 * side;
         side = -side;
         if (Math.abs(lx) > HALF_W - 6 || Math.abs(lz) > BOOK_D / 2 - 5) continue;
         if (riverCurve.dist(lx, lz) < 4.8) continue;
-        if (usedLamps.some(([ux, uz]) => Math.hypot(lx - ux, lz - uz) < 5.5)) continue;
+        if (usedLamps.some(([ux, uz]) => Math.hypot(lx - ux, lz - uz) < 3.6)) continue;
         if (STOPS.some((s) => s.cutout && Math.hypot(lx - s.cutout[0], lz - s.cutout[1]) < 4.2)) continue;
         if (STOPS.some((s) => s.id !== 'finale' && Math.hypot(lx - s.house[0], lz - s.house[1]) < 6.0)) continue;
         if (MAP_HOUSES.some((h) => Math.hypot(lx - toBookX(h.x), lz - toBookZ(h.z)) < 4.6)) continue;
@@ -2119,6 +2117,50 @@ export function createEndingBook({ onStateChange = null } = {}) {
       addPopup(firNode, {
         x: tx, z: tz, yaw: r() * Math.PI, size: 0.42, rest: (r() - 0.5) * 0.04, kind: 'town',
       });
+    }
+
+    // Pop-up-as-you-walk: firs and little decorated Christmas trees flip up just ahead of Piyo & Santa
+    // all along the big loop, so the outer road never feels empty.
+    {
+      const rw = P2.rng(7311);
+      const loopFrom = stopArcDists[1] + 3;
+      const loopTo = stopArcDists[8] - 9;
+      let side = 1;
+      let n = 0;
+      const walkSpots = [];
+      for (let d = loopFrom; d < loopTo; d += 3.6 + rw() * 1.4) {
+        const a = roadSampler.atDist(d);
+        const off = (3.7 + rw() * 1.5) * side;
+        side = -side;
+        const lx = a.x + Math.cos(a.yaw) * off;
+        const lz = a.z - Math.sin(a.yaw) * off;
+        if (Math.abs(lx) > HALF_W - 6 || Math.abs(lz) > BOOK_D / 2 - 5) continue;
+        if (roadSampler.distTo(lx, lz) < 3.1) continue;
+        if (riverCurve.dist(lx, lz) < 4.4) continue;
+        if (STOPS.some((st) => st.id !== 'finale' && (
+          Math.hypot(lx - st.house[0], lz - st.house[1]) < 6.4 ||
+          Math.hypot(lx - st.road[0], lz - st.road[1]) < 4.5 ||
+          (st.cutout && Math.hypot(lx - st.cutout[0], lz - st.cutout[1]) < 5.0)))) continue;
+        if (MAP_HOUSES.some((h) => Math.hypot(lx - toBookX(h.x), lz - toBookZ(h.z)) < 5.0)) continue;
+        if (usedLamps.some(([ux, uz]) => Math.hypot(lx - ux, lz - uz) < 2.6)) continue;
+        if (walkSpots.some(([ux, uz]) => Math.hypot(lx - ux, lz - uz) < 3.0)) continue;
+        if (inStopCameraCone(lx, lz, 5.0, 16.0)) continue;
+        if (Math.hypot(lx - STOPS[8].house[0], lz - STOPS[8].house[1]) < 9.5) continue;
+        walkSpots.push([lx, lz]);
+        const decorated = glbs.fir && n % 3 === 1;
+        let node;
+        if (decorated) {
+          node = props.makeGameGrandChristmasTree(glbs.fir, 5.0 + rw() * 0.8, []).group;
+        } else if (glbs.fir) {
+          node = props.makeGameSnowFir(glbs.fir, 4.2 + rw() * 2.2, 900 + n);
+        } else {
+          node = propFactory.makeFir(900 + n, 0.9 + rw() * 0.4);
+        }
+        addPopup(node, {
+          x: lx, z: lz, yaw: rw() * Math.PI, size: 0.42, rest: 0, kind: 'walk', openAt: d - 7.0,
+        });
+        n += 1;
+      }
     }
 
     // Charming snowmen & holly bushes in open snowy clearings
@@ -2455,9 +2497,12 @@ export function createEndingBook({ onStateChange = null } = {}) {
       const stop = STOPS[stage];
       const prevD = stage === 0 ? Math.max(4.0, stopArcDists[0] * 0.35) : stopArcDists[stage - 1];
       const currD = stopArcDists[stage];
-      const walkU = smootherstep(0.0, 0.48, localT);
+      const isFinaleStage = stage === STOPS.length - 1;
+      // Finale: a long, relaxed stroll home while the town lights up behind them; house scenes stay punchy.
+      const walkEnd = isFinaleStage ? FINALE_WALK_END : 0.48;
+      const walkU = smootherstep(0.0, walkEnd, localT);
       roadDist = lerp(prevD, currD, walkU);
-      walkingSpeed = localT < 0.48 ? Math.sin(clamp01(localT / 0.48) * Math.PI) : 0;
+      walkingSpeed = localT < walkEnd ? Math.sin(clamp01(localT / walkEnd) * Math.PI) : 0;
 
       const prevMood = stage === 0 ? 0 : STOPS[stage - 1].mood;
       moodVal = lerp(prevMood, stop.mood, smootherstep(0.0, 0.75, localT));
@@ -2470,7 +2515,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
       const midX = stop.id === 'finale' ? houseX + 0.7 : sample.x * 0.34 + cutX * 0.44 + houseX * 0.22;
       const midZ = stop.id === 'finale' ? houseZ + 1.8 : sample.z * 0.42 + cutZ * 0.40 + houseZ * 0.18;
 
-      const walkArch = Math.sin(clamp01(localT / 0.54) * Math.PI);
+      const walkArch = Math.sin(clamp01(localT / (stage === STOPS.length - 1 ? 0.7 : 0.54)) * Math.PI);
       if (stage === 0) {
         // Dramatic sweeping ZOOM-IN onto Piyo & Strawberry Santa crossing the Stone Bridge past spinning Waterwheel!
         const zoomU = smootherstep(0.0, 0.52, localT);
@@ -2485,14 +2530,14 @@ export function createEndingBook({ onStateChange = null } = {}) {
         maxBlur = lerp(5.5, 19, zoomU);
       } else if (stage === STOPS.length - 1) {
         // Grand Finale: crane up cleanly across town -> pull out to show starry Christmas tree & 8 popping Santas!
-        const outU = smootherstep(0.08, 0.65, localT);
+        const outU = smootherstep(0.3, 0.88, localT);
         const fromDist = STOPS[stage - 1].camDist * portraitScale;
         const toDist = stop.camDist * (portrait ? 1.32 : 1.0);
-        camDist = lerp(fromDist, toDist, outU) + walkArch * 7.0;
-        camPitch = lerp(STOPS[stage - 1].camPitch, stop.camPitch, outU) + walkArch * 0.44;
+        camDist = lerp(fromDist, toDist, outU) + walkArch * 3.5;
+        camPitch = lerp(STOPS[stage - 1].camPitch, stop.camPitch, outU) + walkArch * 0.22;
         camYaw = lerp(STOPS[stage - 1].camYaw, stop.camYaw + Math.sin(worldElapsed * 0.22) * 0.12, outU);
-        lookX = lerp(sample.x, houseX + 0.7, smootherstep(0.28, 0.72, localT));
-        lookZ = lerp(sample.z + 1.0, houseZ + 1.8, smootherstep(0.28, 0.72, localT));
+        lookX = lerp(sample.x, houseX + 0.7, smootherstep(0.5, 0.9, localT));
+        lookZ = lerp(sample.z + 1.0, houseZ + 1.8, smootherstep(0.5, 0.9, localT));
         lookY = lerp(portrait ? 1.5 : 2.2, portrait ? 2.6 : 3.1, outU);
         maxBlur = lerp(18, 9, outU);
       } else {
@@ -2537,7 +2582,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
       !foldAllDown && openAmt > 0.55 && stage >= 0 && stage < STOPS.length && (stage > i || (stage === i && localT >= 0.46))
     ));
     const finaleBurst = stage === STOPS.length - 1
-      ? smootherstep(0.14, 0.52, localT)
+      ? smootherstep(0.64, 0.92, localT)
       : stage >= STOPS.length
         ? 1 - smootherstep(0.0, 0.35, localT)
         : 0;
@@ -2554,8 +2599,9 @@ export function createEndingBook({ onStateChange = null } = {}) {
     let pz = pSample.z + Math.sin(pSample.yaw) * 0.45;
     let sx = sSample.x + Math.cos(sSample.yaw) * 0.65;
     let sz = sSample.z - Math.sin(sSample.yaw) * 0.65;
-    if (stage >= 0 && stage < STOPS.length && localT >= 0.38) {
-      const sideU = smootherstep(0.38, 0.56, localT);
+    const sideT0 = stage === STOPS.length - 1 ? FINALE_WALK_END - 0.08 : 0.38;
+    if (stage >= 0 && stage < STOPS.length && localT >= sideT0) {
+      const sideU = smootherstep(sideT0, sideT0 + 0.18, localT);
       const stop = STOPS[stage];
       const fX = Math.sin(stop.camYaw), fZ = Math.cos(stop.camYaw);
       const rX = Math.cos(stop.camYaw), rZ = -Math.sin(stop.camYaw);
@@ -2655,12 +2701,15 @@ export function createEndingBook({ onStateChange = null } = {}) {
       let wantOpen = false;
       if (item.kind === 'town') {
         wantOpen = townOpen;
+      } else if (item.kind === 'walk') {
+        // Trees & firs pop up one by one just ahead of Piyo and Santa as they stroll the big loop.
+        wantOpen = townOpen && stage >= 0 && roadDist >= item.openAt;
       } else if (item.kind === 'hero-house') {
         wantOpen = heroOpenArr[item.stopIdx] ?? false;
       } else if (item.kind === 'cutout') {
         wantOpen = cutOpenArr[item.stopIdx] ?? false;
       } else if (item.kind === 'finale-santa') {
-        wantOpen = !foldAllDown && stage === STOPS.length - 1 && localT >= 0.22;
+        wantOpen = !foldAllDown && stage === STOPS.length - 1 && localT >= 0.66;
         if (stage < STOPS.length - 1) {
           item.h.group.visible = false;
           if (item.wasOpen || item.h.p > 0.01) {
