@@ -804,7 +804,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       }
     }else{
       ring.visible=false;tailorMark.visible=false;
-      if((delivered||retired)&&!giftScene&&!lesson&&!celebration.active()&&!m5Active&&!inviteWaiting())guide.visible=false;
+      if((delivered||retired)&&!dressing.active()&&!giftScene&&!lesson&&!celebration.active()&&!m5Active&&!inviteWaiting())guide.visible=false;
     }
     const lanternReady=delivered&&!lit&&nearLantern();
     lanternButton.hidden=true;

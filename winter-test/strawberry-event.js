@@ -260,7 +260,7 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
   }
 
   function startArrival() {
-    state='arrival';phaseTime=0;saidFound=saidFarewell=signShown=false;
+    state='arrival';phaseTime=0;saidFound=saidFarewell=signShown=false;arrivalView=null;
     for(const sprite of doorStars)sprite.visible=false;
     savedPlayer={position:player.position.clone(),yaw:player.rotation.y};
     arrivalStart=actor.position.clone();
@@ -318,7 +318,15 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
         saidFound=true;hud.toast(`「あっ、ここだ！\n${destination}だよ」`,1050);
       }
     }else{
-      actor.rotation.y=yawOfHouse+(t<1.52?-.40:t<1.98?blend(-.40,-Math.PI,phase(t,1.52,1.98)):t<4.50?-Math.PI:-.26);
+      if(t<5.65)actor.rotation.y=yawOfHouse+(t<1.52?-.40:t<1.98?blend(-.40,-Math.PI,phase(t,1.52,1.98)):t<4.50?-Math.PI:-.26);
+      else face(facing(player.position.x-actor.position.x,player.position.z-actor.position.z),dt); // "ありがとう" to Piyo, not to the street
+    }
+    if(t>=5.65){
+      // Piyo turns toward the Santa too (part of the way, so her face still shows to the camera).
+      const toSanta=facing(actor.position.x-player.position.x,actor.position.z-player.position.z);
+      const toCamera=facing(camera.position.x-player.position.x,camera.position.z-player.position.z);
+      const yaw=toSanta+wrap(toCamera-toSanta)*.45;
+      player.rotation.y+=wrap(yaw-player.rotation.y)*(1-Math.exp(-6*dt));
     }
     actor.visible=t<3.88||t>=4.61;
     if(t>=6.05&&!saidFarewell){saidFarewell=true;hud.toast(farewell,2900);window.WinterAudio?.sfx('letter');}
@@ -387,33 +395,81 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
   // Where a scene camera may stand and see from (game.js: walls, roofs, the big tree). Sampled densely along the
   // sight line so a corner or the tree cannot slip between two samples.
   const SIGHT=Array.from({length:18},(_,i)=>.08+i*.05);
-  const heads=[new T.Vector3(),new T.Vector3()],spare=new T.Vector3();
+  const heads=[new T.Vector3(),new T.Vector3()],spare=new T.Vector3(),arrivalAnchor=new T.Vector3();
   const sees=(from,to)=>SIGHT.every(u=>cameraClear(from.x+(to.x-from.x)*u,from.y+(to.y-from.y)*u,from.z+(to.z-from.z)*u,.12));
-  const standsClear=(at,targets)=>!cameraClear||cameraClear(at.x,at.y,at.z,.3)&&targets.every(to=>sees(at,to));
+  const standsClear=(at,targets,pad=.3)=>!cameraClear||cameraClear(at.x,at.y,at.z,pad)&&targets.every(to=>sees(at,to));
   // Turns tried around the two (0 = the usual side; PI = the other side of the line between them).
   const NEAR=[0,.3,-.3,Math.PI,Math.PI+.3,Math.PI-.3,.6,-.6,Math.PI+.6,Math.PI-.6],FAR=[.95,-.95,Math.PI+.95,Math.PI-.95];
-  let talkView=null;
+  let talkView=null,arrivalView=null;
   function frameCamera() {
     const narrow=camera.aspect<.8;
     if(state==='arrival'){
       const close=phase(phaseTime,1.26,2.42);
       const end=phase(phaseTime,5.70,6.55);
+      const lanternWide=definition.id==='lanterns'&&!narrow;
       const x=blend(-2.64,-2.37,close)-(narrow?0:.35);
       const y=blend(2.60,1.63,close);
       const z=blend(7.10,6.57,close)-(narrow?0:.27);
-      local(entry.x+x,y,z,point);
-      local(entry.x+(narrow?blend(-.20,-.52,close):-.54),blend(1.24,blend(.56,.46,end),close),blend(2.05,3.42,close),look);
-      // フミオ 2026-12-05: further back so the whole move shows, but never behind a wall or the tree:
-      // come back in along the same line until the door and the two can be seen.
-      spare.copy(point);
+      local(entry.x+(narrow?blend(-.20,-.52,close):-.54),blend(1.24,blend(.77,.74,end),close),blend(2.05,3.42,close),look);
+      arrivalAnchor.copy(look);
+      // Center the pair as they turn to say goodbye in tighter shots.
+      if(narrow||lanternWide){
+        look.x=blend(look.x,(actor.position.x+player.position.x)*.5,end*.82);
+        look.z=blend(look.z,(actor.position.z+player.position.z)*.5,end*.82);
+      }
       // (The Santa's head is checked, not the door: the aim point sits right at the wall.)
       heads[0].set(actor.position.x,actor.position.y+.6,actor.position.z);
       heads[1].set(player.position.x,player.position.y+.6,player.position.z);
-      for(let k=narrow?1.5:1.3;;k-=.06){
-        point.lerpVectors(look,spare,Math.max(1,k));
-        if(k<=1||standsClear(point,heads))break;
+      // フミオ 2026-12-05: further back so the whole move shows, but never behind a wall or the tree.
+      // 2026-12-07: a neighbouring house could still stand a hand's breadth from the lens (the lantern shop),
+      // so the spot is also moved sideways / up / closer until it keeps a real distance from every wall.
+      const spot=(v,out)=>{local(entry.x+x+v.shift,y+v.lift,z,spare);return out.lerpVectors(arrivalAnchor,spare,v.k);};
+      // Keep the two separated in the frame while the Santa is outside.
+      const outside=phaseTime<1.78||phaseTime>=4.6;
+      const farewellShot=lanternWide&&phaseTime>=5.6;
+      const apart=(at,minAngle)=>{
+        if(!outside)return true;
+        const ax=actor.position.x-at.x,az=actor.position.z-at.z,bx=player.position.x-at.x,bz=player.position.z-at.z;
+        return Math.atan2(Math.abs(ax*bz-az*bx),ax*bx+az*bz)>minAngle;
+      };
+      // Sample the sides of the view near the lens, where a neighboring wall can cover half the picture
+      // without blocking either character directly.
+      const foregroundClear=at=>{
+        if(!cameraClear)return true;
+        const dx=look.x-at.x,dz=look.z-at.z,length=Math.hypot(dx,dz);
+        if(length<.1)return false;
+        const spread=Math.tan((narrow?84:67)*Math.PI/360)*camera.aspect*.86;
+        return [.55,1.1,1.75,2.4,3.2].every(distance=>{
+          if(distance>length*.8)return true;
+          const t=distance/length;
+          const cx=at.x+dx*t,cz=at.z+dz*t,cy=blend(at.y,look.y,t);
+          return [-spread,-spread*.5,spread*.5,spread].every(side=>
+            cameraClear(cx-dz*t*side,cy,cz+dx*t*side,.12));
+        });
+      };
+      const fits=(v,pad)=>{
+        spot(v,point);
+        return (!v.closeFraming||point.distanceTo(look)<4.1)&&apart(point,v.minAngle)&&
+          (!v.clearForeground||foregroundClear(point))&&standsClear(point,heads,pad);
+      };
+      if(!arrivalView||arrivalView.outside!==outside||arrivalView.farewellShot!==farewellShot||
+        !fits(arrivalView,Math.min(arrivalView.pad,.9))){
+
+        const ks=lanternWide?[.72,.60,.86,.50,1,1.16,1.3]:
+          narrow?[1.32,1.16,1,.86,.72,1.5,.6,.5]:[1.16,1,.86,.72,1.3,.6,.5];
+        arrivalView=null;
+        const framing=farewellShot?[[true,true],[false,true],[true,false],[false,false]]:[[true,false],[false,false]];
+        search:for(const [clearForeground,closeFraming] of framing)
+          for(const [pad,minAngle] of [[1.5,.24],[1.5,.15],[.9,.24],[.9,.15],[.3,.12],[.3,0]])
+            for(const shift of [0,-1.1,1.1,-2.2,2.2,-3.4,3.4])
+              for(const lift of [0,.7,1.5])for(const k of ks){
+                const v={shift,lift,k,pad,minAngle,clearForeground,closeFraming,outside,farewellShot};
+                if(fits(v,pad)){arrivalView=v;break search;}
+              }
+        arrivalView??={shift:0,lift:0,k:1,pad:0,minAngle:0,clearForeground:false,outside,farewellShot};
       }
-      camera.fov=narrow?78:blend(67,55,close);
+      spot(arrivalView,point);
+      camera.fov=narrow?blend(78,84,end):blend(67,lanternWide?70:63,close);
     }else{
       const dx=player.position.x-actor.position.x,dz=player.position.z-actor.position.z;
       const distance=Math.hypot(dx,dz)||1;
@@ -434,11 +490,12 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
       heads[1].set(player.position.x,player.position.y+.62,player.position.z);
       // Keep the side found last while it still stands clear; otherwise look for the nearest clear one
       // (walls and the tree used to fill the whole screen when one stood at the usual side).
-      if(!talkView||!standsClear(spot(talkView.turn,talkView.scale),heads)){
-        talkView={turn:0,scale:1};
-        // Nearly side-on views first (one hides the other when the camera is close to the line between them).
-        found:for(const [scales,turns] of [[[1,.82],NEAR],[[.66,.5],NEAR],[[1,.82,.66],FAR]])
-          for(const scale of scales)for(const turn of turns)if(standsClear(spot(turn,scale),heads)){talkView={turn,scale};break found;}
+      if(!talkView||!standsClear(spot(talkView.turn,talkView.scale),heads,Math.min(talkView.pad,.9))){
+        talkView={turn:0,scale:1,pad:0};
+        // Prefer a spot a real distance from every wall (a lens against a wall fills the screen), then settle for less.
+        found:for(const pad of [1.4,.9,.3])
+          for(const [scales,turns] of [[[1,.82],NEAR],[[.66,.5],NEAR],[[1,.82,.66],FAR]])
+            for(const scale of scales)for(const turn of turns)if(standsClear(spot(turn,scale),heads,pad)){talkView={turn,scale,pad};break found;}
       }
       spot(talkView.turn,talkView.scale);
       look.set(x,y+.62,z);
@@ -450,7 +507,19 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
       player.rotation.y=towardSanta+wrap(piyoToCamera-towardSanta)*.54;
       camera.fov=narrow?68:40;
     }
-    camera.position.copy(point);camera.lookAt(look);camera.updateProjectionMatrix();
+    camera.position.copy(point);
+    camera.lookAt(look);
+    if(state==='arrival'&&actor.visible){
+      camera.updateMatrixWorld();
+      for(const head of heads){
+        camera.worldToLocal(spare.copy(head));
+        const halfWidth=(Math.abs(spare.x)+.60)/camera.aspect;
+        const halfHeight=Math.abs(spare.y)+.74;
+        const fit=2*Math.atan2(Math.max(halfWidth,halfHeight)/.90,Math.max(.1,-spare.z))*180/Math.PI;
+        camera.fov=Math.min(107,Math.max(camera.fov,fit));
+      }
+    }
+    camera.updateProjectionMatrix();
   }
   function reset() {
     if(state==='done')return;
@@ -552,8 +621,7 @@ export function createSantaParty({definitions,doors,completed,canMeet,onDelivere
       [...party].forEach((event,index)=>event.update(dt,slotFor(index,point)));
       const showingArrival=party.some(event=>event.arrivalActive());
       for(const event of party)event.showEscort(!showingArrival);
-      // One Santa at a time: the next one can be asked after the one following Piyo has been taken home.
-      candidate=party.length?null:events.filter(event=>event.ready()).sort((a,b)=>a.gap()-b.gap())[0];
+      candidate=active()?null:events.filter(event=>event.ready()).sort((a,b)=>a.gap()-b.gap())[0];
       talk.hidden=!candidate;
     },
     active:()=>!!active(),busy:()=>!!active()||party.length>0,
@@ -574,6 +642,10 @@ export function createSantaParty({definitions,doors,completed,canMeet,onDelivere
     reset(){for(const event of events)event.reset();party.length=0;footprint.length=0;},
     companion:()=>party[0]?.companion()??null,
     inspect:()=>({...events[0]?.inspect(),party:party.map(event=>event.destination),santas:events.map(event=>event.inspect())}),
-    testArrival:index=>{const event=events[index];party.push(event);return event.testArrival();}
+    testArrival:index=>{
+      const event=events[index];
+      if(!party.includes(event))party.push(event);
+      return event.testArrival();
+    }
   };
 }

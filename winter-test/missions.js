@@ -149,15 +149,14 @@ export function createMissions({hud,lights,player,camera,calm,lettersDone}){
     badge.hidden=!fresh;button.classList.toggle('fresh',fresh);
     if($('mMissions').classList.contains('on'))fill();
   }
-  // The first time each set opens: a banner that points at the button (the Santa already said a word).
+  // The first unlock uses the icon tutorial. Announce the later addition of coin missions.
   function unlocks(){
     const l=level();
     if(!l||state.seen===l)return;
     if(!calm()||hud.anyModal())return;
-    const first=!state.seen;
+    const addsCoins=l==='all'&&state.seen==='seed';
     state.seen=l;save(state);
-    if(l==='seed'&&first)announce({icon:icon('seed'),title:'ミッションが できたよ！',text:'右上の はたの ボタンから 見てね\nクリアすると ひかりのたねが もらえるよ',ms:4.6});
-    else announce({icon:icon('both'),title:'ミッションが ふえたよ！',text:'コインが もらえる ミッションが\nくわわったよ。右上の はたの ボタンへ',ms:4.6});
+    if(addsCoins)announce({icon:icon('both'),title:'ミッションが ふえたよ！',text:'コインが もらえる ミッションが\nくわわったよ。右上の はたの ボタンへ',ms:4.6});
     refresh();
   }
 
