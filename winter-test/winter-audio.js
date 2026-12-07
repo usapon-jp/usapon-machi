@@ -47,8 +47,8 @@ function sfx(kind){
 document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend().catch(()=>{});else if(started&&on)ctx.resume().catch(()=>{})});
 
 // UI
-const btn=document.getElementById('bgm-button'),rng=document.getElementById('bgm-volume'),row=document.getElementById('bgm-row'),mute=document.getElementById('bgm-mute');
-let panel=false; // ♪ を押すと音量パネルが開く
+const btn=null,rng=document.getElementById('bgm-volume'),row=document.getElementById('bgm-row'),mute=document.getElementById('bgm-mute');
+let panel=true; // 音量は「せってい」の中に常に出る
 function ui(){
   if(btn){btn.setAttribute('aria-pressed',on?'true':'false');btn.setAttribute('aria-expanded',panel?'true':'false');btn.classList.toggle('muted',!on)}
   if(mute){mute.textContent=on?'けす':'つける';mute.setAttribute('aria-label',on?'BGMをけす':'BGMをつける')}
@@ -58,8 +58,6 @@ function ui(){
 ui();
 const firstGesture=()=>{if(on)startMusic();else init()};
 ['pointerdown','keydown','touchstart'].forEach(ev=>window.addEventListener(ev,function once(){window.removeEventListener(ev,once,true);firstGesture()},true));
-if(btn)btn.addEventListener('click',()=>{panel=!panel;ui()});
-addEventListener('pointerdown',e=>{if(panel&&!e.target.closest('#bgm-row,#bgm-button')){panel=false;ui()}},true);
 if(mute)mute.addEventListener('click',()=>{
   on=!on;ui();if(!init())return;
   if(on){if(!started)startMusic();else if(ctx.state==='suspended')ctx.resume().catch(()=>{})}

@@ -55,12 +55,16 @@ body.cammode .santa-coach{display:none}
 .card-x{position:absolute;top:8px;right:8px;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;border:1px solid #e5c3ae;background:#fff;color:#7b3e51;font-size:20px;line-height:1}
 @media(max-height:520px){#item-picture svg{max-height:30vh}.item-card h2{margin-bottom:4px}}
 /* BGM (as in the Halloween village): the volume slider shows while the music is on */
-#bgm-row{position:absolute;top:calc(100% + 8px);right:0;z-index:6;display:flex;align-items:center;gap:8px;height:42px;padding:0 6px 0 14px;border-radius:999px;background:#3b2a3ccc;border:1px solid #fff6;color:#fff;font-size:12px;font-weight:700;backdrop-filter:blur(6px)}
-.village-chips #bgm-row button{width:auto;min-width:0;height:30px;min-height:0;padding:0 12px;border-radius:999px;font-size:12px;font-weight:800}
-#bgm-row[hidden]{display:none}
-#bgm-row input{width:84px;height:18px;margin:0;accent-color:#ffb84d}
-#bgm-button.muted{opacity:.6}
-@media(max-width:520px){#bgm-row input{width:70px}}
+#bgm-row{display:flex;align-items:center;gap:10px;padding:8px 10px;margin-bottom:10px;border-radius:14px;background:#ffffff10;border:1px solid #f7ded238;color:#fff;font-size:13px;font-weight:700}
+#bgm-row svg{width:20px;height:20px;fill:none;stroke:#ffd78a;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#bgm-row span{flex:none}
+#bgm-row input{flex:1;min-width:60px;height:18px;margin:0;accent-color:#ffb84d}
+#bgm-row button{flex:none;width:auto;min-height:32px;padding:0 14px;border-radius:999px;font-size:12px;font-weight:800}
+.menu-qa{margin-bottom:10px;border-radius:14px;background:#ffffff10;border:1px solid #f7ded238;padding:2px 12px}
+.menu-qa summary{cursor:pointer;padding:10px 0;font-weight:800;font-size:13px;color:#ffd78a;list-style:none}
+.menu-qa summary::-webkit-details-marker{display:none}
+.menu-qa summary::after{content:"＋";float:right}
+.menu-qa[open] summary::after{content:"－"}
 
 /* Test build: ?movies picker (movie-picker.js) */
 .movie-picker-open{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;
