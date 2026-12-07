@@ -188,6 +188,7 @@ export function createCameraRig({camera,canvas,player,body,isBlocked,groundHeigh
     // Follow the ground under Piyo, not her feet: her height rises and falls a little with every step
     // (the lower foot is kept on the paving), and following that made the view shake while walking.
     // Jumps and the broom (well above the ground) are still followed.
+    const glide=fresh; // just left the shop's overhead view: glide down instead of cutting
     const ground=walkHeight(p.x,p.z),lift=p.y-ground;
     const followY=ground+Math.max(0,lift-.15);
     if(!pivot.ok||Math.hypot(p.x-pivot.x,p.z-pivot.z)>4||snap){pivot.x=p.x;pivot.y=followY;pivot.z=p.z;pivot.ok=true;snap=true;}
@@ -246,7 +247,7 @@ export function createCameraRig({camera,canvas,player,body,isBlocked,groundHeigh
       if(isBlocked(probe.x,probe.y,probe.z,FOLLOW_EAVES)){free=Math.max(nearest,t-.095);break;}
     }
     // In at once; out again only after a short wait, and slowly (no pumping past every pillar and corner).
-    let jump=snap;
+    let jump=snap&&!glide;
     // A snap (after a scene, a teleport) places the camera where it belongs at once, with no slow ease out.
     if(snap||fresh){cur=free;hold=0;fresh=false;}
     // Pull in smoothly (as in the Halloween village): snapping in at once made the view jolt while walking.
@@ -258,7 +259,7 @@ export function createCameraRig({camera,canvas,player,body,isBlocked,groundHeigh
     desired.lerpVectors(head,desired,cur);
     // Right after the overhead view, glide down to the walking camera instead of cutting.
     let alpha=jump?1:1-Math.exp(-dt*22);
-    if(rig.room&&rig.roomBlend>0&&!snap){rig.roomBlend-=dt;alpha=1-Math.exp(-dt*4);}
+    if(rig.room&&rig.roomBlend>0&&(!snap||glide)){rig.roomBlend-=dt;alpha=1-Math.exp(-dt*4);}
     camera.position.lerp(desired,alpha);
     look.lerp(target,alpha);
     if(rig.room){
