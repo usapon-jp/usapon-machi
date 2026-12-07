@@ -95,3 +95,6 @@ body.cammode .santa-coach{display:none}
 #map-button[aria-pressed=true]{background:#ffedcf;color:#522d41}
 @media(max-width:520px){#map-button{left:calc(12px + env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 46px + 84px + 8px);width:34px;height:34px}}
 body.cammode #map-button,#game:has(#mSanta.on) #map-button,.santa-meeting-open #game #map-button{display:none}
+
+/* もちもの（リュック）とせってい（歯車）は別々に開くので、中のタブは出さない */
+#menuTabs{display:none}
