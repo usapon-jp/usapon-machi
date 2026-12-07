@@ -35,4 +35,4 @@
 #missionGet b{font-size:14px;color:#a8323e}
 #missionGet em{font-style:normal;font-size:12px;font-weight:700;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
 @keyframes mission-pop{to{transform:scale(1.08) rotate(6deg)}}
-@media(max-width:430px){#bgm-row input{width:44px}}
+

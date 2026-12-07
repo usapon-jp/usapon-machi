@@ -86,7 +86,8 @@ export function createHud({coarse}) {
   setTab(coarse?'sp':'pc');
   let onMenuOpen=null;
   function openMenu(tab='bag'){setMenuTab(tab);onMenuOpen?.();openModal('mMenu');}
-  $('menu-button').addEventListener('click',()=>openMenu('bag'));
+  $('bag-button').addEventListener('click',()=>openMenu('bag'));
+  $('menu-button').addEventListener('click',()=>openMenu('help'));
   $('btnMenuClose').addEventListener('click',()=>closeModal('mMenu'));
   $('mMenu').addEventListener('click',e=>{if(e.target.id==='mMenu')closeModal('mMenu');});
 
