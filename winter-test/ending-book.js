@@ -2901,7 +2901,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
   function stepStop(dir) {
     if (!bookOpen || closing) return;
     inspectFrozen = false;
-    const next = Math.max(0, Math.min(STOPS.length - 1, (stage < 0 ? 0 : stage) + dir));
+    const next = Math.max(0, Math.min(STOPS.length - 1, stage + dir));
     stage = next;
     localT = 0.02;
     chirpPlayedForVisit = false;
