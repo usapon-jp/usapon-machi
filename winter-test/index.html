@@ -42,9 +42,9 @@ if(new URLSearchParams(location.search).has('movies'))try{
     <button id="hint-button" type="button" aria-label="ヒント・いまのおねがい" title="ヒント・いまのおねがい"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM9.3 8.8a2.8 2.8 0 0 1 5.5.8c0 2-2.8 2.2-2.8 4m0 3h.01"/></svg><i class="chip-badge" aria-hidden="true"></i></button>
     <button id="bag-button" type="button" aria-label="もちもの・おきがえ" title="もちもの"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6V5a4 4 0 0 1 8 0v1M6.5 6h11A2.5 2.5 0 0 1 20 8.5V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8.5A2.5 2.5 0 0 1 6.5 6zM8 14h8v4H8zM9.5 10.5h5"/></svg><i class="chip-badge" aria-hidden="true"></i></button>
     <button id="menu-button" type="button" aria-label="メニュー（あそびかた）" title="メニュー"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><i class="chip-badge" aria-hidden="true"></i></button>
-    <button id="map-button" type="button" aria-label="地図の表示切り替え" title="地図" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-5.3 6-11a6 6 0 1 0-12 0c0 5.7 6 11 6 11zm0-8a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4z"/></svg></button>
   </nav>
   <button id="mini-toggle" type="button" aria-label="地図を開く" aria-controls="map-panel" aria-expanded="false"><canvas id="village-mini" width="180" height="180"></canvas></button>
+  <button id="map-button" type="button" aria-label="地図の表示切り替え" title="地図" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-5.3 6-11a6 6 0 1 0-12 0c0 5.7 6 11 6 11zm0-8a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4z"/></svg></button>
   <section id="map-panel" hidden aria-label="城下町の地図">
     <canvas id="map" width="370" height="530"></canvas>
     <button id="home" type="button">北門へ</button>
