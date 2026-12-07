@@ -6,11 +6,21 @@ import {createWandMagic} from './wand-magic.js';
 import {createLights} from './lights.js';
 import {tree} from './layout.js';
 import {createTreeCelebration} from './tree-celebration.js';
+import {createEndingBook} from './ending-book.js';
 
 const seasons=window.VillageSeasons;
 installChristmasBroom(seasons);
 const BROOM_STYLE_KEY='usapon-winter-broom-style';
-export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,canInteract,letterDoor,fir,busy=()=>false,seedTotal=()=>3,otherSantas=()=>[],tailorOpen=()=>{},closet=null,actionBlocked=()=>false,onUnlock}){
+// M5 ending strings (kept in one place for future localization).
+const M5_TEXT={
+  speaker:'いちごサンタたち',
+  beforeBook:['ぶじ みんなの お手紙\nかいしゅう できたよ！'],
+  beforeButton:'絵本を ひらく',
+  afterBook:['クリスマスの プレゼント\nたのしみに しててね！！'],
+  afterButton:'ありがとう！',
+  returnToast:'これからも ほうきで 町を とびまわってね！'
+};
+export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,canInteract,letterDoor,fir,busy=()=>false,seedTotal=()=>3,otherSantas=()=>[],tailorOpen=()=>{},closet=null,actionBlocked=()=>false,onUnlock,inTailor=()=>false}){
   const fromGate=new URLSearchParams(location.search).get('from')==='gate';
   if(!fromGate&&!seasons.owns('halloween-visited'))seasons.grant('started-christmas');
   const inventory=seasons.inventory();
@@ -291,10 +301,77 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   let santaBroom=null;
   const nearTree=(margin)=>Math.hypot(player.position.x-tree.x,player.position.z-tree.z)<tree.radius+margin;
   const celebration=createTreeCelebration({scene,camera,fir,player,guide,grown:seasons.owns('tree-grown'),walkHeight});
+  let returnSpot=null,m5Active=false;
+  const ending=createEndingBook({onStateChange:()=>{if(!ending.busy()&&!celebration.active())m5Active=false;}});
+  const canReplayEnding=()=>seasons.owns('tree-grown')||seasons.owns('ending-seen');
+  function finishM5(firstTime){
+    m5Active=false;
+    ending.closeThanks();
+    seasons.grant('tree-grown');seasons.grant('ending-seen');
+    guide.visible=false;if(santaBroom)santaBroom.visible=false;
+    if(returnSpot){
+      player.position.copy(returnSpot.pos);
+      player.rotation.y=returnSpot.yaw;
+      returnSpot=null;
+    }
+    if(firstTime)hud.toast(M5_TEXT.returnToast,4200);
+  }
+  function startM5({replay=false,bookOnly=false}={}){
+    ending.preload();
+    retired=true;guiding=false;
+    if(!dressed){dressed=true;outfit.show(true);}
+    const firstTime=!replay&&!seasons.owns('ending-seen');
+    if(bookOnly){
+      m5Active=true;
+      ending.open(()=>{
+        ending.showThanks({
+          onReturn:()=>finishM5(firstTime),
+          onReplay:()=>{ending.closeThanks();startM5({replay:true,bookOnly:true});}
+        });
+      });
+      return;
+    }
+    if(replay&&!returnSpot){
+      const far=Math.hypot(player.position.x-tree.x,player.position.z-tree.z)>tree.radius+6;
+      if(far)returnSpot={pos:player.position.clone(),yaw:player.rotation.y};
+    }
+    m5Active=true;
+    ensureGuideLoaded();
+    const openBook=()=>{
+      ending.open(()=>{
+        celebration.startGoalTalk({
+          speakerName:M5_TEXT.speaker,
+          lines:M5_TEXT.afterBook,
+          last:M5_TEXT.afterButton,
+          stage:false,
+          onDone:()=>{
+            ending.showThanks({
+              onReturn:()=>finishM5(firstTime),
+              onReplay:()=>{ending.closeThanks();startM5({replay:true,bookOnly:true});}
+            });
+          }
+        });
+      });
+    };
+    celebration.startGoalTalk({
+      speakerName:M5_TEXT.speaker,
+      lines:M5_TEXT.beforeBook,
+      last:M5_TEXT.beforeButton,
+      stage:replay||!celebration.isGrown(),
+      onDone:openBook
+    });
+  }
+  function replayEnding(){
+    if(scenes.active())return;
+    if(flying){flying=false;flightHeight=0;level=1;document.body.classList.remove('flying');}
+    if(magic.holding()){magic.hold(false);wandButton.setAttribute('aria-pressed','false');}
+    if(inTailor()){startM5({replay:true,bookOnly:true});return;}
+    startM5({replay:true,bookOnly:false});
+  }
   function celebrated(){
     seasons.grant('tree-grown');lesson=null;coach.hide();
-    guide.visible=false;if(santaBroom)santaBroom.visible=false;
-    hud.toast('ツリーが 大きく なった！\nこれからも 町を ほうきで とびまわってね',4200);
+    if(santaBroom)santaBroom.visible=false;
+    startM5({replay:false,bookOnly:false});
   }
   const card=document.querySelector('#mItem');
   let afterCard=null;
@@ -345,10 +422,12 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     hud.openModal('mItem');
   }
 
-  let guiding=false,guideCalled=false,guideReady=false,guidePose=null;
+  let guiding=false,guideCalled=false,guideReady=false,guideLoading=false,guidePose=null;
   const guideDone=delivered;
   guide.visible=!guideDone;
-  if(!guideDone||!hasBroom||!seasons.owns('coins-told')){
+  function ensureGuideLoaded(){
+    if(guideLoading)return;
+    guideLoading=true;
     new GLTFLoader().loadAsync(new URL('./assets/strawberry-santa.glb',import.meta.url).href).then(({scene:model,animations})=>{
       const box=new T.Box3().setFromObject(model);
       const scale=1/(box.max.y-box.min.y);
@@ -363,6 +442,8 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       guideReady=true;
     }).catch(error=>{guideReady=true;console.warn('北門のいちごサンタ',error);});
   }
+  if(!guideDone||!hasBroom||!seasons.owns('coins-told'))ensureGuideLoaded();
+  else guideReady=true;
 
   // While Piyo practises, the Santa hops after her and keeps watching, beside her as the camera sees it
   // (never hidden behind her).
@@ -627,7 +708,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       }
     }else{
       ring.visible=false;tailorMark.visible=false;
-      if((delivered||retired)&&!giftScene&&!lesson&&!celebration.active())guide.visible=false;
+      if((delivered||retired)&&!giftScene&&!lesson&&!celebration.active()&&!m5Active)guide.visible=false;
     }
     const lanternReady=delivered&&!lit&&nearLantern();
     lanternButton.hidden=true;
@@ -762,10 +843,11 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     else if(id==='m2'){delivered=true;hasWand=true;bankCoins=0;giveCoins();}
     else if(id==='m3'){hasBroom=false;giveBroom();}
     else if(id==='m4'){guideToPlayer();celebration.start(celebrated);}
+    else if(id==='m5'){startM5({replay:true,bookOnly:false});}
   }
-  const scenes={active:()=>meeting.active()||dressing.active()||!!giftScene||celebration.active(),
+  const scenes={active:()=>meeting.active()||dressing.active()||!!giftScene||celebration.active()||ending.busy()||m5Active,
     frame:dt=>{meeting.frame(dt);dressing.frame(dt);giftScene?.frame(dt);celebration.frame(dt);}};
-  return {RIDE_BROOM,lights,update,deliver,wandHeld:()=>magic.holding(),wandHand:magic.hand,allSantasHome,letterHome,up,down,teaching:()=>!!lesson,celebration,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,movie,lessonCamera,
+  return {RIDE_BROOM,lights,update,deliver,wandHeld:()=>magic.holding(),wandHand:magic.hand,allSantasHome,letterHome,up,down,teaching:()=>!!lesson,celebration,ending,replayEnding,canReplayEnding,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,movie,lessonCamera,
     land:()=>{flying=false;flightHeight=0;document.body.classList.remove('flying');},
     hasWand:()=>hasWand,hasSeeds:()=>hasWand&&seasons.owns('seed-told'),hasCoins:()=>seasons.owns('coins-told'),hasBroom:()=>hasBroom,
     hasOldBroom:()=>!!oldBroom,broomStyle:()=>broomStyle,setBroomStyle,

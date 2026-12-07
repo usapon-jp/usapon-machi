@@ -12,6 +12,7 @@ const MOVIES=[
   {id:'m2',label:'M2　2けんめ：コイン',spot:()=>[-2.6,-70.06,-Math.PI/2]},
   {id:'m3',label:'M3　さいごのサンタ：ほうき',spot:()=>[-15,-83]},
   {id:'m4',label:'M4　ツリーが 大きく なる',spot:()=>[tree.x+tree.radius+4.5,tree.z]},
+  {id:'m5',label:'M5　ゴールと 飛び出す絵本',spot:()=>[tree.x+1.5,tree.z+tree.radius+2.5,Math.PI]},
 ];
 
 export function createMoviePicker({season,player,walkHeight,rig,door,hud}){

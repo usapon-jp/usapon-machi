@@ -249,6 +249,7 @@ async function play() {
     (definition.id==='letter'?window.VillageSeasons.owns('letter-found'):window.VillageSeasons.owns('santa-letter-'+definition.id))).length+
     (missions?.seeds()??0);
   const season=createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,closet:wardrobe,letterDoor:town.letterDoor,fir:town.fir,seedTotal,
+    inTailor:()=>inTailor,
     tailorOpen:()=>pictures.reveal('tailor-open'), // the 営業中 sign pops up as the coin scene ends (M2)
     otherSantas:()=>santa.inspect().santas.filter(other=>other.visible).map(other=>other.actor),
     actionBlocked:()=>santa.talkVisible()||!tailorButton.hidden,
@@ -260,6 +261,8 @@ async function play() {
   window.SantaLetters={total:()=>santaList.length,done:()=>santaList.filter(definition=>santaHome(definition.id)).length};
   const checkAllHome=(wait=0)=>{if(santaList.every(definition=>santaHome(definition.id)))season.allSantasHome(wait);};
   const postcards=createPostcards({hud,definitions:santaList,isHome:santaHome,
+    canReplayEnding:()=>season.canReplayEnding(),
+    onReplayEnding:()=>season.replayEnding(),
     canOpen:()=>!rig.camMode&&!santa.busy()&&!season.meeting.active()&&!season.teaching()});
   const pictures=createChristmasPictures({scene,definitions:santaList,walkHeight,isHome:santaHome,
     shopOpen:()=>window.VillageSeasons.owns('coins-told')});
@@ -301,7 +304,8 @@ async function play() {
     stick:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 21 9-12m1-7 2 3 4 .5-3 2.5.6 4-3.6-2-3.5 2 .6-4L8 5.5 12 5z"/></svg>',
     seeds:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z"/></svg>',
     coins:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m12 7.5 1.3 2.8 3 .3-2.3 2 .7 3-2.7-1.6-2.7 1.6.7-3-2.3-2 3-.3z"/></svg>',
-    broom:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 11 13m0 0c-2.2-1-5.2.2-7 3.2L3 21l4.8-1c3-1.8 4.2-4.8 3.2-7z"/></svg>'
+    broom:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 11 13m0 0c-2.2-1-5.2.2-7 3.2L3 21l4.8-1c3-1.8 4.2-4.8 3.2-7z"/></svg>',
+    book:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 5.5c3-1 6-.5 9.5 1.5 3.5-2 6.5-2.5 9.5-1.5v13c-3-1-6-.5-9.5 1.5-3.5-2-6.5-2.5-9.5-1.5zM12 7v13"/></svg>'
   };
   function renderMenu(){
     const {done,total}=santa.counts();
@@ -327,7 +331,9 @@ async function play() {
       {kind:'coins',owned:season.hasCoins(),name:'コイン',sub:`いま ${coins}まい（仕立て屋さんで つかえるよ）`,chev:'つかいかた ›',
         action:()=>{hud.closeModal('mMenu');season.showItemCard('coins',()=>hud.openMenu('bag'));}},
       {kind:'broom',owned:season.hasBroom(),name:'まほうの ほうき',sub:'お空から 城下町を さんぽ',chev:'つかいかた ›',
-        action:()=>{hud.closeModal('mMenu');season.showItemCard('broom',()=>hud.openMenu('bag'));}}
+        action:()=>{hud.closeModal('mMenu');season.showItemCard('broom',()=>hud.openMenu('bag'));}},
+      ...(season.canReplayEnding()?[{kind:'book',owned:true,name:'クリスマスの 絵本',sub:'思い出の 飛び出す絵本を もういちど 見る',chev:'ひらく ›',
+        action:()=>{hud.closeModal('mMenu');season.replayEnding();}}]:[])
     ];
     for(const item of items){
       const b=document.createElement('button');b.type='button';
@@ -351,7 +357,14 @@ async function play() {
         broomRow.append(b);
       }
     }else broomRow.hidden=true;
+    const endingReplay=$('#btnEndingReplay');
+    if(endingReplay)endingReplay.hidden=!season.canReplayEnding();
   }
+  $('#btnEndingReplay')?.addEventListener('click',()=>{
+    if(!season.canReplayEnding())return;
+    hud.closeModal('mMenu');
+    season.replayEnding();
+  });
   hud.setMenuOpen(()=>{menuButton.classList.remove('has-badge');renderMenu();});
 
   // "?" hint button: shows current request/hint + glowing stardust road trail + map pin.
@@ -619,7 +632,7 @@ async function play() {
         const mapHint=hintTrail.active()?{target:hintTrail.target(),route:hintTrail.route()}:null;
         if(!inTailor&&showMap&&!rig.camMode)map(player.position,player.rotation.y,mapHint,t);
       }
-      renderer.render(currentScene(),camera);
+      if(!season.ending.active())renderer.render(currentScene(),camera);
       if(coarse&&resCap>1&&elapsed<.5) {
         perfN++;perfTime+=elapsed;
         if(perfTime>3){if(perfTime/perfN>1/34){resCap=1;size();}perfTime=perfN=0;}
@@ -638,7 +651,7 @@ async function play() {
       camera:camera.position.toArray().map(v=>+v.toFixed(2)),fov:+camera.fov.toFixed(1),
       rig:{yaw:rig.yaw,pitch:rig.pitch,dist:rig.dist,camMode:rig.camMode,selfie:rig.selfie,zoom:rig.zoom},fx:fx.inspect(),photo:photo.inspect()
     });
-    window.townTest={missions,postcards,outfit,bones,RIDE_ARM,DENT,buildDent,WAVE,BROOM_POSE,WAND_ARM,rig,photo,fx,hud,player,season,santa:santa.inspect,arrive:santa.testArrival,door:town.letterDoor,pictures,
+    window.townTest={missions,postcards,outfit,bones,RIDE_ARM,DENT,buildDent,WAVE,BROOM_POSE,WAND_ARM,rig,photo,fx,hud,player,season,ending:season.ending,m5:()=>season.replayEnding(),santa:santa.inspect,arrive:santa.testArrival,door:town.letterDoor,pictures,
       // inspect only: hold the camera at a spot to check something (pass null to let it follow again)
       shot:(from,to)=>{window.__shotCamera=!!from;if(from){camera.position.set(...from);camera.lookAt(...to);}},teleport:(x,z,yaw)=>{player.position.set(x,walkHeight(x,z),z);if(yaw!==undefined)rig.yaw=yaw;rig.update(0,true);}};
   }
