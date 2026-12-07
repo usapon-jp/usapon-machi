@@ -141,7 +141,8 @@ export function createTreeCelebration({scene,camera,fir,player,guide,grown,walkH
   const ray=new T.Raycaster(),from=new T.Vector3(),to=new T.Vector3();
   ray.camera=camera;
   const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true;};
-  let fromFov=50,reach=10,goalAngle=OPEN_BRIDGE;
+  const framePoint=new T.Vector3();
+  let fromFov=50,reach=10,wideReach=10,goalAngle=OPEN_BRIDGE;
   const LINES_AT=8.4,END=99;
   function showLine(){
     text.textContent=lines[lineIndex];
@@ -252,9 +253,9 @@ export function createTreeCelebration({scene,camera,fir,player,guide,grown,walkH
       if(active)return;
       active=true;mode='m4';time=0;lineIndex=-1;done=onDone;
       lines=defaultLines;lastLabel='どういたしまして';speaker.textContent='いちごサンタたち';
-      void makeCrowd(Math.atan2(player.position.x-x,player.position.z-z),false);
+      void makeCrowd(OPEN_BRIDGE,false);
       // Piyo and the Santa stand in front of the tree, facing it.
-      const a=Math.atan2(player.position.x-x,player.position.z-z),r=tree.radius+2.4;
+      const a=OPEN_BRIDGE,r=tree.radius+2.4;
       const px=x+Math.sin(a)*r,pz=z+Math.cos(a)*r;
       player.position.set(px,walkHeight(px,pz),pz);player.rotation.y=a+Math.PI;
       const gx=x+Math.sin(a+.38)*(r+.2),gz=z+Math.cos(a+.38)*(r+.2);
@@ -265,11 +266,15 @@ export function createTreeCelebration({scene,camera,fir,player,guide,grown,walkH
       // Nothing (a wall, a roof, a flower box) between the camera and the two, nor the tree, all through the turn.
       const blockers=scene.children.filter(o=>o!==player&&o!==guide&&o!==crowd&&o!==big&&o.visible);
       const seen=(angle,d)=>{
-        for(const sway of [-.12,0,.12])for(const lift of [0,1]){
+        for(const sway of [-.12,0,.12])for(const lift of [0,.5,1]){
           const at=angle+sway;
           from.set(x+Math.sin(at)*d,base()+2.2+lift*5,z+Math.cos(at)*d);
           const h=.35+.4*lift,edge=outline(h)*GROW+.4;
-          const targets=[[x+Math.sin(a)*r,player.position.y+.7,z+Math.cos(a)*r],[x+Math.sin(at)*edge,base()+height*h,z+Math.cos(at)*edge]];
+          const targets=[
+            [px,player.position.y+.7,pz],[gx,guide.position.y+.7,gz],
+            [x+Math.sin(at)*edge,base()+height*h,z+Math.cos(at)*edge],
+            [x,base()+(height+.85)*GROW,z]
+          ];
           for(const [tx,ty,tz] of targets){
             to.set(tx,ty,tz).sub(from);const length=to.length();
             ray.set(from,to.normalize());ray.far=length;
@@ -278,13 +283,16 @@ export function createTreeCelebration({scene,camera,fir,player,guide,grown,walkH
         }
         return true;
       };
-      reach=narrow?12:10;
+      reach=narrow?14:12;
       spin=a;
       const turns=[0,.25,-.25,.5,-.5,.75,-.75,1,-1,1.3,-1.3,1.6,-1.6,2,-2,2.5,-2.5,Math.PI];
       found:for(const test of [(t,d)=>ground(t,d)&&seen(t,d),seen,ground])for(const d of [reach,reach*.85,reach*.7,reach*.55])for(const turn of turns){
         if(test(a+turn,d)){spin=a+turn;reach=d;break found;}
       }
-      fromEye.copy(camera.position);fromFov=camera.fov;
+      wideReach=reach;
+      for(const d of [reach*1.24,reach*1.12]){
+        if(ground(spin,d)&&seen(spin,d)&&seen(spin,(reach+d)/2)){wideReach=d;break;}
+      }
       document.body.classList.add('santa-meeting-open');skip.hidden=false;
     },
     update(dt){
@@ -337,15 +345,37 @@ export function createTreeCelebration({scene,camera,fir,player,guide,grown,walkH
         camera.updateProjectionMatrix();
         return;
       }
-      const look=ease(clamp((time-3)/4))*(1-ease(clamp((time-LINES_AT+.6)/1.4)));
+      const look=ease((time-3)/4);
+      const wide=ease((time-5.5)/3);
       const angle=spin+.12*Math.sin(time*.25);
-      const distance=reach;
-      center.set(x,base()+height*(.35+.4*look),z);
-      eye.set(x+Math.sin(angle)*distance,base()+2.2+look*5,z+Math.cos(angle)*distance);
-      const blend=ease(time/1.4);
-      camera.position.lerpVectors(fromEye,eye,blend);
+      const distance=reach+(wideReach-reach)*wide;
+      center.set(x,base()+height*(.35+.4*look)*(1-wide)+height*.58*wide,z);
+      eye.set(x+Math.sin(angle)*distance,base()+2.2+look*5*(1-wide)+wide*2,z+Math.cos(angle)*distance);
+      camera.position.copy(eye);
       camera.lookAt(center);
-      camera.fov=fromFov+((narrow?78:60)-fromFov)*blend;
+      camera.updateMatrixWorld();
+      const frameAngle=(x,y,z)=>{
+        camera.worldToLocal(framePoint.set(x,y,z));
+        const horizontal=Math.abs(framePoint.x)/(camera.aspect*.86);
+        const vertical=framePoint.y>=0?framePoint.y/.86:-framePoint.y/.60;
+        return Math.atan2(Math.max(horizontal,vertical),Math.max(.1,-framePoint.z));
+      };
+      let extent=frameAngle(x,base()+(height+.85)*GROW,z);
+      for(const actor of [player,guide,...santas.map(s=>s.holder)]){
+        extent=Math.max(extent,frameAngle(actor.position.x,actor.position.y,actor.position.z));
+      }
+      const fov=narrow?78:60;
+      const wideFov=Math.min(108,extent*360/Math.PI);
+      camera.fov=fov+Math.max(0,wideFov-fov)*wide;
+      const turn=ease((time-6.2)/1.8);
+      const faceCamera=actor=>Math.atan2(camera.position.x-actor.position.x,camera.position.z-actor.position.z);
+      const face=(actor,start)=>{
+        const yaw=faceCamera(actor)-start;
+        actor.rotation.y=start+Math.atan2(Math.sin(yaw),Math.cos(yaw))*turn;
+      };
+      const startYaw=Math.atan2(player.position.x-x,player.position.z-z)+Math.PI;
+      face(player,startYaw);
+      face(guide,startYaw);
       camera.updateProjectionMatrix();
     }
   };
