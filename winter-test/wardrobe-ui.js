@@ -1,6 +1,7 @@
 // おきがえ の画面: 仕立て屋さんの品ぞろえ（コインでこうかん）と、持っている服のなかから着る服をえらぶ画面。
 // 服のデータと保存は wardrobe.js、着せるのは piyo-santa-outfit.js（outfit.wear）。
 import {LOOKS,tailorLooks,owns,ownedLooks,buy} from './wardrobe.js';
+import * as T from 'three';
 
 const INK='stroke="#57323b" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"';
 const ICONS={
@@ -10,6 +11,8 @@ const ICONS={
   hood:c=>`<path fill="${c}" ${INK} d="M8.4 9.5 7 2.8c-.2-1 1.3-1.4 1.8-.5l2 6.6M15.6 9.5 17 2.8c.2-1-1.3-1.4-1.8-.5l-2 6.6"/><path fill="#f4a9b8" d="M8.4 7.6 7.8 4l1.1 3.4ZM15.6 7.6l.6-3.6-1.1 3.4Z"/><path fill="${c}" ${INK} d="M12 8.2c4.6 0 7 3.1 7 6.8 0 3.3-2.5 5.3-7 5.3s-7-2-7-5.3c0-3.7 2.4-6.8 7-6.8Z"/><path fill="#f9c74f" ${INK} d="M12 11.6c2.6 0 4 1.5 4 3.4s-1.6 3-4 3-4-1.1-4-3 1.4-3.4 4-3.4Z"/>`,
   lop:c=>`<path fill="${c}" ${INK} d="M6.8 10.5C4 10.8 2.5 14.6 3.4 18.3c.3 1 1.7.9 1.9-.1l1.9-5.6M17.2 10.5c2.8.3 4.3 4.1 3.4 7.8-.3 1-1.7.9-1.9-.1l-1.9-5.6"/><path fill="${c}" ${INK} d="M12 6.4c4.6 0 7 3.1 7 6.8 0 3.3-2.5 5.3-7 5.3s-7-2-7-5.3c0-3.7 2.4-6.8 7-6.8Z"/><path fill="#f9c74f" ${INK} d="M12 9.8c2.6 0 4 1.5 4 3.4s-1.6 3-4 3-4-1.1-4-3 1.4-3.4 4-3.4Z"/>`
 };
+ICONS.hat=c=>`<path fill="${c}" ${INK} d="M5 16.5c.4-6 2.8-11 7.6-12.4 2.6 3 3.6 7.4 3.4 12.4Z"/><path fill="#fff6e8" ${INK} d="M3.5 16.5h17v3.6h-17Z"/><circle cx="13.5" cy="4.4" r="2" fill="#fff6e8" ${INK}/>`;
+ICONS.bare=()=>`<path fill="none" stroke="#8d6d74" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="2.4 2.6" d="M8 4.5h8l4.5 13.3c-2.4 1.6-5.1 2.1-8.5 2.1s-6.1-.5-8.5-2.1L8 4.5Z"/>`;
 const lookIcon=look=>`<svg viewBox="0 0 24 24" aria-hidden="true">${(ICONS[look.icon]??ICONS.cape)(look.swatch)}</svg>`;
 const coinIcon='<i class="wd-coin" aria-hidden="true"></i>';
 
@@ -25,7 +28,21 @@ export function createWardrobeUI({hud,outfit}){
     <div id="wd-list"></div>
     <button class="btn" id="wd-close" type="button">とじる</button>
   </div>`;
+  // Closet mode shows Piyo live above the list (like the Halloween colour potion screen): a second, scissored render
+  // of just Piyo, drawn by game.js after the main frame (renderPreview).
+  const prev=document.createElement('div');
+  prev.id='wd-prev';prev.setAttribute('aria-label','ピヨちゃんの プレビュー');
+  prev.innerHTML='<div class="wd-prev-btns"><button type="button" id="wd-front">まえ</button><button type="button" id="wd-spin">くるくる</button></div><div class="wd-prev-hint">ドラッグで まわせるよ</div>';
+  modal.prepend(prev);
   main.append(modal);
+  const view={rot:0,spin:false,drag:false,lx:0,cam:null};
+  prev.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;view.drag=true;view.lx=e.clientX;try{prev.setPointerCapture(e.pointerId);}catch{}e.preventDefault();});
+  prev.addEventListener('pointermove',e=>{if(!view.drag)return;view.rot-=(e.clientX-view.lx)*.012;view.lx=e.clientX;});
+  const endDrag=()=>{view.drag=false;};
+  prev.addEventListener('pointerup',endDrag);prev.addEventListener('pointercancel',endDrag);
+  const spinButton=prev.querySelector('#wd-spin');
+  prev.querySelector('#wd-front').addEventListener('click',()=>{view.rot=0;view.spin=false;spinButton.classList.remove('on');});
+  spinButton.addEventListener('click',()=>{view.spin=!view.spin;spinButton.classList.toggle('on',view.spin);});
   const $=selector=>modal.querySelector(selector);
   let mode=null,onClose=null,note='';
 
@@ -71,16 +88,22 @@ export function createWardrobeUI({hud,outfit}){
     }else{
       $('#wd-title').textContent='おきがえ';
       $('#wd-note').textContent=note||'きたい おようふくを えらんでね。';
-      const current=outfit.current();
+      const current=outfit.current(),bare=outfit.bare();
       for(const look of ownedLooks()){
-        const on=look.id===current;
+        const on=look.id===current&&!bare;
         list.append(row(look,{on,label:on?'きている':'きる',disabled:on,
           action:async()=>{
-            // Close first, so the "ぽんっ" happens where she can see it (in the fitting room, as the curtain opens).
-            close();
+            // The screen stays open so she can try things on while watching Piyo.
             if(!await outfit.wear(look.id,{animate:true}))hud.toast('いまは きがえられなかったよ');
+            fill();
           }}));
       }
+      if(outfit.hatPossible())list.append(row({name:'サンタぼうし',icon:'hat',swatch:'#c52636'},{on:outfit.hatOn(),
+        label:outfit.hatOn()?'とる':'かぶる',
+        action:()=>{outfit.setHat(!outfit.hatOn());fill();}}));
+      list.append(row({name:'ぬぐ（なにも きない）',icon:'bare',swatch:'#8d6d74'},{on:bare,
+        label:bare?'ぬいでるよ':'ぬぐ',disabled:bare,
+        action:()=>{outfit.setBare(true);fill();}}));
       const others=tailorLooks().filter(look=>!owns(look.id)).length;
       if(others){
         const hint=document.createElement('p');hint.className='small';
@@ -91,12 +114,16 @@ export function createWardrobeUI({hud,outfit}){
   }
   function open(next,done=null){
     mode=next;onClose=done;note='';
+    modal.classList.toggle('wd-closet',next==='closet');
+    main.classList.toggle('wd-dressing',next==='closet');
+    view.rot=0;view.spin=false;spinButton.classList.remove('on');
     fill();
     hud.openModal('mWardrobe');
   }
   function close(){
     if(!modal.classList.contains('on'))return;
     hud.closeModal('mWardrobe');
+    modal.classList.remove('wd-closet');main.classList.remove('wd-dressing');
     const done=onClose;onClose=null;mode=null;
     done?.();
   }
@@ -104,7 +131,33 @@ export function createWardrobeUI({hud,outfit}){
   $('#wd-close').addEventListener('click',close);
   addEventListener('winter-coins',()=>{if(mode)fill();});
   outfit.onPick(()=>open('closet'));
+  // Draw only Piyo into the preview box (after the main render). Everything else in the scene is hidden for this pass.
+  function renderPreview(renderer,scene,player,dt){
+    if(mode!=='closet'||!modal.classList.contains('on'))return;
+    const r=prev.getBoundingClientRect(),cr=renderer.domElement.getBoundingClientRect();
+    const w=Math.round(r.width),h=Math.round(r.height);
+    if(w<30||h<30)return;
+    const x=Math.round(r.left-cr.left),y=Math.round(cr.bottom-r.bottom);
+    view.cam??=new T.PerspectiveCamera(28,1,.1,60);
+    const cam=view.cam;cam.aspect=w/h;cam.updateProjectionMatrix();
+    if(view.spin&&!view.drag)view.rot+=dt*.9;
+    const gs=player.scale.x||1,f=player.rotation.y+view.rot,d=5.2*gs;
+    const px=player.position.x,py=player.position.y+.82*gs,pz=player.position.z;
+    cam.position.set(px+Math.sin(f)*d,py+.2*gs,pz+Math.cos(f)*d);cam.lookAt(px,py,pz);
+    const hidden=[];
+    scene.children.forEach(o=>{if(o!==player&&!o.isLight&&o.visible){o.visible=false;hidden.push(o);}});
+    const bg=scene.background,fog=scene.fog,color=new T.Color(),alpha=renderer.getClearAlpha();
+    renderer.getClearColor(color);scene.background=null;scene.fog=null;
+    renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);
+    renderer.setClearColor(0x3a2a52,1);renderer.clear();
+    renderer.render(scene,cam);
+    renderer.setScissorTest(false);
+    const size=renderer.getSize(new T.Vector2());renderer.setViewport(0,0,size.x,size.y);
+    renderer.setClearColor(color,alpha);
+    scene.background=bg;scene.fog=fog;hidden.forEach(o=>{o.visible=true;});
+  }
   return {
+    renderPreview,
     openShop:done=>open('shop',done),
     openCloset:done=>open('closet',done),
     // もちもの（あそびかた）の1行

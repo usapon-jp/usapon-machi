@@ -49,6 +49,14 @@ export function wornId(){
   return id&&lookById(id)&&(id==='santa'||id==='reindeer'||owns(id))?id:'santa';
 }
 export function saveWorn(id){try{localStorage.setItem(WEAR_KEY,id);}catch{}}
+// ぬぐ・ぼうしを とる（どちらも usapon-winter- で始まるので「はじめからやり直す」で消える。前の保存データはそのまま使える）
+const BARE_KEY='usapon-winter-bare', HAT_OFF_KEY='usapon-winter-hat-off';
+const flag=key=>{try{return localStorage.getItem(key)==='1';}catch{return false;}};
+const setFlag=(key,on)=>{try{if(on)localStorage.setItem(key,'1');else localStorage.removeItem(key);}catch{}};
+export const isBare=()=>flag(BARE_KEY);          // 服を ぜんぶ ぬいでいる（ケープ・マフラー・フード など）
+export const saveBare=on=>setFlag(BARE_KEY,on);
+export const isHatOff=()=>flag(HAT_OFF_KEY);     // サンタぼうしを とっている
+export const saveHatOff=on=>setFlag(HAT_OFF_KEY,on);
 
 const changed=()=>dispatchEvent(new CustomEvent('winter-wardrobe'));
 // 'ok' | 'owned' | 'closed'（コインがまだ） | 'short'（コインがたりない） | 'error'
