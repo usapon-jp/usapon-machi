@@ -136,8 +136,8 @@ const STOPS = [
     cutSide: 1,
     cutoutHeight: 5.0,
     camDist: 23.0,
-    camYaw: 0.58,
-    camPitch: 0.50,
+    camYaw: 0.95,
+    camPitch: 0.64,
     walkPitch: 0.68,
   },
   {
@@ -1028,6 +1028,8 @@ export function createEndingBook({ onStateChange = null } = {}) {
   let localT = 0;
   let worldElapsed = 0;
   let inspectFrozen = false;
+  let finaleFanfarePlayed = false;
+  let bookPassNow = -1;
 
   // User camera tilt drag
   let tiltYaw = 0, tiltPitch = 0, targetTiltYaw = 0, targetTiltPitch = 0;
@@ -2409,6 +2411,10 @@ export function createEndingBook({ onStateChange = null } = {}) {
       if (walkAt != null) {
         const front = roadDist + 3.0;
         u = smoothstep(walkAt - 1.0, walkAt + 1.5, front) * openGate;
+        if (u > 0.5 && !g.userData.pinged) {
+          g.userData.pinged = true;
+          if (!inspectFrozen && stage >= 0) window.WinterAudio?.ping?.();
+        } else if (u < 0.05) g.userData.pinged = false;
         flash = (1 - clamp01((front - walkAt) / 7)) * u * 0.85;
         igniteActivity = Math.max(igniteActivity, flash);
       } else {
@@ -2586,6 +2592,19 @@ export function createEndingBook({ onStateChange = null } = {}) {
       : stage >= STOPS.length
         ? 1 - smootherstep(0.0, 0.35, localT)
         : 0;
+
+    // BGM: same tune as the town, rearranged per scene (music box -> soft piano at night -> cheerful finale)
+    {
+      const wantPass = stage < 0 ? 0 : stage >= STOPS.length ? 0 : stage >= STOPS.length - 1 ? 1 : (stage >= 4 ? 2 : 0);
+      if (wantPass !== bookPassNow && !inspectFrozen) {
+        bookPassNow = wantPass;
+        window.WinterAudio?.book?.(wantPass);
+      }
+      if (stage === STOPS.length - 1 && localT >= 0.64 && !finaleFanfarePlayed && !inspectFrozen && !snapHinges) {
+        finaleFanfarePlayed = true;
+        window.WinterAudio?.sfx?.('fanfare');
+      }
+    }
 
     // Apply book open/close, mood gradient & staggered individual lights
     bookRig.setOpenAmount(openAmt);
@@ -2904,6 +2923,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
     const next = Math.max(0, Math.min(STOPS.length - 1, stage + dir));
     stage = next;
     localT = 0.02;
+    finaleFanfarePlayed = stage >= STOPS.length - 1 ? finaleFanfarePlayed : false;
     chirpPlayedForVisit = false;
     sparklePlayedForVisit = false;
     sfx.bookOpen();
@@ -2970,6 +2990,8 @@ export function createEndingBook({ onStateChange = null } = {}) {
     worldElapsed = 0;
     chirpPlayedForVisit = false;
     sparklePlayedForVisit = false;
+    finaleFanfarePlayed = false;
+    bookPassNow = -1;
     tiltYaw = tiltPitch = targetTiltYaw = targetTiltPitch = 0;
 
     overlay.hidden = false;
@@ -2999,6 +3021,8 @@ export function createEndingBook({ onStateChange = null } = {}) {
     if (!bookOpen) return;
     bookOpen = false;
     closing = false;
+    bookPassNow = -1;
+    window.WinterAudio?.book?.(null);
     cancelAnimationFrame(rafId);
     rafId = 0;
     if (overlay) {

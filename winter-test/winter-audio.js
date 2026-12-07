@@ -8,6 +8,7 @@
 (function(){
 'use strict';
 let ctx=null,master=null,musicG=null,sfxG=null,M=null,timer=0,started=false,nextT=0,bar=0;
+let bookPass=null,bookBar=0,pingN=0,lastPing=0; // 絵本エンディング中は、場面に合わせた編曲で同じ曲を鳴らす
 let on=true,vol=.5;
 try{if(localStorage.getItem('usapon-bgm')==='off')on=false;const v=parseFloat(localStorage.getItem('usapon-bgm-vol'));if(v>=0&&v<=1)vol=v}catch(e){}
 
@@ -23,7 +24,10 @@ function init(){
 }
 function tick(){
   if(!ctx||ctx.state!=='running')return;
-  while(nextT<ctx.currentTime+.4){M.town(nextT,bar);nextT+=M.barLen;bar++}
+  while(nextT<ctx.currentTime+.4){
+    if(bookPass!=null){M.town(nextT,bookPass*32+(bookBar%32));bookBar++}
+    else{M.town(nextT,bar);bar++}
+    nextT+=M.barLen}
 }
 function startMusic(){
   if(!init())return;
@@ -59,5 +63,17 @@ if(btn)btn.addEventListener('click',()=>{
 });
 if(rng){rng.addEventListener('input',()=>{vol=rng.value/100;apply();if(!started&&on)startMusic()});rng.addEventListener('change',()=>rng.blur())}
 
-window.WinterAudio={sfx,on:()=>on};
+// 絵本エンディング用: book(0|1|2) = 編曲(0 オルゴール / 1 にぎやか / 2 しっとり)、book(null) = 町のBGMにもどる
+function book(pass){
+  if(pass==null){bookPass=null;return}
+  if(bookPass==null){bookBar=0;pingN=0}
+  bookPass=pass;
+}
+// 街灯がひとつ灯るたびの小さな音(つづけて灯ってもうるさくならないよう間引く)
+function ping(){
+  if(!ctx||!on||ctx.state!=='running')return;
+  const now=performance.now();if(now-lastPing<120)return;lastPing=now;
+  try{M.sfx('ping'+(pingN++),ctx.currentTime+.01,sfxG)}catch(e){}
+}
+window.WinterAudio={sfx,on:()=>on,book,ping};
 })();
