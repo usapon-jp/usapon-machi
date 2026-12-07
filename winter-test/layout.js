@@ -14,7 +14,7 @@ export const bounds = { west: -38, east: 50, south: -36, north: -124.2 };
 export const letterHouse = 'letter';
 export const northFir = { x:1.77,z:-50.66 };
 export const teaStall = { x:18.12,z:-73.9,yaw:-.68,w:2.18,d:1.18 };
-const plazaExit=[5.4,-70];
+const plazaExit=[6.0,-70.4];
 
 export const mainRoad = [
   [0, -36.5], [0, -42], [2.35, -47], [4.65,-50.4], [4.8, -53], [4.8, -66],
@@ -27,7 +27,7 @@ export const paths = [
   { width: 4.4, points: mainRoad },
   { width: 2.3, points: [[-18,-50],[-12,-48],[-4,-47],[1.2,-47],[9,-45.45],[15.8,-46.75],[20,-48.8]] },
   { width: 1.8, points: [[-17,-49.7],[-13,-50.8],[-8.6,-50.05],[-5.6,-50.55],[-1.0,-52.1],[4.8,-53.65]] },
-  { width: 2.5, points: [[-17,-71],[-12,-73],[-8,-72.75],[-4,-73.35],[-3.0,-70.7],[-1.8,-68.65],[1.45,-68.47],[5.4,-70],[10,-66.2],[14.3,-66.7],[21,-68.9],[27,-69.5]] },
+  { width: 2.5, points: [[-17,-71],[-12,-73],[-8,-72.75],[-4,-73.35],[-3.0,-70.7],[-1.8,-68.65],[1.8,-67.7],plazaExit,[10,-66.2],[14.3,-66.7],[21,-68.9],[27,-69.5]] },
   { width: 1.75, points: [[17.22,-67.66],[16.83,-69.38],[16.67,-70.99],[17.18,-72.72]] },
   { width: 2.3, points: [[-15,-74.05],[-11,-74],[-8.69,-76.31],[-8.28,-76.65],[-7.85,-76.87],
     [-7.39,-76.97],[-6.90,-76.96],[-6.38,-76.83],[-4.8,-76.27],[-1.3,-75.3],[3.25,-75.59],[6.6,-76.28],[8.4,-74.5]] },
@@ -87,8 +87,8 @@ export const treeSquare = {
   outline:[
     [11.2,-69.08],[10.96,-67.85],[9.5,-67.02],[7.15,-67.15],[6.25,-65.94],[3.20,-65.94],
     [1.55,-66.60],[-.90,-66.62],[-3.25,-66.95],[-4.10,-68.18],[-4.10,-70.52],
-    [-4.36,-72.04],[-3.86,-74.15],[-2.50,-76.26],[-.35,-77.03],[1.58,-76.90],[3.52,-75.83],[5.08,-74.47],
-    [6.72,-73.92],[9.27,-73.31],[10.73,-72.97],[11.62,-72.03],[11.58,-70.67]
+    [-4.36,-72.04],[-3.86,-74.15],[-2.50,-76.26],[-.35,-77.03],[1.58,-76.90],
+    [3.65,-76.60],[5.35,-75.95],[7.35,-75.60],[9.30,-74.45],[10.73,-72.97],[11.62,-72.03],[11.58,-70.67]
   ]
 };
 export const squareBank=[[-3.12,-66.92],[-1.03,-66.64],[.91,-66.64]];
@@ -139,7 +139,7 @@ export const streetLamps = [
   [12.14,-74.4], [11.4,-85.15], [20.5,-94.1], [32.78,-97.2],
   [18.63,-105.75], [23.1,-112.9], [14.4,-116.9], [22.35,-117.55]
 ];
-export const tree = { x:1.45,z:-73.25,radius:2.34,height:10.82,sink:1.98,planterHeight:.76 };
+export const tree = { x:2.2,z:-71.0,radius:2.34,height:10.82,sink:1.98,planterHeight:.76 };
 
 export const mix = (a,b,t) => a+(b-a)*t;
 export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi,v));
@@ -174,7 +174,9 @@ function hillHeight(x,z) {
 }
 // Three low terraces interrupt the ascent with nearly level stretches.
 // Their transitions are ramps shared by the streets and neighbouring plots.
-const approachY=hillHeight(...plazaExit);
+// Keep the terrace profile anchored to the original plaza exit so road waypoint adjustments
+// do not shift house, step, or bridge elevations.
+const approachY=hillHeight(5.4,-70);
 const terraceY=castle.y-.35;
 const terraces=[[70,0],[73,.02],[84,.255],[87,.273],[99,.535],[102,.55],[116,.89],[122,1]];
 function terraceFraction(n){
@@ -211,7 +213,7 @@ export function groundHeight(x,z) {
   const waterline=mix(waterY-1.35,waterY-.085,smooth(-1.06,0,bank));
   const plantedBank=mix(waterline,hill,smooth(0,2.58,bank));
   const ground=mix(bridgeBank,plantedBank,smooth(2.75,5.65,Math.abs(x-bridge.x)));
-  const dx=x-tree.x,dz=z-tree.z;
+  const dx=x-treePlazaCenter.x,dz=z-treePlazaCenter.z;
   const distance=Math.hypot(dx*(dx<0?.58:1),dz*(dz>0?.89:1));
   const plaza=distance>=6.25?ground:mix(treePlazaLevel,ground,
     Math.max(smooth(3.62,6.25,distance),1-smooth(.30,2.05,bank)));
@@ -228,7 +230,10 @@ export function groundHeight(x,z) {
   return mix(plaza,treePlazaLevel,frontage*approach*smooth(.12,2.6,bank));
 }
 
-const treePlazaLevel=slopeHeight(tree.x,tree.z);
+// Keep the plaza shelf anchored to its original center so moving the tree preserves
+// every house, step, apron, curb, and brick elevation.
+const treePlazaCenter={x:1.45,z:-73.25};
+const treePlazaLevel=slopeHeight(treePlazaCenter.x,treePlazaCenter.z);
 const giftCos=Math.cos(giftShop.yaw),giftSin=Math.sin(giftShop.yaw);
 
 function buildEntrance(house, doorway) {

@@ -110,7 +110,8 @@ async function play() {
   // tips turned forward and down toward the handle like the reference sheet. Only bone rotations: moving the shoulder or hip bones
   // stretched the wings and pulled the feet off the body (ride = 0..1 blends it in).
   const BROOM_POSE={hips:.1,lean:.15,head:-.15,armX:-.34,armY:-1.78,armZ:.2,armRoll:-1.05,leg:-.2,legOut:-.1};
-  const WAND_ARM={tuck:0,push:.06,pitch:-.55,raise:.55,len:.27,grip:.2,rest:new T.Vector3(-.85,-.45,.2).normalize(),dir:new T.Vector3(-.32,1,.35).normalize()};
+  // wand-magic.js already offsets stick.position.y = GRIP (0.2), so `wand` origin is the wing-tip grip pivot.
+  const WAND_ARM={tuck:.85,push:.06,pitch:-.45,raise:.22,len:.27,grip:.01,rest:new T.Vector3(-.85,-.45,.2).normalize(),dir:new T.Vector3(-.32,1,.35).normalize()};
   let wandArmW=0;
   // The rig has no hand bone (same as the Halloween village): the stick sits at the tip of the short right wing.
   const wq1=new T.Quaternion(),wq2=new T.Quaternion(),wq3=new T.Quaternion(),wv=new T.Vector3(),wd=new T.Vector3();
@@ -566,8 +567,9 @@ async function play() {
     ride+=((season.height()>.07?1:0)-ride)*Math.min(1,dt*5);
     wandArmW+=((season.wandHeld()&&!season.flying()?1:0)-wandArmW)*Math.min(1,dt*8);
     walkPose(dt,jumpY>0?'air':speed>5.5?'run':speed>.4?'walk':'idle',bob,t,wave,ride,wandArmW);
-    if(ride>.5)outfit.tuck(1,true);else outfit.tuck(wandArmW>.5?WAND_ARM.tuck:0); // drape along Spine while riding so wings do not twist the cape
+    if(ride>.5)outfit.tuck(1,true);else outfit.tuck(wandArmW>.05?WAND_ARM.tuck:0); // drape along Spine while riding so wings do not twist the cape
     outfit.ride(ride);
+    outfit.wand(wandArmW*(1-ride));
     placeWand();
     if(arm)arm.bone.rotation[WAVE.axis]+=wave*(WAVE.amt+Math.sin(t*9)*.12);
     // Feet are placed first with the body at rest, then the hop only lifts her (never into the paving).

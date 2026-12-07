@@ -1,4 +1,4 @@
-/* やってみよう（ミッション）: 城下町の あちこちで ためしてみる 小さな おしごと。ぜんぶ自由（やらなくてもエンディングまで行ける）。
+/* ミッション: 城下町の あちこちで ためしてみる 小さな おしごと。ぜんぶ自由（やらなくてもエンディングまで行ける）。
    設計メモ flow_design_v2 ⑦（フミオ 2026-12-03）:
    - 3種類: たね系（ひかりのたね +2こ）・コイン系（コイン 3まい）・両方系（コイン 4まい＋たね 2こ）
    - 時間差で出す: 1人目のサンタ（スティックの練習）のあとは たね系だけ。2人目のサンタでコインが開いて、
@@ -28,9 +28,9 @@ const facing=(camera,p,x,z)=>{
 
 // kind: seed（たね+2）/ coin（コイン3）/ both（コイン4＋たね2）. check: 'lit' は毎回の見回り、それ以外は できごと（magic/photo）。
 export const MISSIONS=[
-  {id:'north-fir',kind:'seed',title:'北門の 大きな もみの木を 光らせる',hint:'スティックを もって もみの木の そばで「ひからせる」',
+  {id:'north-fir',kind:'seed',title:'北門の 大きな もみの木を 光らせる',hint:'スティックを もって もみの木の そばで たねボタン',
     lit:l=>l.isLit('fir-'+Math.round(northFir.x*10)+'_'+Math.round(northFir.z*10))},
-  {id:'bridge',kind:'seed',title:'石のアーチ橋に あかりを ともす',hint:'橋の 手すりの そばで「ひからせる」',
+  {id:'bridge',kind:'seed',title:'石のアーチ橋に あかりを ともす',hint:'橋の 手すりの そばで たねボタン',
     lit:l=>l.isLit('bridge-w')||l.isLit('bridge-e')},
   {id:'mill-fire',kind:'seed',title:'水車の 見える 川べりで 花火を あげる',hint:'「橋から見る水車」の ところで 花火の まほう',
     magic:(e,p)=>e.kind==='fire'&&near(p,waterWheel.x,waterWheel.z,7)},
@@ -44,7 +44,7 @@ export const MISSIONS=[
     photo:(e,p)=>e.selfie&&near(p,court.x,court.z,9)},
   {id:'telescope-selfie',kind:'coin',title:'望遠鏡の お家の 前で じどりを とる',hint:'バルコニーに 望遠鏡が ある お家（坂の とちゅう）',
     photo:(e,p)=>e.selfie&&near(p,lookout[0],lookout[1],5)},
-  {id:'plaza-tree',kind:'both',title:'広場の 大きな ツリーを 光らせる',hint:'ツリー広場で「ひからせる」（たね 3こ つかうよ）',
+  {id:'plaza-tree',kind:'both',title:'広場の 大きな ツリーを 光らせる',hint:'ツリー広場で たねボタン（たね 3こ つかうよ）',
     lit:l=>l.isLit('plaza-tree')},
   {id:'ten-lights',kind:'both',title:'町の あかりを 10か所 ともす',hint:'街灯・もみの木・お家の のき下… どこでも いいよ',
     lit:l=>l.count()>=10,progress:l=>`${Math.min(10,l.count())}/10`},
@@ -78,7 +78,7 @@ export function createMissions({hud,lights,player,camera,calm,lettersDone}){
   function announce(item){queue.push(item);}
   function pump(dt){
     if(showing>0){showing-=dt;if(showing<=0){banner.classList.remove('on');setTimeout(()=>{if(showing<=0)banner.hidden=true;},350);}return;}
-    if(!queue.length||hud.anyModal()||!calm())return;
+    if(!queue.length||hud.anyModal()||!calm()||document.querySelector('#toast.on,#postcardGet.on,#hint-box.on'))return;
     const item=queue.shift();
     banner.querySelector('.mg-icon').innerHTML=item.icon;
     banner.querySelector('b').textContent=item.title;
@@ -96,7 +96,7 @@ export function createMissions({hud,lights,player,camera,calm,lettersDone}){
     if(r.coins&&coins&&!coins.add(r.coins))return;
     state.done.push(m.id);
     if(!save(state)){state.done.pop();if(r.coins)coins?.add(-r.coins);return;}
-    announce({icon:icon(m.kind),title:'やってみよう クリア！',text:`${m.title}\n${rewardText(m.kind)} もらったよ`});
+    announce({icon:icon(m.kind),title:'ミッション クリア！',text:`${m.title}\n${rewardText(m.kind)} もらったよ`});
     refresh();
   }
 
@@ -156,8 +156,8 @@ export function createMissions({hud,lights,player,camera,calm,lettersDone}){
     if(!calm()||hud.anyModal())return;
     const first=!state.seen;
     state.seen=l;save(state);
-    if(l==='seed'&&first)announce({icon:icon('seed'),title:'「やってみよう」が できたよ！',text:'右上の はたの ボタンから 見てね\nクリアすると ひかりのたねが もらえるよ',ms:4.6});
-    else announce({icon:icon('both'),title:'ミッションが ふえたよ！',text:'コインが もらえる「やってみよう」が\nくわわったよ。右上の はたの ボタンへ',ms:4.6});
+    if(l==='seed'&&first)announce({icon:icon('seed'),title:'ミッションが できたよ！',text:'右上の はたの ボタンから 見てね\nクリアすると ひかりのたねが もらえるよ',ms:4.6});
+    else announce({icon:icon('both'),title:'ミッションが ふえたよ！',text:'コインが もらえる ミッションが\nくわわったよ。右上の はたの ボタンへ',ms:4.6});
     refresh();
   }
 

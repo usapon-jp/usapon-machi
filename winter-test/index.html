@@ -37,7 +37,7 @@ if(new URLSearchParams(location.search).has('movies'))try{
   <nav class="village-chips" aria-label="散策メニュー">
     <label id="bgm-row" hidden><span>おんがく</span><input id="bgm-volume" type="range" min="0" max="100" step="1" aria-label="BGMの音量"></label>
     <button id="bgm-button" type="button" aria-label="BGMをけす" title="BGM" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
-    <button id="mission-button" type="button" aria-label="やってみよう" title="やってみよう" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3.5M5 4h11.5l-2.5 4 2.5 4H5"/></svg><i id="mission-new" hidden>NEW</i></button>
+    <button id="mission-button" type="button" aria-label="ミッション" title="ミッション" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3.5M5 4h11.5l-2.5 4 2.5 4H5"/></svg><i id="mission-new" hidden>NEW</i></button>
     <button id="album-button" type="button" aria-label="アルバム" title="アルバム"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 5.5c3-1 6-.5 9.5 1.5 3.5-2 6.5-2.5 9.5-1.5v13c-3-1-6-.5-9.5 1.5-3.5-2-6.5-2.5-9.5-1.5zM12 7v13"/></svg></button>
     <button id="hint-button" type="button" aria-label="ヒント・いまのおねがい" title="ヒント・いまのおねがい"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM9.3 8.8a2.8 2.8 0 0 1 5.5.8c0 2-2.8 2.2-2.8 4m0 3h.01"/></svg><i class="chip-badge" aria-hidden="true"></i></button>
     <button id="menu-button" type="button" aria-label="メニュー（もちもの・あそびかた）" title="メニュー"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><i class="chip-badge" aria-hidden="true"></i></button>
@@ -86,10 +86,10 @@ if(new URLSearchParams(location.search).has('movies'))try{
   </div>
   <button id="winter-broom" type="button" aria-label="ほうきにのる" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 3.5 11 13m0 0c-2.2-1-5.2.2-7 3.2L3 21l4.8-1c3-1.8 4.2-4.8 3.2-7zM6.2 17.2 8.4 15M8 19.6l2.2-2.2"/></svg><span>ほうき</span></button>
   <!-- Stick buttons: same look and labels as the Halloween village (2026/magic.js) -->
-  <button id="winter-wand" class="magic-button" type="button" aria-label="杖を装備する" title="杖を装備する" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 21 9-12m1-7 2 3 4 .5-3 2.5.6 4-3.6-2-3.5 2 .6-4L8 5.5 12 5z"/></svg><span id="wand-seed-badge" hidden></span></button>
+  <button id="winter-wand" class="magic-button" type="button" aria-label="杖を装備する" title="杖を装備する" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 21 9-12m1-7 2 3 4 .5-3 2.5.6 4-3.6-2-3.5 2 .6-4L8 5.5 12 5z"/></svg></button>
   <button id="wand-spark" class="magic-button" type="button" aria-label="杖を振る・キラキラ" title="杖を振る・キラキラ" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4zM3 3v4M1 5h4"/></svg></button>
   <button id="wand-fire" class="magic-button" type="button" aria-label="花火の魔法" title="花火の魔法" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7V2m0 20v-5M7 12H2m20 0h-5M8 8 4 4m16 16-4-4M8 16l-4 4M20 4l-4 4"/><circle cx="12" cy="12" r="2"/></svg></button>
-  <button id="wand-light" type="button" hidden></button>
+  <button id="wand-light" class="magic-button" type="button" aria-label="ひかりのたね" title="ひかりのたね" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2C8.4 7.6 6.2 10.7 6.2 14a5.8 5.8 0 0 0 11.6 0c0-3.3-2.2-6.4-5.8-10.8z"/><path class="seed-star" d="M12 10.4l.85 2.15L15 13.4l-2.15.85L12 16.4l-.85-2.15L9 13.4l2.15-.85z"/></svg><span id="wand-seed-badge" hidden></span></button>
   <div class="modal" id="mItem" role="dialog" aria-modal="true" aria-labelledby="item-title">
     <div class="sheet item-card">
       <button class="card-x" id="item-x" type="button" aria-label="とじる">×</button>
@@ -169,7 +169,7 @@ if(new URLSearchParams(location.search).has('movies'))try{
 
   <div class="modal" id="mMissions">
     <div class="sheet" id="missionSheet">
-      <h2>やってみよう <span id="missionCount"></span></h2>
+      <h2>ミッション <span id="missionCount"></span></h2>
       <p class="small">やらなくても だいじょうぶ。クリアすると ごほうびが もらえるよ。</p>
       <ul id="missionList"></ul>
       <p class="small" id="missionMore" hidden>いちごサンタを 送りとどけていくと、ふえるかも…？</p>

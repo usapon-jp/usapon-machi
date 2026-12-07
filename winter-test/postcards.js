@@ -124,8 +124,12 @@ export function createPostcards({hud,definitions,isHome,canOpen=()=>true,canRepl
   // ---- the "GET" banner after a Santa is home ----
   const banner=$('postcardGet');let bannerTimer=0;
   function announce(id,title,delay){
-    setTimeout(()=>{
+    const tryShow=()=>{
+      if(hud.anyModal()||document.querySelector('#toast.on,#missionGet.on,#hint-box.on')){
+        setTimeout(tryShow,400);return;
+      }
       const d=definitions.find(q=>q.id===id);
+      if(!d)return;
       banner.querySelector('b').textContent=title;
       banner.querySelector('em').textContent=d.name;
       const img=banner.querySelector('img');
@@ -134,7 +138,8 @@ export function createPostcards({hud,definitions,isHome,canOpen=()=>true,canRepl
       requestAnimationFrame(()=>banner.classList.add('on'));
       window.WinterAudio?.sfx?.('letter');
       clearTimeout(bannerTimer);bannerTimer=setTimeout(hideBanner,5200);
-    },delay);
+    };
+    setTimeout(tryShow,delay);
   }
   function hideBanner(){banner.classList.remove('on');setTimeout(()=>{if(!banner.classList.contains('on'))banner.hidden=true;},400);}
   banner.addEventListener('click',()=>{
