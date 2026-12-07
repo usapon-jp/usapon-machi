@@ -36,7 +36,7 @@ function placeholder(name){
   return c.toDataURL('image/jpeg',.85);
 }
 
-export function createPostcards({hud,definitions,isHome,canOpen=()=>true}){
+export function createPostcards({hud,definitions,isHome,canOpen=()=>true,canReplayEnding=()=>false,onReplayEnding=null}){
   const pictures=new Map();
   const front=d=>{if(!pictures.has(d.id))pictures.set(d.id,d.picture?new URL(d.picture,import.meta.url).href:placeholder(d.name));return pictures.get(d.id);};
   const params=new URLSearchParams(location.search);
@@ -80,7 +80,14 @@ export function createPostcards({hud,definitions,isHome,canOpen=()=>true}){
       }
       grid.append(b);
     });
+    const replayBtn=$('btnPostcardsEnding');
+    if(replayBtn)replayBtn.hidden=!(onReplayEnding&&canReplayEnding());
   }
+  $('btnPostcardsEnding')?.addEventListener('click',()=>{
+    if(!onReplayEnding||!canReplayEnding())return;
+    hud.closeModal('mAlbumList');
+    onReplayEnding();
+  });
   $('albumPages').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setPage(b.dataset.page);});
   $('album-button').addEventListener('click',()=>setPage(page));
   $('postcardGrid').addEventListener('click',e=>{const b=e.target.closest('.pc-slot');if(b&&!b.disabled)show(b.dataset.id);});

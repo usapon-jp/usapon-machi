@@ -116,7 +116,9 @@ export function createTreeCelebration({scene,camera,fir,player,guide,grown,walkH
     halo.scale.set(3.6*s,3.6*s,1);
   }
   // After the scene the Santas stay around the grown tree, facing the bridge side of the plaza.
-  if(grown){setGrowth(1);setDecorations(2);void makeCrowd(Math.atan2(4.4-x,-62-z),true);}
+  const OPEN_BRIDGE=Math.atan2(4.4-x,-62-z);
+  let isGrown=!!grown;
+  if(grown){setGrowth(1);setDecorations(2);void makeCrowd(OPEN_BRIDGE,true);}
 
   // Lines at the end of the scene (in the same box as the other Santa scenes).
   const box=document.createElement('section');
@@ -126,22 +128,24 @@ export function createTreeCelebration({scene,camera,fir,player,guide,grown,walkH
   const button=document.createElement('button');button.type='button';
   const skip=document.createElement('button');skip.type='button';skip.className='celebration-skip';skip.textContent='スキップ';
   box.append(speaker,text,button);document.body.append(box,skip);skip.hidden=true;
-  const lines=[
+  const defaultLines=[
     'みんな、そろったね！',
     'ピヨちゃんの おかげで、\nツリーが こんなに 大きく なったよ！',
     'ほんとうに ありがとう！'
   ];
+  let lines=defaultLines,lastLabel='どういたしまして';
 
-  let active=false,time=0,lineIndex=-1,done=null,spin=0;
+  let active=false,mode='m4',time=0,lineIndex=-1,done=null,spin=0;
   const center=new T.Vector3(),eye=new T.Vector3(),fromEye=new T.Vector3();
+  const goalMid=new T.Vector3(),goalFrom=new T.Vector3(),goalUp=new T.Vector3(0,1,0);
   const ray=new T.Raycaster(),from=new T.Vector3(),to=new T.Vector3();
   ray.camera=camera;
   const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true;};
-  let fromFov=50,reach=10;
+  let fromFov=50,reach=10,goalAngle=OPEN_BRIDGE;
   const LINES_AT=8.4,END=99;
   function showLine(){
     text.textContent=lines[lineIndex];
-    button.textContent=lineIndex===lines.length-1?'どういたしまして':'つぎへ';
+    button.textContent=lineIndex===lines.length-1?lastLabel:'つぎへ';
   }
   button.onclick=()=>{
     if(++lineIndex<lines.length){showLine();return;}
@@ -150,19 +154,104 @@ export function createTreeCelebration({scene,camera,fir,player,guide,grown,walkH
   skip.onclick=()=>finish();
   function finish(){
     if(!active)return;
-    active=false;box.hidden=true;skip.hidden=true;document.body.classList.remove('santa-meeting-open');
+    const wasMode=mode;
+    active=false;mode='m4';box.hidden=true;skip.hidden=true;document.body.classList.remove('santa-meeting-open');
+    if(wasMode==='goal')window.SantaGuide?.look?.end?.();
+    isGrown=true;
     setGrowth(1);setDecorations(2);
     for(const t of twinkles)t.sprite.visible=false;
     for(const s of santas)s.holder.scale.setScalar(1);
     const next=done;done=null;next?.();
   }
 
+  function ensureGrown(open=OPEN_BRIDGE){
+    isGrown=true;
+    setGrowth(1);setDecorations(2);
+    for(const s of santas)s.holder.scale.setScalar(1);
+    void makeCrowd(open,true);
+  }
+
+  function stageForGoal(){
+    const open=OPEN_BRIDGE;
+    ensureGrown(open);
+    const r=tree.radius+2.5;
+    const pa=open-.13,ga=open+.15;
+    const px=x+Math.sin(pa)*r,pz=z+Math.cos(pa)*r;
+    const gx=x+Math.sin(ga)*(r+.05),gz=z+Math.cos(ga)*(r+.05);
+    player.position.set(px,walkHeight(px,pz),pz);
+    guide.position.set(gx,walkHeight(gx,gz),gz);
+    guide.visible=true;
+    // Face outward toward the plaza camera slightly turned toward each other.
+    player.rotation.y=open+.22;
+    guide.rotation.y=open-.28;
+  }
+
+  function pickGoalCamera(){
+    const narrow=camera.aspect<.8;
+    const px=player.position.x,pz=player.position.z;
+    const gx=guide.visible?guide.position.x:px,gz=guide.visible?guide.position.z:pz;
+    const mx=(px+gx)/2,mz=(pz+gz)/2;
+    const baseA=Math.atan2(mx-x,mz-z);
+    const groundOk=(angle,d)=>[.55,.72,.88,1].every(u=>canWalk(x+Math.sin(angle)*d*u,z+Math.cos(angle)*d*u,.32));
+    const blockers=scene.children.filter(o=>o!==player&&o!==guide&&o!==crowd&&o!==big&&o.visible);
+    const seenGoal=(angle,d)=>{
+      const cx=x+Math.sin(angle)*d,cz=z+Math.cos(angle)*d;
+      const cy=base()+(narrow?1.75:1.6);
+      from.set(cx,cy,cz);
+      const targets=[
+        [px,player.position.y+.55,pz],
+        [gx,guide.position.y+.55,gz],
+        [x+Math.sin(angle)*(tree.radius*.9),base()+height*.38,z+Math.cos(angle)*(tree.radius*.9)]
+      ];
+      for(const [tx,ty,tz] of targets){
+        to.set(tx,ty,tz).sub(from);
+        const len=to.length();
+        if(len<.05)continue;
+        ray.set(from,to.normalize());ray.far=len;
+        if(ray.intersectObjects(blockers,true).some(hit=>hit.object.isMesh&&shown(hit.object)))return false;
+      }
+      return true;
+    };
+    let bestD=narrow?10.6:8.2,bestA=baseA;
+    const turns=[0,.18,-.18,.35,-.35,.55,-.55,.8,-.8,1.1,-1.1];
+    found:for(const test of [(a,d)=>groundOk(a,d)&&seenGoal(a,d),seenGoal,groundOk])
+      for(const d of [bestD,bestD*.9,bestD*.8,bestD*.7])
+        for(const t of turns){
+          if(test(baseA+t,d)){bestA=baseA+t;bestD=d;break found;}
+        }
+    goalAngle=bestA;
+    reach=bestD;
+    goalMid.set(mx*.55+x*.45,base()+(narrow?1.45:1.5),mz*.55+z*.45);
+    // Turn Piyo and the front Santa warmly toward the camera so faces are clearly visible.
+    const camX=x+Math.sin(bestA)*bestD,camZ=z+Math.cos(bestA)*bestD;
+    player.rotation.y=Math.atan2(camX-px,camZ-pz)-.18;
+    guide.rotation.y=Math.atan2(camX-gx,camZ-gz)+.22;
+  }
+
   return {
-    active:()=>active,preload:()=>void loadCrowd(),
+    active:()=>active,preload:()=>void loadCrowd(),isGrown:()=>isGrown,ensureGrown,
     seek:t=>{time=t;}, // inspect only (game.js townTest)
+    startGoalTalk({lines:talkLines,last='つぎへ',stage=false,speakerName='いちごサンタたち',onDone}){
+      if(active)finish();
+      if(stage||!isGrown||!guide.visible||Math.hypot(player.position.x-x,player.position.z-z)>tree.radius+4.5){
+        stageForGoal();
+      }else{
+        ensureGrown(Math.atan2(player.position.x-x,player.position.z-z));
+      }
+      active=true;mode='goal';time=0;done=onDone;
+      lines=talkLines;lastLabel=last;lineIndex=0;
+      speaker.textContent=speakerName;
+      pickGoalCamera();
+      fromEye.copy(camera.position);fromFov=camera.fov;
+      window.SantaGuide?.look?.begin?.();
+      document.body.classList.add('santa-meeting-open');
+      skip.hidden=true;
+      showLine();box.hidden=false;button.focus();
+    },
     start(onDone){
       if(active)return;
-      active=true;time=0;lineIndex=-1;done=onDone;
+      active=true;mode='m4';time=0;lineIndex=-1;done=onDone;
+      lines=defaultLines;lastLabel='どういたしまして';speaker.textContent='いちごサンタたち';
       void makeCrowd(Math.atan2(player.position.x-x,player.position.z-z),false);
       // Piyo and the Santa stand in front of the tree, facing it.
       const a=Math.atan2(player.position.x-x,player.position.z-z),r=tree.radius+2.4;
@@ -205,6 +294,12 @@ export function createTreeCelebration({scene,camera,fir,player,guide,grown,walkH
         return;
       }
       time+=dt;
+      if(mode==='goal'){
+        idle+=dt;
+        for(const s of santas){s.holder.scale.setScalar(1);s.mixer?.setTime(((idle+s.offset)*.9)%s.duration);}
+        star.rotation.y+=dt*.65;
+        return;
+      }
       for(const [i,s] of santas.entries()){
         s.holder.scale.setScalar(pop((time-1-i*.28)/.6));
         s.mixer?.setTime(((time+s.offset)*.9)%s.duration);
@@ -228,6 +323,20 @@ export function createTreeCelebration({scene,camera,fir,player,guide,grown,walkH
     frame(){
       if(!active)return;
       const narrow=camera.aspect<.8;
+      if(mode==='goal'){
+        const user=window.SantaGuide?.look||{orbit:0,lift:0,zoom:1};
+        const dist=(narrow?Math.max(reach,10.2):reach)*user.zoom;
+        const a=goalAngle+user.orbit*.45;
+        goalFrom.set(x+Math.sin(a)*dist,base()+(narrow?1.85:1.7)+user.lift,z+Math.cos(a)*dist);
+        center.copy(goalMid);
+        center.y=base()+(narrow?1.5:1.75);
+        const blend=ease(time/.85);
+        camera.position.lerpVectors(fromEye,goalFrom,blend);
+        camera.lookAt(center);
+        camera.fov=fromFov+((narrow?68:56)-fromFov)*blend;
+        camera.updateProjectionMatrix();
+        return;
+      }
       const look=ease(clamp((time-3)/4))*(1-ease(clamp((time-LINES_AT+.6)/1.4)));
       const angle=spin+.12*Math.sin(time*.25);
       const distance=reach;

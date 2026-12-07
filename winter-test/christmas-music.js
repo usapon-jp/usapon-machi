@@ -142,6 +142,9 @@ function create(ctx,dest,opt){
       const th=ctx.createOscillator(),tg=ctx.createGain();th.type='sine';th.frequency.setValueAtTime(110,bt);th.frequency.exponentialRampToValueAtTime(45,bt+.3);env(tg,bt,.22,.003,.35);th.connect(tg);tg.connect(out);th.start(bt);th.stop(bt+.4);
       for(let k=0;k<14;k++)tick(out,bt+.12+rand()*.7,.05+rand()*.04,3000+rand()*4000);
       [84,88,91,96].forEach((m,k)=>glock(out,bt+.05+k*.04,m,1.2,.04))}
+    else if(/^ping\d+$/.test(kind)){ // 絵本: 街灯がポッと灯るたび、ペンタトニックでひとつずつ上がっていく
+      const n=+kind.slice(4),sc=[77,79,81,84,86,88,91],m=sc[n%7]+12*Math.floor(n/7%2);
+      glock(out,t,m,.9,.085);if(n%3===2)celesta(out,t+.03,m+12,.7,.05,.5)}
     else if(kind==='jump'){const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(820,t+.09);
       g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.09,t+.01);g.gain.exponentialRampToValueAtTime(.0008,t+.14);o.connect(g);g.connect(out);o.start(t);o.stop(t+.16)}
     else if(kind==='broom'){[65,69,72,77,81].forEach((m,k)=>glock(out,t+k*.05,m+12,.5,.1));sleigh(out,t,.1)}
