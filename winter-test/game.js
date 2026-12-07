@@ -464,7 +464,8 @@ async function play() {
         player.scale.setScalar(TAILOR_PLAYER_SCALE);
         player.position.set(0,0,1.25);
         player.rotation.y=Math.PI;
-        rig.yaw=0;rig.pitch=canvas.clientWidth<canvas.clientHeight*.84?.98:.77;rig.dist=7.95; // portrait: look down more so the room fills the tall screen
+        rig.yaw=0;rig.pitch=canvas.clientWidth<canvas.clientHeight*.84?.98:.77;rig.dist=7.95;rig.roomIntro=2.4; // overhead for a moment, then the usual town camera
+        // portrait: look down more so the room fills the tall screen
         place.textContent='仕立て屋さん';
         viewButton.hidden=true;
       }else{
