@@ -14,6 +14,7 @@ const ICONS={
 ICONS.hat=c=>`<path fill="${c}" ${INK} d="M5 16.5c.4-6 2.8-11 7.6-12.4 2.6 3 3.6 7.4 3.4 12.4Z"/><path fill="#fff6e8" ${INK} d="M3.5 16.5h17v3.6h-17Z"/><circle cx="13.5" cy="4.4" r="2" fill="#fff6e8" ${INK}/>`;
 ICONS.bare=()=>`<path fill="none" stroke="#8d6d74" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="2.4 2.6" d="M8 4.5h8l4.5 13.3c-2.4 1.6-5.1 2.1-8.5 2.1s-6.1-.5-8.5-2.1L8 4.5Z"/>`;
 const lookIcon=look=>`<svg viewBox="0 0 24 24" aria-hidden="true">${(ICONS[look.icon]??ICONS.cape)(look.swatch)}</svg>`;
+const cardSrc=id=>`./assets/piyo-outfit/cards/${id}.jpg`;
 const coinIcon='<i class="wd-coin" aria-hidden="true"></i>';
 
 export function createWardrobeUI({hud,outfit}){
@@ -49,7 +50,7 @@ export function createWardrobeUI({hud,outfit}){
   function row(look,{price,action,label,disabled,on}){
     const item=document.createElement('div');
     item.className='wd-item'+(on?' on':'');
-    item.innerHTML=`<span class="wd-swatch">${lookIcon(look)}</span><span class="wd-name"></span>`;
+    item.innerHTML=`<span class="wd-swatch">${look.id&&!look.noCard?`<img class="wd-thumb" src="${cardSrc(look.id)}" alt="">`:lookIcon(look)}</span><span class="wd-name"></span>`;
     item.querySelector('.wd-name').textContent=look.name+(look.temp?'（仮）':'');
     if(price!==undefined){
       const tag=document.createElement('span');tag.className='wd-price';tag.innerHTML=`${coinIcon}${price}`;
@@ -61,6 +62,17 @@ export function createWardrobeUI({hud,outfit}){
     if(action)button.addEventListener('click',action);
     item.append(button);
     return item;
+  }
+
+  // カルタのカード: ピヨが着た絵を ならべる（絵は assets/piyo-outfit/cards/<id>.jpg）
+  function card({id,name,on,action,label}){
+    const b=document.createElement('button');
+    b.type='button';b.className='wd-card'+(on?' on':'');
+    b.innerHTML=`<img src="${cardSrc(id)}" alt=""><span class="wd-card-name"></span><span class="wd-card-tag"></span>`;
+    b.querySelector('.wd-card-name').textContent=name;
+    b.querySelector('.wd-card-tag').textContent=label;
+    b.addEventListener('click',action);
+    return b;
   }
 
   function fill(){
@@ -89,21 +101,21 @@ export function createWardrobeUI({hud,outfit}){
       $('#wd-title').textContent='おきがえ';
       $('#wd-note').textContent=note||'きたい おようふくを えらんでね。';
       const current=outfit.current(),bare=outfit.bare();
+      const grid=document.createElement('div');grid.className='wd-cards';
       for(const look of ownedLooks()){
         const on=look.id===current&&!bare;
-        list.append(row(look,{on,label:on?'きている':'きる',disabled:on,
+        grid.append(card({id:look.id,name:look.name,on,label:on?'きている':'きる',
           action:async()=>{
             // The screen stays open so she can try things on while watching Piyo.
             if(!await outfit.wear(look.id,{animate:true}))hud.toast('いまは きがえられなかったよ');
             fill();
           }}));
       }
-      if(outfit.hatPossible())list.append(row({name:'サンタぼうし',icon:'hat',swatch:'#c52636'},{on:outfit.hatOn(),
-        label:outfit.hatOn()?'とる':'かぶる',
-        action:()=>{outfit.setHat(!outfit.hatOn());fill();}}));
-      list.append(row({name:'ぬぐ（なにも きない）',icon:'bare',swatch:'#8d6d74'},{on:bare,
-        label:bare?'ぬいでるよ':'ぬぐ',disabled:bare,
+      if(outfit.hatPossible())grid.append(card({id:'hat',name:'サンタぼうし',on:outfit.hatOn(),
+        label:outfit.hatOn()?'かぶってる':'かぶる',action:()=>{outfit.setHat(!outfit.hatOn());fill();}}));
+      grid.append(card({id:'bare',name:'ぬぐ',on:bare,label:bare?'ぬいでるよ':'ぬぐ',
         action:()=>{outfit.setBare(true);fill();}}));
+      list.append(grid);
       const others=tailorLooks().filter(look=>!owns(look.id)).length;
       if(others){
         const hint=document.createElement('p');hint.className='small';
@@ -149,7 +161,7 @@ export function createWardrobeUI({hud,outfit}){
     const bg=scene.background,fog=scene.fog,color=new T.Color(),alpha=renderer.getClearAlpha();
     renderer.getClearColor(color);scene.background=null;scene.fog=null;
     renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);
-    renderer.setClearColor(0x3a2a52,1);renderer.clear();
+    renderer.setClearColor(window.__cardBg??0x3a2a52,1);renderer.clear();
     renderer.render(scene,cam);
     renderer.setScissorTest(false);
     const size=renderer.getSize(new T.Vector2());renderer.setViewport(0,0,size.x,size.y);
