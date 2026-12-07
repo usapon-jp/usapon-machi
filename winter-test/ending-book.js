@@ -194,7 +194,7 @@ const STOPS = [
     img: './assets/ending/sparrow.png',
     duration: 6.6,
     mood: 2.82, // starry night right below Usapon Castle!
-    vRoad: [31.0, -107.6],
+    vRoad: [34.4, -107.4],
     vHouse: [29.75, -113.4, 0.12],
     vCut: [25.4, -108.4, -0.16],
     cutSide: -1,
@@ -1477,7 +1477,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
       [[27.2, -79.0], [32.4, -79.6], [33.6, -82.8], STOPS[4].vRoad],
       [[33.4, -82.4], [32.2, -79.2], [25.6, -78.4], [20.6, -77.6], [18.2, -77.2], [16.0, -81.8], [14.2, -84.8], [12.4, -85.2], [8.8, -83.6], [4.6, -83.2], [1.4, -84.0], STOPS[5].vRoad],
       [[-4.4, -87.2], [-5.0, -92.5], [-4.8, -98.5], [-2.6, -100.2], [1.8, -100.8], STOPS[6].vRoad],
-      [[8.6, -104.8], [15.6, -106.4], [22.0, -106.0], [27.6, -106.2], STOPS[7].vRoad],
+      [[8.6, -104.8], [15.6, -106.4], [22.0, -106.0], [28.6, -106.4], [32.0, -106.8], STOPS[7].vRoad],
       [[30.8, -103.6], [30.0, -98.4], [26.8, -95.0], [20.8, -92.2], [15.6, -88.0], [12.6, -83.4], [9.6, -79.0], [8.4, -73.6], [7.6, -69.2], STOPS[8].vRoad],
     ];
     const allRoadPts = [];
@@ -1786,7 +1786,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
             const clone = sparrowGLB.clone();
             const box = new T.Box3().setFromObject(clone);
             const hSpan = Math.max(0.01, box.max.y - box.min.y);
-            const targetH = 2.05 / HERO_SCALE;
+            const targetH = 2.7 / HERO_SCALE;
             const sc = targetH / hSpan;
             clone.scale.setScalar(sc);
             clone.position.set(0, -box.min.y * sc, 0);
@@ -1805,7 +1805,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
 
           // Crisp papercraft "ちゅん♪" speech bubble beside the sparrow
           const bubble = assets.createChirpBubbleCard(paper, TEXT.sparrowBubble);
-          bubble.group.position.set(1.55, 2.15, 0.55);
+          bubble.group.position.set(1.9, 2.85, 0.55);
           bubble.group.scale.setScalar(0.001);
           anchor.add(bubble.group);
           specialRig.chirpBubble = bubble.group;
@@ -2806,7 +2806,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
       specialRig.sparrowPivot.rotation.z = spTilt;
       if (specialRig.chirpBubble) {
         specialRig.chirpBubble.scale.setScalar(bubScale);
-        specialRig.chirpBubble.position.y = 2.15 + Math.sin(worldElapsed * 4.5) * 0.08;
+        specialRig.chirpBubble.position.y = 2.85 + Math.sin(worldElapsed * 4.5) * 0.08;
       }
     }
 
