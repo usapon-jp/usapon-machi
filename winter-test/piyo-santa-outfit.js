@@ -330,8 +330,8 @@ export function createSantaOutfit(body){
       if(!looks.has(key)){looks.set(key,await loadLook(key));if(rideDrape>0)applyRideDrape(rideDrape);if(wandDrape>0)applyWandDrape(wandDrape);}
       failed.delete(key);
       active=key;
-      bare=false;
-      if(save){saveWorn(key);saveBare(false);}
+      // Startup preloading (save:false) keeps the saved undressed state; only choosing an outfit clears it.
+      if(save){bare=false;saveWorn(key);saveBare(false);}
     }catch(error){
       console.warn('Could not load Piyo look',key,error);
       ok=false;
