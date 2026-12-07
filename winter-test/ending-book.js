@@ -76,27 +76,11 @@ const HERO_HOUSE_IDS = new Set([
 // with cutouts in the foreground beside Piyo & Santa and zero-occlusion camera angles!
 const STOPS = [
   {
-    id: 'letter',
-    layoutId: 'letter',
-    img: './assets/ending/letter.png',
-    duration: 7.6,
-    mood: 0.0, // crisp winter morning
-    vRoad: [-2.0, -75.4],
-    vHouse: [-0.82, -79.6, 0.08],
-    vCut: [-6.8, -74.6, 0.04],
-    cutSide: -1,
-    cutoutHeight: 5.0,
-    camDist: 23.5,
-    camYaw: -0.02,
-    camPitch: 0.48,
-    walkPitch: 0.70,
-  },
-  {
     id: 'gift',
     layoutId: 'gift',
     img: './assets/ending/gift.png',
-    duration: 6.6,
-    mood: 0.28, // bright winter morning
+    duration: 7.6,
+    mood: 0.0, // crisp winter morning
     vRoad: [-1.2, -68.0],
     vHouse: [-6.35, -70.1, 0.68],
     vCut: [-6.8, -64.6, 0.34],
@@ -106,6 +90,22 @@ const STOPS = [
     camYaw: 0.34,
     camPitch: 0.44,
     walkPitch: 0.68,
+  },
+  {
+    id: 'letter',
+    layoutId: 'letter',
+    img: './assets/ending/letter.png',
+    duration: 6.6,
+    mood: 0.28, // bright winter morning
+    vRoad: [-2.0, -75.4],
+    vHouse: [-0.82, -79.6, 0.08],
+    vCut: [-6.8, -74.6, 0.04],
+    cutSide: -1,
+    cutoutHeight: 5.0,
+    camDist: 28.0,
+    camYaw: 0.0,
+    camPitch: 0.96,
+    walkPitch: 0.70,
   },
   {
     id: 'rabbit-pair',
@@ -1000,7 +1000,14 @@ function makePolylineSampler(pts) {
     }
     return Math.sqrt(bestSq);
   };
-  return { total, atDist, nearestDist, distTo };
+  // First arc distance (>= minD) at which the route passes within `r` of (tx, tz); -1 if it never does.
+  const firstPassWithin = (tx, tz, r, minD) => {
+    for (let i = 0; i < pts.length; i++) {
+      if (cum[i] >= minD && Math.hypot(pts[i][0] - tx, pts[i][1] - tz) <= r) return cum[i];
+    }
+    return -1;
+  };
+  return { total, atDist, nearestDist, distTo, firstPassWithin };
 }
 
 export function createEndingBook({ onStateChange = null } = {}) {
@@ -1048,6 +1055,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
   let roadSampler = null;
   let stopArcDists = [];
   let piyoDoll = null;
+  let glowRouted = false;
   let santaDoll = null;
   let piyoHinge = null;
   let santaHinge = null;
@@ -1072,6 +1080,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
     lanternShopLight: null,
     travelLight: null,
     waterwheelPivot: null,
+    wand: null,
   };
 
   // DOM elements
@@ -1459,9 +1468,9 @@ export function createEndingBook({ onStateChange = null } = {}) {
     // Build REAL Usapon Village collision-free piecewise route!
     // Built leg-by-leg so stopArcDists[0..8] is exact even though Tree Plaza is visited at start & finale!
     const vLegs = [
-      [[0.0, -39.5], [0.0, -42.5], [2.35, -47.0], [4.65, -50.6], [4.8, -54.0], [4.8, -60.0], [4.8, -65.8], [1.4, -66.4], [-1.4, -68.4], [-1.6, -72.2], STOPS[0].vRoad],
-      [[-1.6, -72.6], [-1.4, -70.0], STOPS[1].vRoad],
-      [[1.2, -66.2], [5.8, -65.8], [11.0, -65.8], [16.0, -66.6], [19.2, -67.8], STOPS[2].vRoad],
+      [[0.0, -39.5], [0.0, -42.5], [2.35, -47.0], [4.65, -50.6], [4.8, -54.0], [4.8, -60.0], [4.8, -65.8], [1.4, -66.4], [-1.4, -68.4], STOPS[0].vRoad],
+      [[-1.4, -70.0], [-1.6, -72.2], STOPS[1].vRoad],
+      [[-1.6, -72.4], [-1.4, -68.4], [1.2, -66.2], [5.8, -65.8], [11.0, -65.8], [16.0, -66.6], [19.2, -67.8], STOPS[2].vRoad],
       [[23.4, -66.2], [28.2, -65.4], [33.6, -67.2], [37.2, -70.8], [37.2, -76.8], [33.6, -79.6], [29.0, -79.2], STOPS[3].vRoad],
       [[27.2, -79.0], [32.4, -79.6], [33.6, -82.8], STOPS[4].vRoad],
       [[33.4, -82.4], [32.2, -79.2], [25.6, -78.4], [20.6, -77.6], [18.2, -77.2], [16.0, -81.8], [14.2, -84.8], [12.4, -85.2], [8.8, -83.6], [4.6, -83.2], [1.4, -84.0], STOPS[5].vRoad],
@@ -1708,6 +1717,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
       group.add(body);
       return {
         group,
+        body,
         stride(walked = 0, gait = 1) {
           const amp = clamp01(gait);
           const phase = walked * 5.2;
@@ -2026,6 +2036,37 @@ export function createEndingBook({ onStateChange = null } = {}) {
       });
     }
 
+    // Lantern-lit way home: extra street lamps along the last leg back to Tree Plaza so the return glows warmly.
+    {
+      const homeFrom = stopArcDists[STOPS.length - 2] + 4;
+      const homeTo = stopArcDists[STOPS.length - 1] - 7;
+      let side = 1;
+      let n = 0;
+      for (let d = homeFrom; d < homeTo; d += 7.5) {
+        const a = roadSampler.atDist(d);
+        const lx = a.x + Math.cos(a.yaw) * 3.5 * side;
+        const lz = a.z - Math.sin(a.yaw) * 3.5 * side;
+        side = -side;
+        if (Math.abs(lx) > HALF_W - 6 || Math.abs(lz) > BOOK_D / 2 - 5) continue;
+        if (riverCurve.dist(lx, lz) < 4.8) continue;
+        if (usedLamps.some(([ux, uz]) => Math.hypot(lx - ux, lz - uz) < 5.5)) continue;
+        if (STOPS.some((s) => s.cutout && Math.hypot(lx - s.cutout[0], lz - s.cutout[1]) < 4.2)) continue;
+        if (STOPS.some((s) => s.id !== 'finale' && Math.hypot(lx - s.house[0], lz - s.house[1]) < 6.0)) continue;
+        if (MAP_HOUSES.some((h) => Math.hypot(lx - toBookX(h.x), lz - toBookZ(h.z)) < 4.6)) continue;
+        if (Math.hypot(lx - STOPS[8].house[0], lz - STOPS[8].house[1]) < 6.5) continue;
+        usedLamps.push([lx, lz]);
+        const gBefore = glowTargets.length;
+        const lampNode = glbs.lamp
+          ? props.makeGameStreetLamp(glbs.lamp, 3.6, glowTargets)
+          : propFactory.makeStreetLamp(340 + n);
+        tagGlows(gBefore, { minOn: 0.68, maxOn: 1.85 });
+        addPopup(lampNode, {
+          x: lx, z: lz, yaw: n % 2 ? 0.3 : -0.3, size: 0.30, rest: 0, kind: 'town',
+        });
+        n += 1;
+      }
+    }
+
     // Keep-clear check for background snow hills & real snowy fir forest (fir.glb)
     const r = P2.rng(90210);
     const keepClear = (x, z, minRoad = 4.8) => {
@@ -2108,6 +2149,46 @@ export function createEndingBook({ onStateChange = null } = {}) {
     piyoHinge.reset(0);
     santaHinge.reset(0);
     worldGroup.add(piyoHinge.group, santaHinge.group);
+
+    // Magic wand: Piyo carries it once the sun sets; its tip sparkles as lights bloom along the walk.
+    {
+      const wand = new T.Group();
+      const stick = new T.Mesh(
+        new T.CylinderGeometry(0.05, 0.07, 1.7, 10),
+        new T.MeshStandardMaterial({ color: 0xe8b878, roughness: 0.92, metalness: 0 }),
+      );
+      stick.position.y = 0.85;
+      stick.castShadow = true;
+      const mitt = new T.Mesh(
+        new T.SphereGeometry(0.2, 14, 10),
+        new T.MeshStandardMaterial({ color: 0xfff6e8, roughness: 0.95 }),
+      );
+      mitt.scale.set(1, 0.9, 0.7);
+      mitt.position.y = 0.4;
+      const tipPos = new T.Vector3(0, 1.8, 0);
+      const tipHalo = new T.Sprite(new T.SpriteMaterial({
+        map: cutoutHaloTex, color: 0xffe494, transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending,
+      }));
+      tipHalo.position.copy(tipPos);
+      const tipStar = new T.Sprite(new T.SpriteMaterial({
+        map: cutoutStarTex, color: 0xfff2b8, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+      }));
+      tipStar.position.copy(tipPos);
+      wand.add(stick, mitt, tipHalo, tipStar);
+      const sparks = [];
+      for (let k = 0; k < 16; k++) {
+        const sp = new T.Sprite(new T.SpriteMaterial({
+          map: cutoutStarTex, color: k % 3 ? 0xffe9a0 : 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending,
+        }));
+        wand.add(sp);
+        sparks.push(sp);
+      }
+      wand.position.set(-1.1, 0.8, 0.24);
+      wand.rotation.z = 0.5;
+      wand.visible = false;
+      (piyoDoll.body || piyoDoll.group).add(wand);
+      specialRig.wand = { group: wand, tipPos, tipHalo, tipStar, sparks };
+    }
 
     // 4. Twinkling winter starfield (fades in smoothly as twilight turns to starry Christmas Eve night!)
     const starCount = 140;
@@ -2221,8 +2302,40 @@ export function createEndingBook({ onStateChange = null } = {}) {
   // Blend smoothly across Morning (0) -> Sunset (1) -> Blue-Hour Twilight (2) -> Starry Night (3),
   // lighting individual windows, street lamps & finale tree in a lively staggered rhythm!
   const tmpC1 = new T.Color(), tmpC2 = new T.Color();
-  function applyMood(moodVal, heroOpenArr = [], finaleBurst = 0) {
-    if (!lights || !post || !deps) return;
+  // After sunset each street lamp / cottage window lights as the heroes walk past it (first pass of the route),
+  // so the town blooms along the walked road. Lights near ground covered earlier switch on in walking order as dusk deepens.
+  function routeGlows() {
+    glowRouted = true;
+    const D0 = stopArcDists[2];
+    const v = new T.Vector3();
+    for (const item of popItems) {
+      item.h.group.traverse((o) => {
+        if (o.userData && o.userData.routeXZ === undefined) o.userData.routeXZ = [item.x, item.z];
+      });
+    }
+    for (const g of glowTargets) {
+      const ud = g.userData;
+      if (!ud || ud.stopIdx != null || ud.glowKind === 'tree') continue;
+      let xz = ud.routeXZ;
+      if (!xz) {
+        g.updateWorldMatrix(true, false);
+        g.getWorldPosition(v);
+        xz = [v.x, v.z];
+      }
+      const pd = roadSampler.distTo(xz[0], xz[1]);
+      const passAd = roadSampler.firstPassWithin(xz[0], xz[1], pd + 3.0, D0);
+      if (passAd >= 0) {
+        ud.walkLitAt = passAd + Math.min(pd, 16) * 0.8;
+      } else {
+        ud.lightOnAt = 1.25 + clamp01(roadSampler.nearestDist(xz[0], xz[1]) / Math.max(1, D0)) * 0.6;
+      }
+    }
+  }
+
+  function applyMood(moodVal, heroOpenArr = [], finaleBurst = 0, roadDist = 0) {
+    if (!lights || !post || !deps) return 0;
+    if (!glowRouted && roadSampler) routeGlows();
+    let igniteActivity = 0;
     const { P3 } = deps;
     const m = Math.max(0, Math.min(3, moodVal));
     const idx = Math.min(2, Math.floor(m));
@@ -2249,10 +2362,19 @@ export function createEndingBook({ onStateChange = null } = {}) {
       const phase = g.userData?.lightPhase ?? 0;
       const sIdx = g.userData?.stopIdx;
       const openGate = sIdx == null || heroOpenArr[sIdx] !== false ? 1 : 0;
-      const u = smoothstep(th, th + 0.18, m) * openGate;
+      const walkAt = g.userData?.walkLitAt;
+      let u, flash = 0;
+      if (walkAt != null) {
+        const front = roadDist + 3.0;
+        u = smoothstep(walkAt - 1.0, walkAt + 1.5, front) * openGate;
+        flash = (1 - clamp01((front - walkAt) / 7)) * u * 0.85;
+        igniteActivity = Math.max(igniteActivity, flash);
+      } else {
+        u = smoothstep(th, th + 0.18, m) * openGate;
+      }
       const treeBoost = g.userData?.glowKind === 'tree' ? finaleBurst * 0.95 : 0;
       const warmPulse = 1 + 0.05 * Math.sin(worldElapsed * 2.8 + phase);
-      const gv = u * (1.55 + treeBoost) * warmPulse;
+      const gv = u * (1.55 + treeBoost) * warmPulse + flash * 1.2;
       g.userData?.setGlow?.(gv);
     }
 
@@ -2276,6 +2398,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
     post.o.aoTint = '#' + mixHex(A.aoTint, B.aoTint, new T.Color()).getHexString();
     post.o.shadowTint = '#' + mixHex(A.shadowTint, B.shadowTint, new T.Color()).getHexString();
     post.apply();
+    return igniteActivity;
   }
 
   function stageDuration(st) {
@@ -2422,7 +2545,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
     // Apply book open/close, mood gradient & staggered individual lights
     bookRig.setOpenAmount(openAmt);
     bookRig.setCloseSparkles(closeSparkleT);
-    applyMood(moodVal, heroOpenArr, finaleBurst);
+    const igniteActivity = applyMood(moodVal, heroOpenArr, finaleBurst, roadDist);
 
     // Position & animate traveling Piyo + Strawberry Santa along the collision-free street!
     const pSample = roadSampler.atDist(roadDist);
@@ -2497,6 +2620,33 @@ export function createEndingBook({ onStateChange = null } = {}) {
     const walkedPiyo = roadDist * 0.55 + (cheerGait > 0 ? worldElapsed * 1.4 : 0);
     const walkedSanta = roadDist * 0.55 + (cheerGait > 0 ? worldElapsed * 1.65 + 0.8 : 0.6);
     piyoDoll.stride(walkedPiyo, Math.max(walkingSpeed, cheerGait));
+
+    // Wand appears at sunset; its sparkle shower grows while walking and whenever new lights bloom.
+    const wr = specialRig.wand;
+    if (wr) {
+      const wandU = smoothstep(0.95, 1.25, moodVal);
+      wr.group.visible = wandU > 0.01 && !foldAllDown;
+      if (wr.group.visible) {
+        wr.group.scale.setScalar(Math.max(0.001, easeOutBack(wandU, 1.6)));
+        wr.group.rotation.z = 0.5 + Math.sin(worldElapsed * 3.1) * 0.05 + walkingSpeed * Math.sin(walkedPiyo * 5.2 * 2) * 0.12;
+        const power = 0.35 + 0.65 * Math.min(1, igniteActivity + walkingSpeed * 0.6);
+        const tw = 0.85 + 0.15 * Math.sin(worldElapsed * 6.0);
+        wr.tipStar.scale.setScalar(0.9 * tw * (0.8 + power * 0.5));
+        wr.tipHalo.scale.setScalar(1.8 * tw * (0.7 + power * 0.7));
+        wr.tipHalo.material.opacity = 0.35 + 0.5 * power;
+        wr.sparks.forEach((sp, k) => {
+          const life = (worldElapsed * 0.85 + k / wr.sparks.length) % 1;
+          const ang = k * 2.4 + Math.floor(worldElapsed * 0.85 + k / wr.sparks.length) * 1.7;
+          sp.position.set(
+            wr.tipPos.x + Math.cos(ang) * (0.15 + life * 0.75),
+            wr.tipPos.y + 0.1 + life * 0.55 - life * life * 0.9,
+            wr.tipPos.z + Math.sin(ang) * (0.1 + life * 0.35),
+          );
+          sp.scale.setScalar(0.34 * (1 - life) * (0.6 + 0.4 * Math.sin(k * 1.3 + 1)));
+          sp.material.opacity = Math.max(0, (1 - life) * power * 0.95);
+        });
+      }
+    }
     santaDoll.stride(walkedSanta, Math.max(walkingSpeed, cheerGait));
 
     // Drive 4-Beat classified FlapSpring pop-ups!
