@@ -226,7 +226,7 @@ async function play() {
   const outfit=createSantaOutfit(body);
   const wardrobe=createWardrobeUI({hud,outfit});
   const hintTrail=createHintTrail({scene,walkHeight});
-  const hintButton=$('#hint-button'), menuButton=$('#menu-button');
+  const hintButton=$('#hint-button'), menuButton=$('#bag-button');
   const hintBox=$('#hint-box'), hintArrow=$('#hint-arrow'), hintText=$('#hint-text');
   let hintUntil=0, hintTarget=null;
   function showHintBanner(text,target,ms=8500){
