@@ -199,8 +199,13 @@
           close.set(position.x+Math.sin(heading+swing+look.orbit)*distance,position.y+.8+look.lift,position.z+Math.cos(heading+swing+look.orbit)*distance);
           target.set(position.x,position.y+.6,position.z);
         }
-        camera.position.lerpVectors(original,close,ease);
-        camera.lookAt(target);camera.quaternion.slerp(originalView,1-ease);
+        // Cut to the selected shot if getting there would move the lens through a wall.
+        const clearPath=!opts.clear||ease===1||[.2,.4,.6,.8].every(t=>
+          opts.clear(original.x+(close.x-original.x)*t,original.z+(close.z-original.z)*t,.28));
+        if(!clearPath)elapsed=Math.max(elapsed,.66);
+        const transition=clearPath?ease:1;
+        camera.position.lerpVectors(original,close,transition);
+        camera.lookAt(target);camera.quaternion.slerp(originalView,1-transition);
         camera.updateMatrixWorld();
       }
     };

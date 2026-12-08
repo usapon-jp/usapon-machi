@@ -546,7 +546,9 @@ export function buildTailorShop() {
   return {
     scene, canMove, actionAt, syncCamera,
     cameraClear:(x,y,z)=>Math.abs(x)<halfW-.14&&Math.abs(z)<halfD-.14&&
-      (y>1.53||Math.abs(x-booth.left)>.13||z>booth.front),
+      (y>1.53||Math.abs(x-booth.left)>.13||z>booth.front)&&
+      // not inside the furniture either (tables, shelves, the counter)
+      (y>1.3||!obstacles.some(o=>Math.abs(x-o.x)<o.w/2+.08&&Math.abs(z-o.z)<o.d/2+.08)),
     toggleCurtain:()=>{privacy=!privacy;},
     setPrivacy:on=>{privacy=on;},
     curtainLabel:()=>privacy?'カーテンを あける':'カーテンを しめる'

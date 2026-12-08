@@ -21,7 +21,7 @@
 .santa-meeting p{margin:5px 0 9px;font-size:clamp(14px,3.8vw,17px);line-height:1.55;white-space:pre-line;line-break:strict;word-break:keep-all;overflow-wrap:anywhere}
 .santa-meeting button{font:inherit;background:#57323b;color:#fff3e5;border:0;border-radius:999px;padding:8px 20px;min-height:38px}
 .santa-meeting-open #game :is(nav,#mini-toggle,#map-panel,#joystick,#tbtns,#photoBtn,#help,#season-actions,#viewpoint),
-.santa-meeting-open :is(#hud,#season-act,#broom-variant,#joy,#tbtns,#photoBtn){visibility:hidden}
+.santa-meeting-open :is(#hud,#season-act,#broom-variant,#joy,#tbtns,#photoBtn,#postcardGet,#missionGet){visibility:hidden}
 .village-name{position:absolute;top:max(12px,env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));color:#fff;pointer-events:none;text-shadow:0 2px 8px #382936;font:750 clamp(13px,3vw,18px)/1.4 system-ui,sans-serif}
 .village-name[hidden]{display:none}
 @media(max-width:520px){.village-name{font-size:12px;left:calc(12px + env(safe-area-inset-left))}}
@@ -55,11 +55,16 @@ body.cammode .santa-coach{display:none}
 .card-x{position:absolute;top:8px;right:8px;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;border:1px solid #e5c3ae;background:#fff;color:#7b3e51;font-size:20px;line-height:1}
 @media(max-height:520px){#item-picture svg{max-height:30vh}.item-card h2{margin-bottom:4px}}
 /* BGM (as in the Halloween village): the volume slider shows while the music is on */
-#bgm-row{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;background:#0004;border:1px solid #fff6;color:#fff;font-size:11px;font-weight:700}
-#bgm-row[hidden]{display:none}
-#bgm-row input{width:84px;height:18px;margin:0;accent-color:#ffb84d}
-#bgm-button.muted{opacity:.6}
-@media(max-width:520px){#bgm-row span{display:none}#bgm-row{padding:0 8px}#bgm-row input{width:60px}}
+#bgm-row{display:flex;align-items:center;gap:10px;padding:8px 10px;margin-bottom:10px;border-radius:14px;background:#ffffff10;border:1px solid #f7ded238;color:#fff;font-size:13px;font-weight:700}
+#bgm-row svg{width:20px;height:20px;fill:none;stroke:#ffd78a;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#bgm-row span{flex:none}
+#bgm-row input{flex:1;min-width:60px;height:18px;margin:0;accent-color:#ffb84d}
+#bgm-row button{flex:none;width:auto;min-height:32px;padding:0 14px;border-radius:999px;font-size:12px;font-weight:800}
+.menu-qa{margin-bottom:10px;border-radius:14px;background:#ffffff10;border:1px solid #f7ded238;padding:2px 12px}
+.menu-qa summary{cursor:pointer;padding:10px 0;font-weight:800;font-size:13px;color:#ffd78a;list-style:none}
+.menu-qa summary::-webkit-details-marker{display:none}
+.menu-qa summary::after{content:"＋";float:right}
+.menu-qa[open] summary::after{content:"－"}
 
 /* Test build: ?movies picker (movie-picker.js) */
 .movie-picker-open{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;
@@ -83,3 +88,46 @@ body.cammode .santa-coach{display:none}
   box-shadow:0 0 18px 4px rgba(255,214,120,.75);animation:spotring 1.2s ease-out infinite}
 @keyframes spotin{from{opacity:0}to{opacity:1}}
 @keyframes spotring{0%{transform:scale(1.35);opacity:0}35%{opacity:1}100%{transform:scale(1);opacity:.85}}
+
+/* 地図ボタン: 地図(ミニマップ)が出る左側にそろえ、ミニマップの真下に置く。☰ はバーの一番右 */
+#map-button{position:absolute;z-index:6;left:calc(16px + env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 46px + 108px + 8px);width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:50%;background:#0004;border:1px solid #fff6;color:#fff}
+#map-button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#map-button[aria-pressed=true]{background:#ffedcf;color:#522d41}
+@media(max-width:520px){#map-button{left:calc(12px + env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 46px + 84px + 8px);width:34px;height:34px}}
+body.cammode #map-button,#game:has(#mSanta.on) #map-button,.santa-meeting-open #game #map-button{display:none}
+
+/* もちもの（リュック）とせってい（歯車）は別々に開くので、中のタブは出さない */
+#menuTabs{display:none}
+
+.icon-tutorial{
+  position:fixed;z-index:35;pointer-events:none;max-width:calc(100vw - 16px);
+  padding:6px 10px;border:1px solid #edcc96;border-radius:10px;
+  color:#593a2d;background:#fff3d8;font-size:12px;font-weight:700;
+  box-shadow:0 2px 8px #34293b38;
+}
+.icon-tutorial[hidden]{display:none}
+.icon-tutorial::before{
+  content:"";position:absolute;left:var(--tail);top:-4px;width:7px;height:7px;
+  transform:translateX(-50%) rotate(45deg);background:inherit;border:inherit;
+  border-right:0;border-bottom:0;
+}
+.village-chips button.icon-tutorial-glow{
+  border-color:#ffe3a8;animation:icon-tutorial-glow 1.8s ease-in-out infinite;
+}
+@keyframes icon-tutorial-glow{
+  0%,100%{box-shadow:0 0 0 2px #ffe2a85c,0 0 6px #ffe2a866}
+  50%{box-shadow:0 0 0 4px #ffe2a88f,0 0 15px #ffe2a8bd}
+}
+@media(prefers-reduced-motion:reduce){
+  .village-chips button.icon-tutorial-glow{animation:none;box-shadow:0 0 0 3px #ffe2a88f}
+}
+
+@media (orientation:landscape) and (max-height:500px){
+  .santa-meeting:not([hidden]){
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;
+    width:min(440px,calc(100% - 32px));padding:7px 12px;bottom:max(7px,env(safe-area-inset-bottom));
+  }
+  .santa-meeting strong,.santa-meeting p{grid-column:1}
+  .santa-meeting p{margin:2px 0 0;font-size:14px;line-height:1.35}
+  .santa-meeting button{grid-column:2;grid-row:1 / span 2;min-height:42px}
+}

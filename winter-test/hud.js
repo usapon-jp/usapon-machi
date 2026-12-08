@@ -75,6 +75,7 @@ export function createHud({coarse}) {
   const setMenuTab=t=>{
     menuTabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.mt===t));
     document.querySelectorAll('#menuSheet .mp').forEach(p=>p.classList.toggle('on',p.dataset.mt===t));
+    const title=$('menu-title');if(title)title.textContent=t==='bag'?'もちもの・おきがえ':'せってい';
   };
   menuTabs.addEventListener('click',e=>{const b=e.target.closest('button[data-mt]');if(b)setMenuTab(b.dataset.mt);});
   const tabs=$('helpTabs');
@@ -86,7 +87,8 @@ export function createHud({coarse}) {
   setTab(coarse?'sp':'pc');
   let onMenuOpen=null;
   function openMenu(tab='bag'){setMenuTab(tab);onMenuOpen?.();openModal('mMenu');}
-  $('menu-button').addEventListener('click',()=>openMenu('bag'));
+  $('bag-button').addEventListener('click',()=>openMenu('bag'));
+  $('menu-button').addEventListener('click',()=>openMenu('help'));
   $('btnMenuClose').addEventListener('click',()=>closeModal('mMenu'));
   $('mMenu').addEventListener('click',e=>{if(e.target.id==='mMenu')closeModal('mMenu');});
 

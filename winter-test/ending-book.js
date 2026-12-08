@@ -1788,14 +1788,19 @@ export function createEndingBook({ onStateChange = null } = {}) {
             const clone = sparrowGLB.clone();
             const box = new T.Box3().setFromObject(clone);
             const hSpan = Math.max(0.01, box.max.y - box.min.y);
-            const targetH = 2.7 / HERO_SCALE;
+            // Two plush sparrows side by side, like in the Sorakun illustration.
+            const targetH = 2.25 / HERO_SCALE;
             const sc = targetH / hSpan;
-            clone.scale.setScalar(sc);
-            clone.position.set(0, -box.min.y * sc, 0);
-            clone.traverse((o) => {
-              if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+            [[-0.95, 0.2, 1.0], [0.85, -0.3, 0.92]].forEach(([ox, ry, k], n) => {
+              const bird = n === 0 ? clone : sparrowGLB.clone();
+              bird.scale.setScalar(sc * k);
+              bird.position.set(ox / HERO_SCALE, -box.min.y * sc * k, 0);
+              bird.rotation.y = ry;
+              bird.traverse((o) => {
+                if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+              });
+              pivot.add(bird);
             });
-            pivot.add(clone);
             specialRig.sparrowModel = clone;
           } else {
             const fb = assets.createPaperSparrowFallback(paper);
@@ -1807,7 +1812,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
 
           // Crisp papercraft "ちゅん♪" speech bubble beside the sparrow
           const bubble = assets.createChirpBubbleCard(paper, TEXT.sparrowBubble);
-          bubble.group.position.set(1.9, 2.85, 0.55);
+          bubble.group.position.set(0.1, 3.3, 0.55);
           bubble.group.scale.setScalar(0.001);
           anchor.add(bubble.group);
           specialRig.chirpBubble = bubble.group;
@@ -2825,7 +2830,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
       specialRig.sparrowPivot.rotation.z = spTilt;
       if (specialRig.chirpBubble) {
         specialRig.chirpBubble.scale.setScalar(bubScale);
-        specialRig.chirpBubble.position.y = 2.85 + Math.sin(worldElapsed * 4.5) * 0.08;
+        specialRig.chirpBubble.position.y = 3.3 + Math.sin(worldElapsed * 4.5) * 0.08;
       }
     }
 

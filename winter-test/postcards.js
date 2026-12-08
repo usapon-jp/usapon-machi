@@ -36,7 +36,7 @@ function placeholder(name){
   return c.toDataURL('image/jpeg',.85);
 }
 
-export function createPostcards({hud,definitions,isHome,canOpen=()=>true,canReplayEnding=()=>false,onReplayEnding=null}){
+export function createPostcards({hud,definitions,isHome,canOpen=()=>true,canAnnounce=()=>true,canReplayEnding=()=>false,onReplayEnding=null}){
   const pictures=new Map();
   const front=d=>{if(!pictures.has(d.id))pictures.set(d.id,d.picture?new URL(d.picture,import.meta.url).href:placeholder(d.name));return pictures.get(d.id);};
   const params=new URLSearchParams(location.search);
@@ -122,12 +122,14 @@ export function createPostcards({hud,definitions,isHome,canOpen=()=>true,canRepl
   $('btnPostcardClose').addEventListener('click',()=>{hud.closeModal('mPostcard');setPage('postcards');hud.openModal('mAlbumList');});
 
   // ---- the "GET" banner after a Santa is home ----
-  const banner=$('postcardGet');let bannerTimer=0;
+  const banner=$('postcardGet');let bannerTimer=0,pendingBanners=0;
   function announce(id,title,delay){
+    pendingBanners++;
     const tryShow=()=>{
-      if(hud.anyModal()||document.querySelector('#toast.on,#missionGet.on,#hint-box.on')){
+      if(!canAnnounce()||hud.anyModal()||document.querySelector('#toast.on,#missionGet.on,#hint-box.on')){
         setTimeout(tryShow,400);return;
       }
+      pendingBanners--;
       const d=definitions.find(q=>q.id===id);
       if(!d)return;
       banner.querySelector('b').textContent=title;
@@ -155,5 +157,5 @@ export function createPostcards({hud,definitions,isHome,canOpen=()=>true,canRepl
     if(first&&!save())setTimeout(()=>hud.toast('このブラウザでは はがきを保存できませんでした'),3500);
     if(first)announce(id,'「ありがとう！」の はがき GET！',900);
   }
-  return {give,count,total:()=>definitions.length,complete,show:id=>{setPage('postcards');show(id);},announce};
+  return {give,count,total:()=>definitions.length,complete,announcing:()=>pendingBanners>0||!banner.hidden,show:id=>{setPage('postcards');show(id);},announce};
 }

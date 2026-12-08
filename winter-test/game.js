@@ -9,6 +9,7 @@ import { createCamEffects } from './cam-effects.js';
 import {createSantaOutfit} from './piyo-santa-outfit.js';
 import {createWardrobeUI} from './wardrobe-ui.js';
 import {createChristmasSeason} from './christmas-season.js';
+import {createIconTutorial} from './icon-tutorial.js';
 import {createMissions} from './missions.js';
 import {createSantaParty} from './strawberry-event.js';
 import {santaDestinations} from './santa-destinations.js';
@@ -192,6 +193,13 @@ async function play() {
   const rig=createCameraRig({camera,canvas,player,body,isBlocked,groundHeight:currentGround,
     walkHeight:currentWalk,blocked:()=>hud.anyModal()||tailorTransition,coarse});
 
+  function faceTownFromGate(){
+    rig.yaw=.40;
+    rig.pitch=.22;
+    rig.dist=4.6;
+
+  }
+
   function size(){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     renderer.setPixelRatio(Math.min(devicePixelRatio||1,resCap));
@@ -226,7 +234,7 @@ async function play() {
   const outfit=createSantaOutfit(body);
   const wardrobe=createWardrobeUI({hud,outfit});
   const hintTrail=createHintTrail({scene,walkHeight});
-  const hintButton=$('#hint-button'), menuButton=$('#menu-button');
+  const hintButton=$('#hint-button'), menuButton=$('#bag-button');
   const hintBox=$('#hint-box'), hintArrow=$('#hint-arrow'), hintText=$('#hint-text');
   let hintUntil=0, hintTarget=null;
   function showHintBanner(text,target,ms=8500){
@@ -261,6 +269,7 @@ async function play() {
   window.SantaLetters={total:()=>santaList.length,done:()=>santaList.filter(definition=>santaHome(definition.id)).length};
   const checkAllHome=(wait=0)=>{if(santaList.every(definition=>santaHome(definition.id)))season.allSantasHome(wait);};
   const postcards=createPostcards({hud,definitions:santaList,isHome:santaHome,
+    canAnnounce:()=>!rig.camMode&&!santa.active()&&!season.meeting.active(),
     canReplayEnding:()=>season.canReplayEnding(),
     onReplayEnding:()=>season.replayEnding(),
     canOpen:()=>!rig.camMode&&!santa.busy()&&!season.meeting.active()&&!season.teaching()});
@@ -413,6 +422,12 @@ async function play() {
   // やってみよう（missions.js）: the banner waits for the same quiet moments as the login bonus.
   missions=createMissions({hud,lights:season.lights,player,camera,lettersDone:()=>window.SantaLetters.done(),
     calm:()=>!tailorTransition&&!rig.eyeView&&!santa.busy()&&!season.meeting.active()&&!season.teaching()});
+  const iconTutorial=createIconTutorial([
+    [hintButton,'まよったら ここを おしてね！',()=>season.guideTarget()?.guiding||season.delivered()],
+    [$('#album-button'),'アルバムを みてみよう！',()=>postcards.count()>0],
+    [$('#mission-button'),'こんな あそびも あるよ！',()=>!$('#mission-button').hidden],
+    [menuButton,'リュックで おきがえ できるよ！',()=>window.VillageSeasons.owns('santa-outfit')]
+  ]);
   const loginBonus=createLoginBonus({hud,calm:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!santa.busy()&&!season.meeting.active()&&!season.teaching()});
 
 
@@ -464,7 +479,8 @@ async function play() {
         player.scale.setScalar(TAILOR_PLAYER_SCALE);
         player.position.set(0,0,1.25);
         player.rotation.y=Math.PI;
-        rig.yaw=0;rig.pitch=canvas.clientWidth<canvas.clientHeight*.84?.98:.77;rig.dist=7.95; // portrait: look down more so the room fills the tall screen
+        rig.yaw=0;rig.pitch=canvas.clientWidth<canvas.clientHeight*.84?.98:.77;rig.dist=7.95;rig.roomIntro=2.4; // overhead for a moment, then the usual town camera
+        // portrait: look down more so the room fills the tall screen
         place.textContent='仕立て屋さん';
         viewButton.hidden=true;
       }else{
@@ -516,7 +532,7 @@ async function play() {
     season.land();
     player.position.set(spawn.x,walkHeight(spawn.x,spawn.z),spawn.z);
     player.rotation.y=Math.PI-.18;
-    rig.reset();velocity.set(0,0);jumpY=jumpV=0;santa.reset();
+    rig.reset();faceTownFromGate();velocity.set(0,0);jumpY=jumpV=0;santa.reset();
     rig.update(0,true);map(player.position,player.rotation.y);
   });
 
@@ -581,6 +597,7 @@ async function play() {
     body.position.y=(hop+idle)*HALLOWEEN_SCALE+ride*RIDE_LIFT;
   }
 
+  faceTownFromGate();
   rig.update(0,true);
   status.hidden=true;
   let start=performance.now(),previous=start,perfTime=0,perfN=0;
@@ -638,6 +655,9 @@ async function play() {
         const mapHint=hintTrail.active()?{target:hintTrail.target(),route:hintTrail.route()}:null;
         if(!inTailor&&showMap&&!rig.camMode)map(player.position,player.rotation.y,mapHint,t);
       }
+      iconTutorial.update(rig.camMode||rig.eyeView||inTailor||tailorTransition||hud.anyModal()||
+        santa.active()||season.meeting.active()||season.teaching()||
+        postcards.announcing()||document.querySelector('#toast.on,#hint-box.on,#missionGet.on'));
       if(!season.ending.active()){renderer.render(currentScene(),camera);wardrobe.renderPreview(renderer,currentScene(),player,dt);}
       if(coarse&&resCap>1&&elapsed<.5) {
         perfN++;perfTime+=elapsed;
