@@ -943,7 +943,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   }
   const scenes={active:()=>meeting.active()||inviteTalk.active()||dressing.active()||!!giftScene||celebration.active()||ending.busy()||m5Active,
     frame:dt=>{meeting.frame(dt);inviteTalk.frame(dt);dressing.frame(dt);giftScene?.frame(dt);celebration.frame(dt);}};
-  return {RIDE_BROOM,lights,update,deliver,wandHeld:()=>magic.holding(),wandHand:magic.hand,allSantasHome,letterHome,up,down,teaching:()=>!!lesson,celebration,ending,replayEnding,canReplayEnding,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,movie,lessonCamera,
+  return {RIDE_BROOM,lights,update,deliver,wandHeld:()=>magic.holding(),wandHand:magic.hand,allSantasHome,letterHome,up,down,teaching:()=>!!lesson,sceneActive:()=>scenes.active(),celebration,ending,replayEnding,canReplayEnding,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,movie,lessonCamera,
     land:()=>{flying=false;flightHeight=0;document.body.classList.remove('flying');},
     hasWand:()=>hasWand,hasSeeds:()=>hasWand&&seasons.owns('seed-told'),hasCoins:()=>seasons.owns('coins-told'),hasBroom:()=>hasBroom,
     hasOldBroom:()=>!!oldBroom,broomStyle:()=>broomStyle,setBroomStyle,

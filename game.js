@@ -474,6 +474,7 @@ async function play() {
       mapPanel.hidden=true;
       miniToggle.setAttribute('aria-expanded','false');
       if(enter){
+        resumeSpot={x:tailorExit[0],z:tailorExit[1],yaw:tailorHouse.yaw,cam:-tailorHouse.yaw};saveResume();
         clearHint();
         tailor.scene.add(player);
         player.scale.setScalar(TAILOR_PLAYER_SCALE);
@@ -598,6 +599,42 @@ async function play() {
   }
 
   faceTownFromGate();
+  // Where Piyo was when the game was closed, and the Santas walking with her (フミオ 2026-12-08: it always
+  // started again at the bridge). Only the last calm spot on open ground is kept, so a closed movie, the
+  // tailor's room or a flight over the roofs comes back to a safe spot nearby. Starting at the gate
+  // (?from=...) still starts there. The key starts with usapon-winter-, so はじめからやり直す clears it.
+  const RESUME_KEY='usapon-winter-resume-v1';
+  const introDone=()=>window.VillageSeasons.owns('santa-outfit')||window.VillageSeasons.owns('letter-found');
+  let resumeSpot=null,resumeTimer=0,resumeLast='';
+  function noteResumeSpot(){
+    if(inTailor||tailorTransition||hud.anyModal()||santa.active()||season.sceneActive()||season.meeting.active())return;
+    const {x,z}=player.position;
+    if(!canWalk(x,z))return;
+    resumeSpot={x:+x.toFixed(2),z:+z.toFixed(2),yaw:+player.rotation.y.toFixed(3),cam:+rig.yaw.toFixed(3)};
+  }
+  function saveResume(){
+    if(!resumeSpot||!introDone())return;
+    const text=JSON.stringify({...resumeSpot,party:santa.partyIds()});
+    if(text===resumeLast)return;
+    try{localStorage.setItem(RESUME_KEY,text);resumeLast=text;}catch{}
+  }
+  addEventListener('pagehide',saveResume);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveResume();});
+  {
+    let saved=null;
+    try{saved=JSON.parse(localStorage.getItem(RESUME_KEY));}catch{}
+    const fromGate=new URLSearchParams(location.search).has('from');
+    if(saved&&introDone()&&season.canMeet()){
+      if(!fromGate&&Number.isFinite(saved.x)&&Number.isFinite(saved.z)&&canWalk(saved.x,saved.z)){
+        player.position.set(saved.x,walkHeight(saved.x,saved.z),saved.z);
+        if(Number.isFinite(saved.yaw))player.rotation.y=saved.yaw;
+        rig.reset();rig.yaw=Number.isFinite(saved.cam)?saved.cam:-player.rotation.y;
+      }
+      if(Array.isArray(saved.party))santa.resume(saved.party.filter(id=>typeof id==='string'&&!santaHome(id)));
+      map(player.position,player.rotation.y);
+    }
+    noteResumeSpot();
+  }
   rig.update(0,true);
   status.hidden=true;
   let start=performance.now(),previous=start,perfTime=0,perfN=0;
@@ -610,6 +647,7 @@ async function play() {
       season.update(dt,t);
       santa.update(dt);pictures.update(dt);
       loginBonus.update(dt);missions.update(dt);
+      if(now-resumeTimer>1500){resumeTimer=now;noteResumeSpot();saveResume();}
       if(!inTailor)hintTrail.update(dt);
       const escortNow=santa.escorting(), guideNow=season.guideTarget(), tailorNow=season.tailorLessonTarget();
       hintButton.classList.toggle('has-quest',!inTailor&&(!!escortNow||!!tailorNow||(!!guideNow&&guideNow.guiding)||!!season.inviteTarget()));
