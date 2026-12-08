@@ -1012,7 +1012,9 @@ function buildHouses(scene,batch,winter,tex,G,M) {
       const bay=style==='bay';
       const center=bay?-w*.18:0;
       const floor=bay?upperHeight-.81:height*.55;
-      const floorWidth=w*(bay?.43:.65);
+      // Keep both window planters (w*.235 out, planter is window+.26 wide) inside the rail.
+      const planterEdge=w*.235+(Math.max(...upperWidths)+.26)/2;
+      const floorWidth=bay?w*.43:Math.min(w-.12,Math.max(w*.65,planterEdge*2+.3));
       timber(wood,center,floor,face+.352,floorWidth,.128,.91);
       for(const side of [-1,1]){
         const run=.68,rise=.268;
