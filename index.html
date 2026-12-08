@@ -24,6 +24,17 @@
 <link rel="stylesheet" href="./missions.css">
 <link rel="stylesheet" href="./ending-book.css">
 <script>
+// 入り口わけ: ハロウィンの記録だけある人（クリスマスはまだの人）は、いつものハロウィン村（2026/）から。
+// ハロウィン村では いちごサンタが北門へ案内してくれるので、そこからクリスマスへ来られる。門から来た人・初めての人はこのまま城下町。
+(function(){try{
+  const q=new URLSearchParams(location.search);
+  if(['from','reset','inspect','movies'].some(k=>q.has(k)))return;
+  const keys=Object.keys(localStorage);
+  const christmas=keys.some(k=>k.startsWith('usapon-winter-')||/^usapon-village-(started-christmas|crossed-north-gate|santa-outfit|letter-found)-v1$/.test(k));
+  if(!christmas&&localStorage.getItem('usapon-halloween-machi-v1')!==null)location.replace('2026/'+location.search+location.hash);
+}catch(e){}})();
+</script>
+<script>
 // Test build: with ?movies the progress lives only in memory, so watching scenes never changes the real save.
 if(new URLSearchParams(location.search).has('movies'))try{
   const m=new Map();
