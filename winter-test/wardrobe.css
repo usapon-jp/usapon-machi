@@ -32,7 +32,7 @@
 }
 #mWardrobe.wd-closet { z-index:60; }
 #mWardrobe.wd-closet #wd-x { display:none; }
-#game.wd-dressing > header, #game.wd-dressing .village-chips, #game.wd-dressing #mini-toggle, #game.wd-dressing #map-panel, #game.wd-dressing #joystick, #game.wd-dressing #hint-box { visibility:hidden; }
+#game.wd-dressing > header, #game.wd-dressing .village-chips, #game.wd-dressing #mini-toggle, #game.wd-dressing #map-panel, #game.wd-dressing #joystick, #game.wd-dressing #hint-box, #game.wd-dressing #viewpoint, #game.wd-dressing #tailor-action { visibility:hidden; }
 
 .wd-thumb { width:40px; height:40px; border-radius:10px; display:block; object-fit:cover; }
 .wd-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
