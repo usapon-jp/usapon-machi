@@ -1,5 +1,5 @@
 // うさぽん街: シンプルなサービスワーカー(ネット優先、つながらない時は前回のデータで起動)
-const CACHE='usapon-machi-2026-v1',CACHE_PREFIX='usapon-machi-2026-';
+const CACHE='usapon-machi-2026-v2',CACHE_PREFIX='usapon-machi-2026-';
 self.addEventListener('install',e=>{self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith(CACHE_PREFIX)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
