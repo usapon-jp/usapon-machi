@@ -42,7 +42,9 @@ async function play() {
   const hud=createHud({coarse});
   const viewButton=$('#viewpoint');
   let nearView=null;
-  let resCap=coarse?1.3:1.75,mapTimer=0;
+  // Phones start sharp (the Halloween village uses 1.6) and step down one notch at a time only when walking stays slow.
+  const RES_STEPS=coarse?[1.5,1.3,1.15]:[1.75];
+  let resStep=0,resCap=RES_STEPS[0],mapTimer=0,perfQuiet=0,perfAvg=1/60;
   const [town,{player,body,groundedY}]=await Promise.all([buildTown(scene,coarse),buildPlayer(scene)]);
   const {walkHeight}=town;
   const tailorButton=$('#tailor-action'), tailorFade=$('#tailor-fade');
@@ -659,9 +661,18 @@ async function play() {
         santa.active()||season.meeting.active()||season.teaching()||
         postcards.announcing()||document.querySelector('#toast.on,#hint-box.on,#missionGet.on'));
       if(!season.ending.active()){renderer.render(currentScene(),camera);wardrobe.renderPreview(renderer,currentScene(),player,dt);}
-      if(coarse&&resCap>1&&elapsed<.5) {
+      // Measure smoothness only during plain walking: loading a Santa or starting a scene makes one-off hitches
+      // that used to drop the whole game to a blurry 1x for good.
+      const calm=!(rig.camMode||rig.eyeView||inTailor||tailorTransition||hud.anyModal()||santa.active()||
+        season.meeting.active()||season.teaching()||season.celebration.active()||season.ending.active()||document.hidden);
+      if(calm&&elapsed>0&&elapsed<1)perfAvg+=(elapsed-perfAvg)*.05;
+      if(!calm){perfQuiet=1.5;perfTime=perfN=0;}
+      else if(elapsed<=0);
+      else if(elapsed>.25&&elapsed>perfAvg*3)perfQuiet=Math.max(perfQuiet,.5); // skip a lone hitch and the frames right after it
+      else if(perfQuiet>0)perfQuiet-=elapsed;
+      else if(resStep<RES_STEPS.length-1){
         perfN++;perfTime+=elapsed;
-        if(perfTime>3){if(perfTime/perfN>1/34){resCap=1;size();}perfTime=perfN=0;}
+        if(perfTime>4){if(perfTime/perfN>1/30){resCap=RES_STEPS[++resStep];size();perfQuiet=2;}perfTime=perfN=0;}
       }
     }
     requestAnimationFrame(update);
@@ -673,7 +684,7 @@ async function play() {
     // Read-only diagnostics for the isolated preview.
     window.townDiagnostics=()=>({
       player:player.position.toArray(), draws:renderer.info.render.calls, triangles:renderer.info.render.triangles,
-      houses:houses.length, interior:inTailor?'tailor':null, webgl:renderer.getContext().getParameter(renderer.getContext().VERSION),
+      houses:houses.length, pixelRatio:renderer.getPixelRatio(), interior:inTailor?'tailor':null, webgl:renderer.getContext().getParameter(renderer.getContext().VERSION),
       camera:camera.position.toArray().map(v=>+v.toFixed(2)),fov:+camera.fov.toFixed(1),
       rig:{yaw:rig.yaw,pitch:rig.pitch,dist:rig.dist,camMode:rig.camMode,selfie:rig.selfie,zoom:rig.zoom},fx:fx.inspect(),photo:photo.inspect()
     });
