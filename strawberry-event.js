@@ -120,7 +120,7 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
   let lineIndex=0,saidFound=false,saidFarewell=false,signShown=false,bubbleTime=0;
   const sparkleSpot=new T.Vector3();
   const question=makeQuestion();actor.add(question);actor.visible=!completed;
-  let phaseTime=0,hopTime=0,playerYaw=0,detourCooldown=0;
+  let phaseTime=0,hopTime=0,playerYaw=0,detourCooldown=0,retryTime=0;
   let trail=[],savedPlayer=null,arrivalStart=null;
   const point=new T.Vector3(),look=new T.Vector3(),playerSpot=new T.Vector2();
   const trailPosition=new T.Vector2();
@@ -366,12 +366,14 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
   function update(dt,leader=player.position) {
     const distance=gap();
     if(state==='waiting'&&!mixer&&!loading&&!failed&&distance<23)void mount();
+    // Resumed on reload while walking along (resumeEscort): load her model, trying again now and then.
+    if(state==='escort'&&!mixer&&!loading){retryTime-=dt;if(!failed||retryTime<=0){retryTime=3;void mount();}}
     if(state==='waiting')actor.visible=canMeet();
     question.visible=state==='waiting'&&actor.visible&&!!mixer&&distance>2.22;
     if(question.visible){bubbleTime+=dt;question.position.set(0,1.22+Math.sin(bubbleTime*4)*.05,0);}
     doorSparkle(dt);
     if(state==='waiting'&&mixer)face(facing(player.position.x-actor.position.x,player.position.z-actor.position.z),dt);
-    if(state==='escort'&&!hud.anyModal())escort(dt,leader);
+    if(state==='escort'&&mixer&&!hud.anyModal())escort(dt,leader);
     if(state==='arrival')arrival(dt);
   }
   // While escorting, a few twinkles over the green door show where to go.
@@ -534,7 +536,18 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
     letterDoor.setOpen(0);
     hud.closeModal('mSanta');
   }
-  return {update,active,frameCamera,reset,begin,advance,decline,cancel,finish,destination,
+  // The game was closed while she walked along: she is right behind Piyo again (game.js resume spot).
+  function resumeEscort(at) {
+    if(state!=='waiting')return false;
+    state='escort';actor.visible=true;actor.scale.setScalar(1);question.visible=false;
+    actor.position.set(at.x,walkHeight(at.x,at.z),at.z);
+    actor.rotation.y=facing(player.position.x-at.x,player.position.z-at.z);
+    trailPosition.set(at.x,at.z);
+    trail=[];hopTime=0;detourCooldown=0;
+    onJoin();
+    return true;
+  }
+  return {update,active,frameCamera,reset,begin,advance,decline,cancel,finish,destination,resumeEscort,
     id:definition.id,isFirst:firstSanta,hint:definition.hint,doorPos:doorFront,
     waitingPos:()=>state==='waiting'&&actor.visible?actor.position:null,
     isDone:()=>state==='done',
@@ -640,6 +653,19 @@ export function createSantaParty({definitions,doors,completed,canMeet,onDelivere
     counts:()=>({done:events.filter(e=>e.isDone()).length,total:events.length}),
     frameCamera:()=>active()?.frameCamera(),locationLabel:()=>active()?.locationLabel(),
     reset(){for(const event of events)event.reset();party.length=0;footprint.length=0;},
+    // Saved with Piyo's spot (game.js) so the Santas she was taking home walk along again after a reload.
+    partyIds:()=>party.map(event=>event.id),
+    resume(ids){
+      const {position,rotation}=options.player;
+      const s=Math.sin(rotation.y),c=Math.cos(rotation.y);
+      for(const id of ids){
+        const event=events.find(other=>other.id===id);
+        if(!event||party.includes(event)||event.isDone())continue;
+        const back=(party.length+1)*calmGap;
+        const behind={x:position.x-s*back,z:position.z-c*back};
+        event.resumeEscort(canWalk(behind.x,behind.z,.15)?behind:{x:position.x,z:position.z});
+      }
+    },
     companion:()=>party[0]?.companion()??null,
     inspect:()=>({...events[0]?.inspect(),party:party.map(event=>event.destination),santas:events.map(event=>event.inspect())}),
     testArrival:index=>{
