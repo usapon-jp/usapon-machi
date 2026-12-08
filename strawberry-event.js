@@ -557,7 +557,7 @@ function createStrawberryEvent({scene,camera,player,walkHeight,letterDoor,hud,ca
     showEscort(show){
       if(state==='escort'){
         actor.visible=show;
-        if(!show)for(const sprite of doorStars)sprite.visible=false;
+        if(!show&&doorStars)for(const sprite of doorStars)sprite.visible=false; // not loaded yet after a resume
       }
     },
     locationLabel:()=>state==='arrival'?destination:null,
