@@ -125,7 +125,7 @@ async function play() {
     body.getWorldQuaternion(wq3);
     o.b.getWorldPosition(wv);
     wd.copy(WAND_ARM.rest).applyQuaternion(wq1).applyQuaternion(wq3).multiplyScalar(WAND_ARM.len).add(wv);
-    wd.addScaledVector(wv.copy(WAND_ARM.dir).applyQuaternion(wq3).normalize(),WAND_ARM.grip+(outfit.wearing()?WAND_ARM.push:0));
+    wd.addScaledVector(wv.copy(WAND_ARM.dir).applyQuaternion(wq3).normalize(),WAND_ARM.grip+(outfit.clothed()?WAND_ARM.push:0));
     player.worldToLocal(wd);
     hand.x=wd.x;hand.y=wd.y;hand.z=wd.z;
     player.getWorldQuaternion(wq1).invert();
@@ -147,12 +147,12 @@ async function play() {
   function walkPose(dt,mode,phase,t,wave,ride=0,wandArm=0){
     stride+=((mode==='walk'?1:mode==='run'?1.35:0)-stride)*Math.min(1,dt*10);
     const mv=stride*(1-ride),air=mode==='air',sp=Math.sin(phase),sp2=sp; // wings swing once per step pair (the step rhythm is quicker than in the Halloween village)
-    const B=BROOM_POSE,r=ride,w=1-ride,ar=outfit.wearing()?0:r; // wings rest naturally inside the cape when dressed so they never poke through
+    const B=BROOM_POSE,r=ride,w=1-ride,ar=outfit.clothed()?0:r; // wings rest naturally inside the cape when dressed so they never poke through
     moveShoulders(ar);
     if(DENT.mesh)DENT.mesh.morphTargetInfluences[0]=r;
     poseXYZ('Hips',r*B.hips,0,sp*.07*mv);poseXYZ('Spine',r*B.lean,0,-sp*.05*mv);poseXYZ('Head',r*B.head,0,sp*.06*mv);
     // A cape amplifies wing motion. Keep its walking swing close to the body.
-    const wingStride=mv*(outfit.wearing()?.33:1);
+    const wingStride=mv*(outfit.clothed()?.33:1);
     const la=air?.95+Math.sin(t*14)*.25:.08+Math.sin(t*2.2)*.04+wingStride*(.35+.35*sp2);
     const ra=air?.95+Math.sin(t*14+1)*.25:.08+Math.sin(t*2.2+1.5)*.04+wingStride*(.35-.35*sp2);
     poseXYZ('LeftArm',ar*B.armX,ar*B.armY,la*w+ar*B.armZ,ar*B.armRoll);
@@ -658,7 +658,7 @@ async function play() {
       iconTutorial.update(rig.camMode||rig.eyeView||inTailor||tailorTransition||hud.anyModal()||
         santa.active()||season.meeting.active()||season.teaching()||
         postcards.announcing()||document.querySelector('#toast.on,#hint-box.on,#missionGet.on'));
-      if(!season.ending.active())renderer.render(currentScene(),camera);
+      if(!season.ending.active()){renderer.render(currentScene(),camera);wardrobe.renderPreview(renderer,currentScene(),player,dt);}
       if(coarse&&resCap>1&&elapsed<.5) {
         perfN++;perfTime+=elapsed;
         if(perfTime>3){if(perfTime/perfN>1/34){resCap=1;size();}perfTime=perfN=0;}
@@ -677,7 +677,7 @@ async function play() {
       camera:camera.position.toArray().map(v=>+v.toFixed(2)),fov:+camera.fov.toFixed(1),
       rig:{yaw:rig.yaw,pitch:rig.pitch,dist:rig.dist,camMode:rig.camMode,selfie:rig.selfie,zoom:rig.zoom},fx:fx.inspect(),photo:photo.inspect()
     });
-    window.townTest={missions,postcards,outfit,bones,RIDE_ARM,DENT,buildDent,WAVE,BROOM_POSE,WAND_ARM,rig,photo,fx,hud,player,season,ending:season.ending,m5:()=>season.replayEnding(),santa:santa.inspect,arrive:santa.testArrival,door:town.letterDoor,pictures,
+    window.townTest={wardrobe,missions,postcards,outfit,bones,RIDE_ARM,DENT,buildDent,WAVE,BROOM_POSE,WAND_ARM,rig,photo,fx,hud,player,season,ending:season.ending,m5:()=>season.replayEnding(),santa:santa.inspect,arrive:santa.testArrival,door:town.letterDoor,pictures,
       // inspect only: hold the camera at a spot to check something (pass null to let it follow again)
       shot:(from,to)=>{window.__shotCamera=!!from;if(from){camera.position.set(...from);camera.lookAt(...to);}},teleport:(x,z,yaw)=>{player.position.set(x,walkHeight(x,z),z);if(yaw!==undefined)rig.yaw=yaw;rig.update(0,true);}};
   }

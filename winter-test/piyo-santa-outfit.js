@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
-import {lookById,wornId,saveWorn} from './wardrobe.js';
+import {lookById,wornId,saveWorn,isBare,saveBare,isHatOff,saveHatOff} from './wardrobe.js';
 
 const HAT_URL=new URL('./assets/piyo-outfit/santa-hat-fitted.glb',import.meta.url);
 const boneName=bone=>bone.name.replace(/^mixamorig:?/i,'');
@@ -209,7 +209,7 @@ export function createSantaOutfit(body){
   const loader=new GLTFLoader(), looks=new Map(), failed=new Set();
   let fittedHat=null, hatPop=null, hatLoading=false, hatCloth=null, hatColor=null;
   let wearing=false;
-  let active=wornId(), pending=false;
+  let active=wornId(), pending=false, bare=isBare(), hatOff=isHatOff();
   let pick=null;
   const menu=document.querySelector('.village-chips');
   const picker=document.createElement('button');
@@ -224,12 +224,14 @@ export function createSantaOutfit(body){
   const ready=()=>(!!fittedHat||failed.has('hat'))&&(looks.has(active)||failed.has(active));
   function refresh(){
     const on=wearing&&ready(), current=look();
-    hat.visible=on&&!fittedHat&&current.hat;
-    if(fittedHat)fittedHat.visible=on&&current.hat;
+    // The Santa hat comes with the look unless she took it off; with no clothes on it is her own choice.
+    const hatOn=on&&!hatOff&&(bare||current.hat);
+    hat.visible=hatOn&&!fittedHat;
+    if(fittedHat)fittedHat.visible=hatOn;
     if(hatCloth)hatCloth.color.set(current.hatTint??hatColor);
-    outfit.visible=on&&!looks.has(active);
+    outfit.visible=on&&!bare&&!looks.has(active);
     for(const [key,parts] of looks)for(const object of parts.objects){
-      const showIt=on&&key===active;
+      const showIt=on&&!bare&&key===active;
       object.visible=showIt;
       for(const extra of object.userData.extras??[])extra.visible=showIt;
     }
@@ -328,7 +330,8 @@ export function createSantaOutfit(body){
       if(!looks.has(key)){looks.set(key,await loadLook(key));if(rideDrape>0)applyRideDrape(rideDrape);if(wandDrape>0)applyWandDrape(wandDrape);}
       failed.delete(key);
       active=key;
-      if(save)saveWorn(key);
+      // Startup preloading (save:false) keeps the saved undressed state; only choosing an outfit clears it.
+      if(save){bare=false;saveWorn(key);saveBare(false);}
     }catch(error){
       console.warn('Could not load Piyo look',key,error);
       ok=false;
@@ -342,6 +345,18 @@ export function createSantaOutfit(body){
     return ok;
   }
   picker.addEventListener('click',()=>pick?.());
+  // Take the clothes off (the saved look stays, so putting them on again is one tap), and the hat on its own.
+  function setBare(on){
+    if(bare===on)return;
+    bare=on;saveBare(on);
+    if(!on&&wearing)popWaiting=true;
+    refresh();
+  }
+  function setHat(on){
+    if(hatOff===!on)return;
+    hatOff=!on;saveHatOff(hatOff);
+    refresh();
+  }
 
   // A short pop when Piyo puts the clothes on: the clothes grow out of her with a little
   // overshoot and Piyo herself bounces once. It waits until the clothes have loaded.
@@ -444,5 +459,5 @@ export function createSantaOutfit(body){
   loadHat();
   wear(active,{save:false});
   show(false);
-  return {show,update,wearing:()=>wearing,wear,current:()=>active,busy:()=>pending,onPick:fn=>{pick=fn;},ride:amount=>{rideGoal=amount;},wand:amount=>{wandGoal=amount;},tuck:(amount,both=false)=>{tuckGoal=amount;if(both!==tuckBoth){tuckBoth=both;tuckDirty=true;}}};
+  return {show,update,wearing:()=>wearing,clothed:()=>wearing&&!bare,bare:()=>bare,setBare,hatOn:()=>!hatOff,setHat,hatPossible:()=>bare||!!look().hat,wear,wear,current:()=>active,busy:()=>pending,onPick:fn=>{pick=fn;},ride:amount=>{rideGoal=amount;},wand:amount=>{wandGoal=amount;},tuck:(amount,both=false)=>{tuckGoal=amount;if(both!==tuckBoth){tuckBoth=both;tuckDirty=true;}}};
 }
