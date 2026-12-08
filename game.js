@@ -597,7 +597,10 @@ async function play() {
     const hop=jumpY===0?Math.abs(Math.sin(bob))*Math.min(.06,speed*.01):0; // half of Halloween's: without her cape the lifted feet read as floating
     const idle=speed<.4?(1+Math.sin(t*2.4))*.015:0;
     // On the broom she sits up on the stick (it passes under her, not through her middle).
-    body.position.y=(hop+idle)*HALLOWEEN_SCALE+ride*RIDE_LIFT;
+    // The broom and rider share the player's flight motion; ground bob would lift only the rider.
+    // Keep it off while airborne, then blend it back as the riding pose releases after landing.
+    const groundBob=season.flying()||season.height()>.07?0:1-ride;
+    body.position.y=(hop+idle)*HALLOWEEN_SCALE*groundBob+ride*RIDE_LIFT;
   }
 
   faceTownFromGate();
