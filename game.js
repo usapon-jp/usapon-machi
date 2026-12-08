@@ -29,7 +29,6 @@ const coarse=matchMedia('(pointer: coarse)').matches;
 // but her body is smaller): walking speeds and the hop are scaled by this so both villages look the same on screen.
 const HALLOWEEN_SCALE=1.18;
 const TAILOR_PLAYER_SCALE=.57;
-const RIDE_LIFT=.17; // how far Piyo's body rises to sit on the broom (christmas-season.js BROOM_Y)
 
 async function play() {
   const renderer=new T.WebGLRenderer({canvas,antialias:!coarse,powerPreference:'high-performance'});
@@ -596,8 +595,7 @@ async function play() {
     p.y=groundedY(currentWalk)+jumpY+season.height();
     const hop=jumpY===0?Math.abs(Math.sin(bob))*Math.min(.06,speed*.01):0; // half of Halloween's: without her cape the lifted feet read as floating
     const idle=speed<.4?(1+Math.sin(t*2.4))*.015:0;
-    // On the broom she sits up on the stick (it passes under her, not through her middle).
-    body.position.y=(hop+idle)*HALLOWEEN_SCALE+ride*RIDE_LIFT;
+    body.position.y=(hop+idle)*HALLOWEEN_SCALE;
   }
 
   faceTownFromGate();
