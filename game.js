@@ -607,7 +607,7 @@ async function play() {
   const introDone=()=>window.VillageSeasons.owns('santa-outfit')||window.VillageSeasons.owns('letter-found');
   let resumeSpot=null,resumeTimer=0,resumeLast='';
   function noteResumeSpot(){
-    if(inTailor||tailorTransition||hud.anyModal()||santa.active()||season.sceneActive()||season.meeting.active())return;
+    if(inTailor||tailorTransition||hud.anyModal()||santa.active()||season.sceneActive()||season.meeting.active()||season.teaching()||season.flying()||season.height()>.07)return;
     const {x,z}=player.position;
     if(!canWalk(x,z))return;
     resumeSpot={x:+x.toFixed(2),z:+z.toFixed(2),yaw:+player.rotation.y.toFixed(3),cam:+rig.yaw.toFixed(3)};
