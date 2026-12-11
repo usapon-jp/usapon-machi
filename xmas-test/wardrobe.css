@@ -1,0 +1,46 @@
+/* おきがえ・仕立て屋さんの画面（wardrobe-ui.js） */
+.wd-sheet { position:relative; }
+.wd-sheet #wd-note { margin:4px 0 10px; }
+.wd-purse { display:inline-flex; align-items:center; gap:5px; margin-top:4px; color:#7b3e51; }
+#wd-list { display:grid; gap:6px; text-align:left; }
+.wd-item { display:flex; align-items:center; gap:9px; padding:6px 8px; border-radius:14px; background:#fff; border:1px solid #ecd3c2; }
+.wd-item.on { background:#fff0d6; border-color:#e8b46a; }
+.wd-swatch svg { width:34px; height:34px; display:block; }
+.wd-name { flex:1; font-weight:800; font-size:13.5px; }
+.wd-price { display:inline-flex; align-items:center; gap:3px; font-weight:800; color:#7b5a1d; font-size:13px; }
+.wd-item .btn { min-height:34px; padding:0 12px; font-size:12.5px; flex:none; }
+.wd-item .btn.sub { background:#f3e6da; color:#8d6d74; border-color:#ecd3c2; }
+.wd-coin { display:inline-block; width:15px; height:15px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#fff3b8,#f2c14e 55%,#c98d1c); box-shadow:inset 0 0 0 1.5px #b07a17; }
+#wd-list .small { margin:6px 0 0; text-align:center; }
+
+/* おきがえ画面: ピヨを見ながら えらぶ（ハロウィンの色かえと同じ） */
+#wd-prev { display:none; }
+#mWardrobe.wd-closet { background:none; align-items:flex-end; pointer-events:none; }
+#mWardrobe.wd-closet .wd-sheet { pointer-events:auto; max-height:46%; padding:12px 14px 10px; }
+#mWardrobe.wd-closet #wd-prev { display:block; position:absolute; left:50%; transform:translateX(-50%); top:max(10px,env(safe-area-inset-top,0px));
+  width:min(360px,calc(100% - 32px)); height:calc(54% - 24px); border-radius:18px; border:2px solid rgba(255,201,94,.55);
+  box-shadow:0 6px 30px rgba(0,0,0,.4); pointer-events:auto; touch-action:none; cursor:grab; box-sizing:border-box; }
+.wd-prev-btns { position:absolute; right:8px; top:8px; display:flex; gap:6px; }
+#wd-prev button { border:1px solid rgba(255,255,255,.4); background:rgba(30,18,64,.7); color:#fff1d8; border-radius:999px; font-weight:800; font-size:12px; padding:5px 11px; cursor:pointer; }
+#wd-prev button.on { background:#ffc95e; color:#2a1a52; }
+.wd-prev-hint { position:absolute; left:0; right:0; bottom:6px; text-align:center; font-size:11px; color:rgba(255,241,216,.8); pointer-events:none; }
+#mWardrobe.wd-closet #wd-title, #mWardrobe.wd-closet #wd-note { display:none; }
+@media (orientation:landscape) and (max-height:520px) {
+  #mWardrobe.wd-closet { justify-content:flex-end; align-items:center; }
+  #mWardrobe.wd-closet .wd-sheet { width:min(54%,430px); max-height:100%; }
+  #mWardrobe.wd-closet #wd-prev { left:max(12px,env(safe-area-inset-left,0px)); transform:none; top:12px; bottom:12px; height:auto; width:calc(46% - 28px); }
+}
+#mWardrobe.wd-closet { z-index:60; }
+#mWardrobe.wd-closet #wd-x { display:none; }
+#game.wd-dressing > header, #game.wd-dressing .village-chips, #game.wd-dressing #mini-toggle, #game.wd-dressing #map-panel, #game.wd-dressing #joystick, #game.wd-dressing #hint-box, #game.wd-dressing #viewpoint, #game.wd-dressing #tailor-action { visibility:hidden; }
+
+.wd-thumb { width:40px; height:40px; border-radius:10px; display:block; object-fit:cover; }
+.wd-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.wd-card { position:relative; display:flex; flex-direction:column; align-items:center; gap:2px; padding:5px 5px 6px; border-radius:14px; background:#fff; border:2px solid #ecd3c2; cursor:pointer; font:inherit; color:#4a2a33; }
+.wd-card img { width:100%; aspect-ratio:1; border-radius:10px; object-fit:cover; display:block; }
+.wd-card-name { font-weight:800; font-size:11.5px; line-height:1.25; text-align:center; min-height:2.5em; display:flex; align-items:center; }
+.wd-card-tag { font-size:11px; font-weight:800; color:#8d6d74; }
+.wd-card.on { background:#fff0d6; border-color:#e8b46a; }
+.wd-card.on .wd-card-tag { color:#b3631a; }
+#mWardrobe.wd-closet .wd-sheet { max-height:50%; }
+#mWardrobe.wd-closet #wd-prev { height:calc(50% - 24px); }

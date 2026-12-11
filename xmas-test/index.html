@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#504658">
+<title>うさぽん村のクリスマス（12/25テスト版）</title>
+<meta name="description" content="ピヨちゃんになって、雪のうさぽん村を歩こう。いちごサンタたちをお家まで送りとどける、クリスマスのゲームです。ハロウィン村にも行けます。ブラウザですぐ遊べます（無料）。">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://usapon-jp.github.io/usapon-machi/ogp-christmas.jpg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="うさぽん村">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./hud.css">
+<link rel="stylesheet" href="./village-ui.css">
+<link rel="stylesheet" href="./login-bonus.css">
+<link rel="stylesheet" href="./postcards.css">
+<link rel="stylesheet" href="./wardrobe.css">
+<link rel="stylesheet" href="./missions.css">
+<link rel="stylesheet" href="./ending-book.css">
+<link rel="stylesheet" href="./xmas-gift.css">
+<script>
+// 入り口わけ: ハロウィンの記録だけある人（クリスマスはまだの人）は、いつものハロウィン村（2026/）から。
+// ハロウィン村では いちごサンタが北門へ案内してくれるので、そこからクリスマスへ来られる。門から来た人・初めての人はこのまま城下町。
+(function(){try{
+  const q=new URLSearchParams(location.search);
+  if(['from','reset','inspect','movies'].some(k=>q.has(k)))return;
+  const keys=Object.keys(localStorage);
+  const christmas=keys.some(k=>k.startsWith('usapon-winter-')||/^usapon-village-(started-christmas|crossed-north-gate|santa-outfit|letter-found)-v1$/.test(k));
+  if(!christmas&&localStorage.getItem('usapon-halloween-machi-v1')!==null)/* xmas-test: no redirect */
+}catch(e){}})();
+</script>
+<script>
+// Test build: with ?movies the progress lives only in memory, so watching scenes never changes the real save.
+if(new URLSearchParams(location.search).has('movies'))try{
+  const m=new Map();
+  Object.defineProperty(window,'localStorage',{configurable:true,value:{
+    getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>{m.set(k,String(v));},removeItem:k=>{m.delete(k);},
+    clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size;}}});
+}catch{}
+</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mk-camera" viewBox="0 0 48 48"><path class="mk-k mk-fp" d="M7.6 17.8c0-2.7 1.6-4.1 4.3-4.1h5l2.6-3.9h8.7l2.6 3.9h5c2.7 0 4.3 1.4 4.3 4.1v15.6c0 2.8-1.7 4.3-4.3 4.3H11.9c-2.7 0-4.3-1.5-4.3-4.3z"/><circle class="mk-k mk-fa" cx="24.2" cy="26" r="7.6"/></symbol>
+  <symbol id="mk-jump" viewBox="0 0 48 48"><ellipse class="mk-k mk-fb" cx="24" cy="40" rx="10" ry="3.2"/><path class="mk-k mk-fa" d="M24 7.6c.9 0 1.6.4 2.1 1.1l8.3 11.3c.9 1.3 0 3.1-1.6 3.1h-4.3v6.2c0 1.3-1.1 2.4-2.4 2.4h-4.2c-1.3 0-2.4-1.1-2.4-2.4v-6.2h-4.3c-1.6 0-2.5-1.8-1.6-3.1l8.3-11.3c.5-.7 1.2-1.1 2.1-1.1z"/></symbol>
+  <symbol id="mk-dash" viewBox="0 0 48 48"><path class="mk-k mk-fa" d="M13 12.4c-.8-1.1.4-2.5 1.6-1.9l16.6 9.6c1.4.8 1.4 2.8 0 3.6l-16.6 9.6c-1.2.6-2.4-.8-1.6-1.9l7.4-9.5c.4-.5.4-1.2 0-1.7z" transform="translate(5 1)"/><path class="mk-k" d="M5.5 17h6M3.5 24h7M5.5 31h6"/></symbol>
+</svg>
+<div id="village-loading" role="status">うさぽん村を読み込んでいます…</div>
+<main id="game" aria-label="うさぽん村 城下町の散策">
+  <canvas id="view" aria-label="城下町の3D画面"></canvas>
+  <header><h1>うさぽん村 <span>城下町</span></h1><p id="place">北門</p></header>
+  <nav class="village-chips" aria-label="散策メニュー">
+    <button id="mission-button" type="button" aria-label="ミッション" title="ミッション" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3.5M5 4h11.5l-2.5 4 2.5 4H5"/></svg><i id="mission-new" hidden>NEW</i></button>
+    <button id="album-button" type="button" aria-label="アルバム" title="アルバム"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 5.5c3-1 6-.5 9.5 1.5 3.5-2 6.5-2.5 9.5-1.5v13c-3-1-6-.5-9.5 1.5-3.5-2-6.5-2.5-9.5-1.5zM12 7v13"/></svg></button>
+    <button id="hint-button" type="button" aria-label="ヒント・いまのおねがい" title="ヒント・いまのおねがい"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><i class="chip-badge" aria-hidden="true"></i></button>
+    <button id="bag-button" type="button" aria-label="もちもの・おきがえ" title="もちもの"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6V5a4 4 0 0 1 8 0v1M6.5 6h11A2.5 2.5 0 0 1 20 8.5V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8.5A2.5 2.5 0 0 1 6.5 6zM8 14h8v4H8zM9.5 10.5h5"/></svg><i class="chip-badge" aria-hidden="true"></i></button>
+    <button id="menu-button" type="button" aria-label="せってい" title="せってい"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.6"/></svg><i class="chip-badge" aria-hidden="true"></i></button>
+  </nav>
+  <button id="mini-toggle" type="button" aria-label="地図を開く" aria-controls="map-panel" aria-expanded="false"><canvas id="village-mini" width="180" height="180"></canvas></button>
+  <button id="map-button" type="button" aria-label="地図の表示切り替え" title="地図" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-5.3 6-11a6 6 0 1 0-12 0c0 5.7 6 11 6 11zm0-8a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4z"/></svg></button>
+  <section id="map-panel" hidden aria-label="城下町の地図">
+    <canvas id="map" width="370" height="530"></canvas>
+    <button id="home" type="button">北門へ</button>
+  </section>
+  <div id="joystick" aria-label="移動"><i class="chev u"></i><i class="chev d"></i><i class="chev l"></i><i class="chev r"></i><div id="knob"></div></div>
+  <div id="tbtns">
+    <button class="tb" id="tbDash" type="button" aria-label="ダッシュ"><svg class="mk-ic" aria-hidden="true"><use href="#mk-dash"/></svg></button>
+    <button class="tb" id="tbJump" type="button" aria-label="ジャンプ"><svg class="mk-ic" aria-hidden="true"><use href="#mk-jump"/></svg></button>
+    <button class="tb" id="tbDown" type="button" aria-label="したへ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v13M6 13l6 6 6-6"/></svg></button>
+  </div>
+  <button id="photoBtn" type="button" aria-label="カメラモード"><svg class="mk-ic" aria-hidden="true"><use href="#mk-camera"/></svg></button>
+  <button id="viewpoint" type="button" hidden>景色を見る</button>
+  <button id="tailor-action" type="button" hidden></button>
+  <div id="tailor-fade" aria-hidden="true"></div>
+  <p id="help">WASD・矢印で歩く　Shiftでダッシュ　スペースでジャンプ　ドラッグで視点　Pでカメラ</p>
+  <div id="camUI">
+    <button class="cbtn" id="camBack" type="button" aria-label="カメラモードをおわる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div id="camTag">カメラモード</div>
+    <button class="cbtn" id="camShut" type="button" aria-label="シャッター"><i></i></button>
+    <button class="cbtn" id="camFlip" type="button" aria-label="じどりとふつうをきりかえ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-3M4 5v3.5h3.5"/><path d="M4 13a8 8 0 0 0 14.9 3M20 19v-3.5h-3.5"/></svg></button>
+    <button class="cbtn" id="camHelp" type="button" aria-label="カメラモードのせつめい">?</button>
+    <div id="camTour"></div>
+  </div>
+  <button id="santa-talk" type="button" hidden>いちごサンタとはなす</button>
+  <div id="hint-box" role="status" aria-live="polite">
+    <svg id="hint-arrow" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4 32 30 20 24 8 30z" fill="#ffe2a8" stroke="#34293b" stroke-width="2" stroke-linejoin="round"/></svg>
+    <span id="hint-text"></span>
+  </div>
+  <div class="modal" id="mSanta" role="dialog" aria-modal="true" aria-labelledby="santa-speaker">
+    <div id="santa-speech">
+      <p id="santa-speaker"></p>
+      <p id="santa-line" aria-live="polite"></p>
+      <div class="santa-choices"><button class="btn" id="santa-next" type="button">つぎへ</button><button class="btn sub" id="santa-later" type="button" hidden>あとでね</button></div>
+    </div>
+    <button id="santa-skip" type="button" hidden>スキップ</button>
+  </div>
+  <div id="season-actions">
+    <button id="north-guide" type="button" hidden>いちごサンタとはなす</button>
+    <button id="letter-lantern" type="button" hidden>スティックでランタンをともす</button>
+  </div>
+  <button id="winter-broom" type="button" aria-label="ほうきにのる" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 3.5 11 13m0 0c-2.2-1-5.2.2-7 3.2L3 21l4.8-1c3-1.8 4.2-4.8 3.2-7zM6.2 17.2 8.4 15M8 19.6l2.2-2.2"/></svg><span>ほうき</span></button>
+  <!-- Stick buttons: same look and labels as the Halloween village (2026/magic.js) -->
+  <button id="winter-wand" class="magic-button" type="button" aria-label="杖を装備する" title="杖を装備する" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 21 9-12m1-7 2 3 4 .5-3 2.5.6 4-3.6-2-3.5 2 .6-4L8 5.5 12 5z"/></svg></button>
+  <button id="wand-spark" class="magic-button" type="button" aria-label="杖を振る・キラキラ" title="杖を振る・キラキラ" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4zM3 3v4M1 5h4"/></svg></button>
+  <button id="wand-fire" class="magic-button" type="button" aria-label="花火の魔法" title="花火の魔法" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7V2m0 20v-5M7 12H2m20 0h-5M8 8 4 4m16 16-4-4M8 16l-4 4M20 4l-4 4"/><circle cx="12" cy="12" r="2"/></svg></button>
+  <button id="wand-light" class="magic-button" type="button" aria-label="ひかりのたね" title="ひかりのたね" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2C8.4 7.6 6.2 10.7 6.2 14a5.8 5.8 0 0 0 11.6 0c0-3.3-2.2-6.4-5.8-10.8z"/><path class="seed-star" d="M12 10.4l.85 2.15L15 13.4l-2.15.85L12 16.4l-.85-2.15L9 13.4l2.15-.85z"/></svg><span id="wand-seed-badge" hidden></span></button>
+  <div class="modal" id="mItem" role="dialog" aria-modal="true" aria-labelledby="item-title">
+    <div class="sheet item-card">
+      <button class="card-x" id="item-x" type="button" aria-label="とじる">×</button>
+      <h2 id="item-title"></h2>
+      <div id="item-picture" aria-hidden="true"></div>
+      <p id="item-text"></p>
+      <button class="btn" id="item-close" type="button">わかった</button>
+    </div>
+  </div>
+  <div id="season-fade"></div>
+  <div id="toast" role="status"></div>
+  <div id="flash"></div>
+  <p id="status" role="status">城下町を読み込み中…</p>
+
+  <div class="modal" id="mPhoto">
+    <div class="sheet" id="photoSheet">
+      <img id="photoImg" alt="撮影した写真">
+      <p id="photoNote" role="status"></p>
+      <button type="button" class="link" id="btnFrameTog" hidden>わくを つける</button>
+      <div class="actions">
+        <button class="btn" id="btnSave" type="button">ダウンロード</button>
+        <button class="btn sub" id="btnRetake" type="button">つづけてとる</button>
+        <button class="btn sub" id="btnCamEnd" type="button">カメラをおわる</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="mAlbumList">
+    <div class="sheet" id="albumListSheet">
+      <h2>アルバム</h2>
+      <div id="albumPages" role="tablist"><button type="button" class="on" data-page="photos" role="tab" aria-selected="true">しゃしん</button><button type="button" data-page="postcards" role="tab" aria-selected="false">クリスマスのはがき <span id="postcardCount"></span></button></div>
+      <div id="albumPhotos">
+      <div id="albumChips"></div>
+      <div id="albumGrid"></div>
+      <p id="albumEmpty" hidden>まだ写真がないよ。カメラのボタンで とってみよう</p>
+      <p class="small">この端末のブラウザに 季節ごとに新しい順で60まいまで のこります（★は のこります）</p>
+      </div>
+      <div id="albumPostcards" hidden>
+        <p class="pc-lead">いちごサンタを お家に とどけると、お礼の はがきが もらえるよ</p>
+        <div id="postcardGrid"></div>
+        <button type="button" class="btn pc-ending-btn" id="btnPostcardsEnding" hidden>エンディング絵本を もういちど 見る</button>
+      </div>
+      <div class="actions"><button class="btn sub" id="btnAlbumListClose" type="button">とじる</button></div>
+    </div>
+  </div>
+
+  <div class="modal" id="mAlbum">
+    <div class="sheet" id="albumSheet">
+      <img id="albumImg" alt="アルバムの写真">
+      <p id="albumCap"></p>
+      <div class="actions">
+        <button class="btn sub" id="btnAlbumFav" type="button">☆ お気に入り</button>
+        <button class="btn" id="btnAlbumSave" type="button">ダウンロード</button>
+        <button class="btn sub" id="btnAlbumDel" type="button">ゴミ箱</button>
+        <button class="btn sub" id="btnAlbumClose" type="button">もどる</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="mPostcard">
+    <div class="sheet" id="postcardSheet">
+      <div class="pc-stage"><button type="button" class="pc-card" id="postcardCard" aria-label="はがきを うらがえす">
+        <div class="pc-face pc-front"><img id="postcardFront" alt=""></div>
+        <div class="pc-face pc-back" id="postcardBack"></div>
+      </button></div>
+      <p id="postcardCap"></p>
+      <div class="actions">
+        <button class="btn" id="btnPostcardFlip" type="button">うらがえす</button>
+        <button class="btn sub" id="btnPostcardClose" type="button">もどる</button>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" id="postcardGet" hidden><img alt=""><span><b>おれいの はがき GET！</b><em></em></span></button>
+
+  <button type="button" id="missionGet" hidden><span class="mg-icon"></span><span><b></b><em></em></span></button>
+
+  <div class="modal" id="mMissions">
+    <div class="sheet" id="missionSheet">
+      <h2>ミッション <span id="missionCount"></span></h2>
+      <p class="small">やらなくても だいじょうぶ。クリアすると ごほうびが もらえるよ。</p>
+      <ul id="missionList"></ul>
+      <p class="small" id="missionMore" hidden>いちごサンタを 送りとどけていくと、ふえるかも…？</p>
+      <div class="actions"><button class="btn" id="btnMissionClose" type="button">とじる</button></div>
+    </div>
+  </div>
+
+  <div class="modal" id="mMenu" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+    <div class="sheet" id="menuSheet">
+      <h2 id="menu-title">メニュー</h2>
+      <div id="menuTabs">
+        <button type="button" data-mt="bag" class="on">もちもの</button>
+        <button type="button" data-mt="help">せってい</button>
+      </div>
+      <div class="mp on" data-mt="bag">
+        <section class="menu-sec">
+          <div class="menu-head"><h3>いちごサンタのおてつだい</h3><span id="menu-santa-count">0 / 9</span></div>
+          <div id="menu-santa-dots" aria-hidden="true"></div>
+          <p class="small" id="menu-santa-note"></p>
+        </section>
+        <section class="menu-sec">
+          <div class="menu-head"><h3>もちもの・おきがえ</h3><span class="menu-sub">えらぶと つかいかた</span></div>
+          <div id="menu-item-list" class="menu-items"></div>
+          <div id="menu-broom-style" class="menu-choices" hidden></div>
+        </section>
+      </div>
+      <div class="mp" data-mt="help">
+        <label id="bgm-row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>おんがく</span><input id="bgm-volume" type="range" min="0" max="100" step="1" aria-label="BGMの音量"><button id="bgm-mute" type="button" aria-label="BGMをけす">けす</button></label>
+        <details class="menu-qa"><summary>あそびかた・Q&amp;A</summary>
+        <div id="helpTabs"><button type="button" data-t="pc">パソコン</button><button type="button" data-t="sp">スマホ</button></div>
+        <div class="hp" data-t="pc">
+          <p><b>WASD・矢印</b> あるく　<b>Shift</b> ダッシュ　<b>スペース</b> ジャンプ</p>
+          <p><b>ドラッグ</b> 見るむき　<b>ホイール</b> ちかく・とおく</p>
+          <p><b>P</b> カメラモード（もう一度 P でシャッター）　<b>V</b> じどり　<b>Esc</b> とじる</p>
+          <p><b>Q</b> ほうきにのる・おりる（<b>Space</b> うえへ ／ <b>C</b> したへ）</p>
+        </div>
+        <div class="hp" data-t="sp">
+          <p><b>左下の丸</b> あるく（外まで引っぱると スタスタ）</p>
+          <p><b>右下のボタン</b> ダッシュ・ジャンプ・カメラ・どうぐ</p>
+          <p><b>画面をドラッグ</b> 見るむき　<b>2本指</b> ちかく・とおく</p>
+        </div>
+        <p class="small">右上の <b>電球</b> を押すと、いまのおねがいや ヒントが出ます。案内中は 目的地の家まで 道がキラキラ光ります。</p>
+        <p class="small">「景色を見る」が出たら、その場所のながめを ゆっくり見られます。写真や お礼のはがきは「アルバム」に のこります。</p>
+        </details>
+        <div class="actions"><button class="btn sub" id="btnWinterReset" type="button">はじめからやり直す</button><button class="btn sub" id="btnTourReplay" type="button">カメラのせつめいを見る</button><button class="btn sub" id="btnEndingReplay" type="button" hidden>エンディングを もういちど 見る</button></div>
+      </div>
+      <div class="actions"><button class="btn" id="btnMenuClose" type="button">とじる</button></div>
+    </div>
+  </div>
+</main>
+<script src="./christmas-music.js"></script>
+<script src="./winter-audio.js"></script>
+<script src="./season-album-store.js"></script>
+<script src="./santa-guide.js"></script>
+<script src="./season-tools.js"></script>
+<script src="./winter-coins.js"></script>
+<script type="module" src="./game.js"></script>
+<script>
+(()=>{
+  // Two taps so a stray tap does not erase the progress. Photos stay.
+  const button=document.querySelector('#btnWinterReset');
+  let armed=false,timer=0;
+  button.addEventListener('click',()=>{
+    if(!armed){
+      armed=true;button.textContent='もう一度おすと はじめから';
+      clearTimeout(timer);timer=setTimeout(()=>{armed=false;button.textContent='はじめからやり直す';},3000);
+      return;
+    }
+    window.VillageSeasons.resetWinter();
+    location.reload();
+  });
+})();
+</script>
+</body>
+</html>

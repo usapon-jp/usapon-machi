@@ -1,0 +1,286 @@
+/* Ported from the Halloween 2026 game: touch controls, camera mode, photo / album / help cards.
+   Colours follow the winter town (plum + cream); the touch buttons use the Halloween "white, see-through" look. */
+:root { --plum:#34293bd9; --cream:#fff9eb; --ink:#563a43; --line:#f7ded49c; --warm:#ffe2a8; }
+
+/* ---------- touch controls ---------- */
+#joystick { width:118px; height:118px; left:max(22px,env(safe-area-inset-left)); bottom:max(26px,env(safe-area-inset-bottom));
+  background:rgba(255,255,255,.06); border:1.5px solid rgba(255,255,255,.5); }
+#knob { width:46px; height:46px; top:50%; left:50%; margin:-23px 0 0 -23px; background:rgba(255,255,255,.45); border:1.5px solid rgba(255,255,255,.8);
+  transition:background .12s,border-color .12s; }
+#joystick.act { border-color:rgba(255,226,168,.85); }
+#joystick.act #knob { background:rgba(255,226,168,.7); border-color:var(--warm); box-shadow:0 0 12px rgba(255,226,168,.55); }
+#joystick.fast { box-shadow:0 0 0 4px rgba(255,226,168,.25); }
+#joystick .chev { position:absolute; width:8px; height:8px; border:solid rgba(255,255,255,.55); border-width:0 2px 2px 0; pointer-events:none; }
+#joystick .chev.u { top:9px; left:50%; margin-left:-4px; transform:rotate(-135deg); }
+#joystick .chev.d { bottom:9px; left:50%; margin-left:-4px; transform:rotate(45deg); }
+#joystick .chev.l { left:9px; top:50%; margin-top:-4px; transform:rotate(135deg); }
+#joystick .chev.r { right:9px; top:50%; margin-top:-4px; transform:rotate(-45deg); }
+
+#tbtns { display:none; }
+.tb,#photoBtn { position:absolute; display:grid; place-items:center; padding:0; border-radius:50%; min-width:0; min-height:0;
+  background:rgba(255,255,255,.14); border:1.5px solid rgba(255,255,255,.6); color:#fff; box-shadow:0 0 0 1px rgba(0,0,0,.14);
+  -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px); touch-action:manipulation; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; }
+.tb:active,.tb.hold,#photoBtn:active { background:rgba(255,226,168,.38); border-color:var(--warm); box-shadow:0 0 0 1px rgba(0,0,0,.14),0 0 14px rgba(255,226,168,.55); }
+.mk-ic { width:30px; height:30px; }
+.mk-k { stroke:#fff; stroke-width:2.4; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+.mk-fp,.mk-fa,.mk-fb { fill:rgba(255,255,255,.22); }
+#tbDash { width:62px; height:62px; right:max(20px,env(safe-area-inset-right)); bottom:max(28px,calc(env(safe-area-inset-bottom) + 22px)); }
+#tbJump { width:54px; height:54px; right:calc(max(20px,env(safe-area-inset-right)) + 74px); bottom:max(22px,calc(env(safe-area-inset-bottom) + 16px)); }
+#photoBtn { width:54px; height:54px; right:calc(max(20px,env(safe-area-inset-right)) + 4px); bottom:max(104px,calc(env(safe-area-inset-bottom) + 98px)); }
+#tbDash .mk-ic { width:34px; height:34px; }
+/* desktop: only the camera button (keys do the rest) */
+#photoBtn { right:max(16px,env(safe-area-inset-right)); bottom:max(16px,env(safe-area-inset-bottom)); background:var(--plum); border-color:var(--line); }
+@media(pointer:coarse) {
+  #tbtns { display:block; }
+  #photoBtn { right:calc(max(20px,env(safe-area-inset-right)) + 4px); bottom:max(104px,calc(env(safe-area-inset-bottom) + 98px)); background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.6); }
+  #help { display:none; }
+  #viewpoint { bottom:max(170px,calc(env(safe-area-inset-bottom) + 164px)); right:12px; }
+}
+@media (orientation:landscape) and (max-height:540px) {
+  #joystick { width:100px; height:100px; left:max(28px,env(safe-area-inset-left)); bottom:max(18px,env(safe-area-inset-bottom)); }
+  #knob { width:40px; height:40px; margin:-20px 0 0 -20px; }
+  #tbDash { width:54px; height:54px; bottom:max(18px,env(safe-area-inset-bottom)); }
+  #tbJump { width:48px; height:48px; right:calc(max(20px,env(safe-area-inset-right)) + 66px); bottom:max(14px,env(safe-area-inset-bottom)); }
+  @media(pointer:coarse){ #photoBtn { width:48px; height:48px; bottom:max(84px,calc(env(safe-area-inset-bottom) + 78px)); } }
+  @media(pointer:coarse){ #viewpoint { bottom:max(140px,calc(env(safe-area-inset-bottom) + 134px)); } }
+}
+
+/* ---------- toast / flash ---------- */
+#flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:30; transition:opacity .5s ease-out; }
+#flash.on { opacity:.9; transition:none; }
+
+/* ---------- camera mode ---------- */
+#camUI { display:none; position:absolute; inset:0; pointer-events:none; z-index:6; }
+#camUI>* { pointer-events:auto; }
+body.cammode #camUI { display:block; }
+body.cammode header, body.cammode nav, body.cammode #map-panel, body.cammode #tbtns, body.cammode #photoBtn,
+body.cammode #viewpoint, body.cammode #help { display:none !important; }
+.cbtn { position:absolute; margin:0; padding:0; min-width:0; min-height:0; display:grid; place-items:center; border-radius:50%; color:#fff;
+  border:1.5px solid rgba(255,255,255,.65); background:rgba(255,255,255,.14); box-shadow:0 0 0 1px rgba(0,0,0,.14);
+  -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px); touch-action:manipulation; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; }
+.cbtn:active { transform:scale(.92); }
+.cbtn svg { width:26px; height:26px; }
+#camBack { top:max(14px,env(safe-area-inset-top)); left:calc(16px + env(safe-area-inset-left)); width:46px; height:46px; }
+#camShut { bottom:max(30px,calc(env(safe-area-inset-bottom) + 24px)); left:50%; margin-left:-38px; width:76px; height:76px; border:5px solid #fff; background:rgba(255,255,255,.12); }
+#camShut i { display:block; width:48px; height:48px; border-radius:50%; background:#fff; }
+#camFlip { bottom:max(44px,calc(env(safe-area-inset-bottom) + 38px)); right:calc(16px + env(safe-area-inset-right)); width:54px; height:54px; }
+#camFlip svg { width:30px; height:30px; }
+body.selfie #camFlip { background:rgba(255,226,168,.42); border-color:var(--warm); }
+#camHelp { top:max(14px,env(safe-area-inset-top)); right:calc(16px + env(safe-area-inset-right)); width:40px; height:40px; font-size:18px; font-weight:800; }
+#camTag { position:absolute; top:max(22px,calc(env(safe-area-inset-top) + 8px)); left:50%; transform:translateX(-50%); padding:5px 14px; border-radius:999px;
+  background:rgba(0,0,0,.3); color:#fff; font-weight:800; font-size:13px; pointer-events:none; white-space:nowrap; }
+#camTour { position:absolute; inset:0; display:none; z-index:9; touch-action:none; }
+#camTour.on { display:block; }
+#camTour svg { position:absolute; left:0; top:0; pointer-events:none; }
+#camTour .ctl { position:absolute; color:#fff; font-size:14px; font-weight:800; line-height:1.45; white-space:pre-line; text-shadow:0 1px 4px #000; pointer-events:none; }
+#camTour .ctl.mid { left:50%; transform:translateX(-50%); text-align:center; width:max-content; max-width:90vw; }
+body.cammode #joystick { display:none; }
+@media(pointer:coarse) { body.cammode #joystick { display:block; } }
+@media (orientation:landscape) and (max-height:540px) {
+  #camShut { left:auto; bottom:auto; right:calc(22px + env(safe-area-inset-right)); top:50%; margin:-34px 0 0 0; width:68px; height:68px; border-width:4px; }
+  #camShut i { width:42px; height:42px; }
+  #camFlip { bottom:auto; right:calc(29px + env(safe-area-inset-right)); top:calc(50% + 52px); }
+}
+
+/* ---------- cards ---------- */
+.modal { position:absolute; inset:0; display:none; align-items:center; justify-content:center; box-sizing:border-box; z-index:20;
+  padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom)); background:rgba(40,26,46,.6); -webkit-user-select:none; user-select:none; }
+.modal.on { display:flex; }
+.sheet { width:min(460px,100%); max-height:100%; overflow:auto; box-sizing:border-box; padding:16px; border-radius:20px; background:#3b2e43f2; border:1px solid var(--line);
+  color:var(--cream); box-shadow:0 10px 40px #1d1222aa; text-align:center; }
+.sheet h2 { margin:2px 0 10px; font-size:17px; letter-spacing:.06em; }
+.sheet p { margin:8px 0; font-size:13px; line-height:1.7; }
+.sheet .small { font-size:11.5px; opacity:.8; }
+.sheet img { display:block; width:100%; max-height:58vh; object-fit:contain; border-radius:10px; background:#1d1422; }
+.actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:12px; }
+.btn { min-height:42px; padding:0 16px; border-radius:21px; background:#f8ead4; color:var(--ink); border:1px solid #fff4df; font-weight:800; }
+.btn.sub { background:#ffffff14; color:var(--cream); border-color:var(--line); font-weight:700; }
+.btn.armed { background:#7a1f3a; border-color:#ff9db8; color:#fff; }
+button.link { min-height:30px; background:none; border:0; color:var(--warm); text-decoration:underline; font-weight:700; }
+#photoNote.first { padding:8px 10px; border-radius:12px; background:rgba(255,226,168,.16); border:1px solid rgba(255,226,168,.55); color:var(--warm); font-weight:800; }
+#albumChips { display:flex; gap:6px; justify-content:center; margin-bottom:10px; }
+.ach { min-height:32px; border-radius:16px; }
+.ach.on { background:#f8ead4; color:var(--ink); }
+#albumGrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(88px,1fr)); gap:6px; }
+.at { position:relative; padding:0; min-height:0; aspect-ratio:1; border-radius:8px; overflow:hidden; border:1px solid var(--line); background:#1d1422; }
+.at img { width:100%; height:100%; object-fit:cover; display:block; border-radius:0; max-height:none; }
+.at i { position:absolute; right:4px; top:1px; color:#ffd36a; font-style:normal; font-size:15px; text-shadow:0 1px 3px #000; pointer-events:none; }
+#helpTabs,#menuTabs { display:flex; gap:6px; }
+#helpTabs button,#menuTabs button { flex:1; min-height:36px; }
+#helpTabs button.on,#menuTabs button.on { background:#f8ead4; color:var(--ink); font-weight:800; }
+#menuSheet .mp { display:none; margin-top:10px; }
+#menuSheet .mp.on { display:block; }
+#menuSheet .hp { display:none; text-align:left; margin-top:8px; }
+#menuSheet .hp.on { display:block; }
+#menuSheet b { color:var(--warm); }
+.menu-sec { text-align:left; background:rgba(255,255,255,.06); border:1px solid rgba(247,222,212,.22); border-radius:14px; padding:10px 12px; margin-bottom:10px; }
+.menu-sec h3 { margin:0; font-size:13px; color:var(--warm); letter-spacing:.04em; }
+.menu-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+.menu-sub { font-size:11px; opacity:.75; }
+#menu-santa-count { font-size:13px; font-weight:800; color:var(--cream); font-variant-numeric:tabular-nums; }
+#menu-santa-dots { display:flex; flex-wrap:wrap; gap:6px; margin:7px 0 4px; }
+#menu-santa-dots i { width:13px; height:13px; border-radius:50%; background:rgba(255,255,255,.14); border:1px solid rgba(247,222,212,.45); }
+#menu-santa-dots i.on { background:#ff7b93; border-color:#ffe3b8; box-shadow:0 0 8px rgba(255,123,147,.65); }
+.menu-choices { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.menu-choices button { flex:1; min-width:120px; min-height:38px; border-radius:12px; padding:6px 10px; font-size:12.5px; font-weight:700; background:rgba(255,255,255,.08); color:var(--cream); border:1px solid rgba(247,222,212,.38); }
+.menu-choices button.on { background:#f8ead4; color:var(--ink); border-color:#fff4df; font-weight:800; }
+.menu-items { display:grid; grid-template-columns:1fr; gap:6px; margin-top:8px; }
+.menu-item { display:flex; align-items:center; gap:10px; width:100%; text-align:left; min-height:46px; padding:8px 11px; border-radius:12px; background:rgba(255,255,255,.09); color:var(--cream); border:1px solid rgba(247,222,212,.4); }
+.menu-item:active { transform:scale(.98); }
+.menu-item.locked { opacity:.5; cursor:default; background:rgba(255,255,255,.04); border-style:dashed; }
+.menu-item-ic { flex:none; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; background:rgba(255,226,168,.16); color:var(--warm); }
+.menu-item-ic svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.menu-item-body { flex:1; min-width:0; }
+.menu-item-name { display:block; font-size:13px; font-weight:800; color:var(--cream); }
+.menu-item-sub { display:block; font-size:11.5px; opacity:.82; margin-top:1px; }
+.menu-item-chev { flex:none; font-size:11px; color:var(--warm); font-weight:800; }
+@media (orientation:landscape) and (max-height:540px) {
+  #photoSheet,#albumSheet { width:min(780px,100%); display:grid; grid-template-columns:minmax(0,1fr) 190px; gap:12px; align-items:center; }
+  #photoSheet img,#albumSheet img { grid-row:1 / span 3; max-height:78vh; }
+  #photoSheet .actions,#albumSheet .actions { flex-direction:column; align-items:stretch; margin-top:4px; }
+}
+
+/* narrow phones: five buttons on the right, so the title moves under them */
+@media (max-width:520px) {
+  nav { gap:4px; }
+  nav button { padding:0 8px; font-size:11.5px; min-width:38px; }
+  header { top:max(62px,calc(env(safe-area-inset-top) + 52px)); }
+  h1 { font-size:14px; }
+  #map-panel { top:max(62px,calc(env(safe-area-inset-top) + 52px)); }
+}
+
+#santa-talk { position:absolute; left:50%; transform:translateX(-50%); z-index:4;
+  bottom:max(61px,calc(env(safe-area-inset-bottom) + 50px));
+  width:max-content; max-width:calc(100% - 40px); margin:0;
+  background:#fff0dc; color:#5b303b; padding:0 16px; font-weight:800; box-shadow:0 4px 12px #38233359; }
+#hint-box { position:absolute; left:50%; transform:translate(-50%,-6px); z-index:5;
+  top:max(62px,calc(env(safe-area-inset-top) + 52px));
+  display:flex; align-items:center; gap:9px; padding:8px 15px 8px 12px; border-radius:18px;
+  background:#34293be8; color:#fff9eb; border:1px solid #f4dad19a; box-shadow:0 4px 16px #1e122466;
+  max-width:min(86vw,360px); width:max-content; pointer-events:none; opacity:0; transition:opacity .25s,transform .25s; }
+#hint-box.on { opacity:1; transform:translate(-50%,0); }
+#hint-box.no-arrow #hint-arrow { display:none; }
+#hint-arrow { flex:none; width:26px; height:26px; transition:transform .12s linear; }
+#hint-text { font-size:12.5px; font-weight:700; line-height:1.45; white-space:pre-line; word-break:keep-all; overflow-wrap:anywhere; text-align:center; }
+body.cammode #hint-box, .santa-meeting-open #hint-box, #game:has(#mSanta.on) #hint-box { display:none; }
+@media (max-width:520px) {
+  #hint-box { top:max(60px,calc(env(safe-area-inset-top) + 50px)); max-width:calc(100vw - 120px); }
+}
+#mSanta { background:none; align-items:flex-end; padding-bottom:max(24px,env(safe-area-inset-bottom)); }
+#game:has(#mSanta.on) :is(nav,#map-panel,#joystick,#tbtns,#photoBtn,#viewpoint,#help) { visibility:hidden; }
+#santa-speech { width:min(375px,100%); padding:11px 14px; border-radius:20px; background:#fff3e5;
+  color:#57323b; border:1px solid #dcb2a4; box-shadow:0 5px 20px #35223767; text-align:center; }
+#santa-speaker { margin:0; color:#854951; font-size:12px; font-weight:800; }
+#santa-line { margin:5px 0 9px; font-size:clamp(14px,3.8vw,17px); line-height:1.55; white-space:pre-line; line-break:strict; }
+#santa-next,#santa-later { padding-inline:17px; }
+.santa-choices { display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:center; }
+/* The answer that moves on (つぎへ / いいよ) always sits in the middle, where つぎへ was tapped line after line;
+   あとでね keeps to the left edge, small, so a quick extra tap in the middle never says "later" (フミオ 2026-12-05). */
+#santa-next { grid-column:2; }
+#santa-later { grid-column:1; grid-row:1; justify-self:start; font-size:13px; padding:7px 12px; }
+#santa-later { background:#fff; color:#57323b; border-color:#dcb2a4; }
+#santa-next:focus-visible,#santa-talk:focus-visible { outline-color:#7b3e51; }
+#santa-skip { position:absolute; right:max(12px,env(safe-area-inset-right));
+  bottom:max(12px,env(safe-area-inset-bottom)); }
+#mSanta [hidden] { display:none; }
+@media(pointer:coarse) {
+  #santa-talk { bottom:max(129px,calc(env(safe-area-inset-bottom) + 115px)); }
+}
+
+#season-actions { position:absolute; bottom:max(61px,calc(env(safe-area-inset-bottom) + 50px)); left:50%; transform:translateX(-50%); display:flex; flex-direction:column; gap:6px; align-items:center; z-index:4; }
+@media(pointer:coarse) { #season-actions { bottom:max(129px,calc(env(safe-area-inset-bottom) + 115px)); } }
+#season-actions button { background:#fff0dc; color:#5b303b; padding:0 16px; min-height:42px; font:inherit; font-weight:800; border:1px solid #e6c9b5; border-radius:18px; white-space:nowrap; box-shadow:0 4px 12px #38233359; }
+#season-fade { position:fixed; inset:0; z-index:9999; background:#201829; opacity:0; pointer-events:none; transition:opacity .22s; }
+#season-fade.active { opacity:1; pointer-events:auto; }
+#tailor-fade { position:absolute; inset:0; z-index:9999; background:#302338; opacity:0; pointer-events:none; transition:opacity .20s; }
+#tailor-fade.active { opacity:1; pointer-events:auto; }
+#tailor-action { position:absolute; left:50%; bottom:max(62px,calc(env(safe-area-inset-bottom) + 48px));
+  transform:translateX(-50%); z-index:5; min-height:44px; background:#fff0dc; color:#603541; font-weight:800;
+  padding:0 15px; box-shadow:0 4px 12px #38233359; white-space:nowrap; }
+body.tailor-inside :is(#map-button,#mini-toggle,#map-panel,#tbDash,#tbJump,#tbDown,#help) { display:none; }
+@media(pointer:coarse) {
+  #tailor-action { bottom:max(117px,calc(env(safe-area-inset-bottom) + 103px)); }
+}
+@media(prefers-reduced-motion:reduce) {
+  #tailor-fade { transition:none; }
+}
+
+#game header { top:max(12px,env(safe-area-inset-top)); left:calc(16px + env(safe-area-inset-left)); }
+#game header h1{font-size:clamp(13px,3vw,18px)}
+#mini-toggle{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 46px);left:calc(16px + env(safe-area-inset-left));width:108px;height:108px;padding:0;border-radius:14px;overflow:hidden;background:#1b1238;box-shadow:0 1px 5px #0004}
+#village-mini{display:block;width:100%;height:100%;opacity:.92}
+#map-panel{left:calc(16px + env(safe-area-inset-left));right:auto;z-index:5;max-height:calc(100% - 200px);overflow:auto}
+body.cammode #mini-toggle{display:none}
+#game:has(#mSanta.on) #mini-toggle{visibility:hidden}
+@media(max-width:520px){
+  #game header h1{font-size:12px;letter-spacing:0}
+  #game header p{font-size:11px}
+  #mini-toggle{width:84px;height:84px;left:calc(12px + env(safe-area-inset-left))}
+  #map-panel{left:calc(12px + env(safe-area-inset-left))}
+}
+#mini-toggle[hidden]{display:none}
+#map-panel #home{display:block;margin:7px auto}
+@media(pointer:coarse) and (min-height:541px){
+  #tbDash{width:66px;height:66px;right:calc(13px + env(safe-area-inset-right));bottom:max(21px,calc(env(safe-area-inset-bottom) + 15px))}
+  #tbJump{width:56px;height:56px;right:calc(98px + env(safe-area-inset-right));bottom:max(26px,calc(env(safe-area-inset-bottom) + 20px))}
+  #photoBtn{width:62px;height:62px;right:calc(15px + env(safe-area-inset-right));bottom:max(103px,calc(env(safe-area-inset-bottom) + 97px))}
+}
+#winter-broom{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 104px);width:62px;height:62px;display:grid;place-content:center;justify-items:center;gap:2px;padding:0;border-radius:50%;border:3px solid #e8d4ff;background:linear-gradient(#a886ee,#6741ad);color:white;box-shadow:0 2px 9px #63468366}
+#winter-broom svg{width:27px;height:27px}
+#winter-broom span{font-size:10px;font-weight:800}
+#winter-broom[hidden],.santa-meeting-open #winter-broom,body.cammode #winter-broom{display:none}
+@media(pointer:coarse){
+  #winter-broom{width:56px;height:56px;right:calc(75px + env(safe-area-inset-right));bottom:max(83px,calc(env(safe-area-inset-bottom) + 77px));border-width:1.5px;background:#ffffff26}
+  #winter-broom span{display:none}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:540px){
+  #winter-broom{width:46px;height:46px;right:calc(84px + env(safe-area-inset-right));bottom:max(76px,calc(env(safe-area-inset-bottom) + 70px))}
+}
+
+/* Broom: down button only while flying; the jump button shows an up arrow (as in the Halloween village). */
+#tbDown { width:48px; height:48px; right:calc(max(20px,env(safe-area-inset-right)) + 140px); bottom:max(18px,calc(env(safe-area-inset-bottom) + 12px)); }
+#tbDown svg { width:26px; height:26px; }
+body:not(.flying) #tbDown { display:none; }
+body.flying #tbJump .mk-ic { display:none; }
+body.flying #tbJump::after { content:''; width:26px; height:26px; background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V6M6 11l6-6 6 6'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V6M6 11l6-6 6 6'/%3E%3C/svg%3E") center/contain no-repeat; }
+/* Item card: what Piyo got and how to use it. */
+.item-card { text-align:center; background:#fff4e6; color:#57323b; border-color:#e5c3ae; }
+.item-card h2 { color:#7b3e51; }
+.item-card p { white-space:pre-line; font-size:14px; word-break:keep-all; overflow-wrap:anywhere; } /* break only at the spaces between words */
+#item-picture svg { width:100%; max-width:320px; height:auto; display:block; margin:4px auto; }
+
+/* ひかりのたね: small seed count badge on the circular seed button. */
+#wand-seed-badge{position:absolute;right:-4px;top:-4px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#ffe2a8;color:#4f2b36;border:1.5px solid #34293b;font-size:10.5px;font-weight:900;display:grid;place-items:center;line-height:1;pointer-events:none;box-shadow:0 1px 4px #0005;opacity:1}
+#wand-seed-badge[hidden]{display:none}
+
+/* Stick buttons, as in the Halloween village (2026/magic.js): plain round glass buttons; placed by dockMagic() in christmas-season.js. */
+.magic-button{position:fixed;z-index:24;width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:50%;border:1.5px solid rgba(255,255,255,.75);background:rgba(255,255,255,.16);color:#fff;box-shadow:0 0 0 1px #0002;backdrop-filter:blur(2px);touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;min-width:0;min-height:0}
+.magic-button svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.magic-button[aria-pressed=true]{background:rgba(255,255,255,.36);box-shadow:0 0 0 2px #ffffff70,0 0 12px #ffe2a880}
+.magic-button:active{transform:scale(.94)}
+.magic-button.ready{animation:wandglow 1.1s ease-in-out infinite}
+@keyframes wandglow{50%{box-shadow:0 0 0 3px #fff3c4aa,0 0 16px #ffd27a}}
+#wand-light.idle{border-color:rgba(255,255,255,.52);background:rgba(255,255,255,.11)}
+#wand-light.idle svg{opacity:.66}
+#wand-light.can-light{background:rgba(255,232,168,.38);border-color:#fff2c2;color:#fff9e0;animation:seedpowan 1.65s ease-in-out infinite}
+#wand-light.can-light .seed-star{fill:#ffe796;stroke:#ffe796}
+@keyframes seedpowan{
+  0%,100%{transform:scale(1);box-shadow:0 0 0 1.5px rgba(255,235,170,.6),0 0 10px rgba(255,210,115,.55)}
+  50%{transform:scale(1.09);box-shadow:0 0 0 5px rgba(255,241,184,.58),0 0 22px 4px rgba(255,208,105,.92)}
+}
+#wand-light.lit{background:rgba(255,216,132,.34);border-color:#ffe39e;box-shadow:0 0 12px rgba(255,204,102,.62)}
+#wand-light.lit .seed-star{fill:#ffd97a;stroke:#ffd97a}
+@media(prefers-reduced-motion:reduce){
+  #wand-light.can-light{animation:none;box-shadow:0 0 0 3px rgba(255,241,184,.65),0 0 18px 2px rgba(255,208,105,.88)}
+}
+body.cammode .magic-button,.magic-button[hidden],.santa-meeting-open .magic-button,#game:has(#mSanta.on) ~ .magic-button{display:none!important}
+/* Broom on: orange, as in the Halloween village. */
+#winter-broom.on{background:linear-gradient(180deg,#ffa23d,#f06a14);border-color:#ffe2a8;box-shadow:0 3px 0 #a63f00,0 0 16px rgba(255,160,60,.7)}
+@media(pointer:coarse){#winter-broom.on{background:rgba(255,255,255,.34);border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.45),0 0 12px rgba(255,226,168,.7)}}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+  #santa-talk, #season-actions, #tailor-action {
+    bottom: max(16px, calc(env(safe-area-inset-bottom) + 12px));
+  }
+}

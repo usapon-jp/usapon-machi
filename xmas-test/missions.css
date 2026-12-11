@@ -1,0 +1,38 @@
+/* やってみよう（missions.js） */
+#mission-button{position:relative}
+#mission-button[hidden]{display:none}
+#mission-button.fresh{animation:mission-glow 1.2s ease-in-out infinite alternate}
+#mission-new{position:absolute;top:-7px;right:-10px;padding:1px 5px;border-radius:8px;background:#e23a4c;color:#fff;font:900 9px/1.3 sans-serif;font-style:normal;letter-spacing:.02em;border:1.5px solid #fff;pointer-events:none}
+#mission-new[hidden]{display:none}
+@keyframes mission-glow{from{box-shadow:0 0 0 #ffd36b00}to{box-shadow:0 0 12px 3px #ffd36bcc;background:#ffedcf55}}
+
+#missionSheet h2 span{font-size:12px;font-weight:800;color:#ffd36b;margin-left:6px}
+#missionList{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:7px;text-align:left}
+.m-row{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:13px;background:#ffffff10;border:1px solid var(--line)}
+.m-row.done{background:#ffd36b1c;border-color:#ffd36b66}
+.m-row.done .m-text b{opacity:.75}
+.m-icon{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#2a1f30}
+.m-icon svg,.mg-icon svg{width:22px;height:22px}
+.m-both{display:flex;align-items:center}
+.m-both svg{width:17px;height:17px}
+.m-both svg+svg{margin-left:-5px}
+.m-seed path{fill:#ffd36b;stroke:#fff4c8;stroke-width:.8}
+.m-coin circle{fill:#f2b93b;stroke:#b37a12;stroke-width:1}
+.m-coin .rim{fill:none;stroke:#ffe08a;stroke-width:1.2}
+.m-coin .star{fill:#fff3c4}
+.m-text{flex:1;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
+.m-text small{font-size:11px;opacity:.72;line-height:1.35}
+.m-prog{font-size:11px;color:#ffd36b;font-weight:800}
+.m-reward{flex:none;min-width:58px;text-align:center;font-size:10.5px;font-weight:800;line-height:1.35;color:#ffe3a6}
+.m-check{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#ffd36b;color:#4a2b37;font-style:normal;font-size:17px;font-weight:900}
+
+#missionGet{position:absolute;z-index:14;left:50%;top:max(58px,calc(env(safe-area-inset-top) + 52px));transform:translate(-50%,-16px) scale(.96);opacity:0;transition:opacity .3s,transform .35s cubic-bezier(.3,1.5,.5,1);
+  display:flex;align-items:center;gap:10px;padding:8px 16px 8px 8px;border-radius:16px;border:2px solid #ffe2a8;background:#fff6e8;color:#5a3438;box-shadow:0 6px 20px #0005;width:max-content;max-width:min(90vw,370px);text-align:left}
+#missionGet[hidden]{display:none}
+#missionGet.on{opacity:1;transform:translate(-50%,0) scale(1)}
+#missionGet .mg-icon{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:#3b2e43;animation:mission-pop .9s ease-in-out infinite alternate}
+#missionGet > span:last-child{display:flex;flex-direction:column;gap:2px}
+#missionGet b{font-size:14px;color:#a8323e}
+#missionGet em{font-style:normal;font-size:12px;font-weight:700;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
+@keyframes mission-pop{to{transform:scale(1.08) rotate(6deg)}}
+
