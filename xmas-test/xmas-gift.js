@@ -58,6 +58,7 @@ export const POP_CARDS=[
   {id:'bell',name:'真鍮の鐘のお家',front:pic('bell-house'),mark:'鐘のお家',letter:'鐘を ならして おいわい するよ。\nメリークリスマス！\nピヨちゃんに いいこと いっぱい！'},
   {id:'sparrow',name:'すずめのいるお家',front:pic('sorakun'),mark:'すずめのお家',letter:'すずめさんと いっしょに\nメリークリスマス！\nお城の そばから みまもってるよ。'}
 ];
+POP_CARDS.forEach((c,i)=>{c.no=i+1;c.of=POP_CARDS.length;});
 const dateText=ts=>{const d=new Date(ts);return d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate();};
 
 export function createXmasGift({hud,assets}){
