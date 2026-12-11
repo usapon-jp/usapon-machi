@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>うさぽん村 クリスマスのしめくくり（ためし版）</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="./gift-base.css"><link rel="stylesheet" href="./xmas-gift.css"></head>
+<body><div class="pv">
+<h1>12/25 の しめくくり ためし版</h1>
+<p>町の中の場面（いちごサンタが ツリーのそばで さそう所）は ぬいて、<br>ミニゲームと とびだすカードだけ 試せます。ここで もらったカードは 本番には のこりません。</p>
+<div class="row"><button class="xg-btn main" id="play">ほうきで あつめる</button><button class="xg-btn" id="cards">とびだす カード</button></div>
+<div class="row"><button class="xg-btn" id="one">カードを 1まい 見る</button><button class="xg-btn" id="reset">もらったカードを けす</button></div>
+</div><div id="toast"></div>
+<script type="module">
+import {createXmasGift,POP_CARDS} from './xmas-gift.js';
+import {openPopCard} from './pop-card.js';
+const toastEl=document.getElementById('toast');
+const hud={toast(m,ms=2600){toastEl.textContent=m;toastEl.style.display='block';clearTimeout(hud.t);hud.t=setTimeout(()=>toastEl.style.display='none',ms);}};
+const make=()=>createXmasGift({hud,assets:{piyo:'./assets/ending/piyo.png',santa:'./assets/ending/strawberry-santa.png'}});
+let gift=make();
+document.getElementById('play').onclick=()=>gift.play();
+document.getElementById('cards').onclick=()=>gift.gallery({canPlay:true,onPlay:()=>gift.play()});
+let k=0;document.getElementById('one').onclick=()=>{const c=POP_CARDS[k++%POP_CARDS.length];openPopCard(c,{fresh:true,dateText:'2026.12.25'});};
+document.getElementById('reset').onclick=()=>{try{localStorage.removeItem('usapon-winter-popcards-test')}catch{};gift=make();hud.toast('けしました');};
+</script></body></html>
