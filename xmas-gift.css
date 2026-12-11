@@ -59,11 +59,12 @@
 .xc-title em { font-style:normal; font-weight:900; font-size:calc(var(--w)*.034); color:#ffe7a8; }
 .xc-window { position:absolute; left:6.5%; right:6.5%; top:14.2%; bottom:19.5%; border-radius:calc(var(--w)*.035); overflow:hidden; background:#fbe7cc;
   box-shadow:0 0 0 calc(var(--w)*.008) #e0b263, 0 0 0 calc(var(--w)*.014) #fff3d4, inset 0 0 calc(var(--w)*.05) #9a5a2a55; transform:translateZ(0); }
-.xc-window canvas { position:absolute; pointer-events:none; }
-.xc-bgl { position:absolute; inset:0; }
-.xc-bgl img { position:absolute; left:-5%; top:-5%; width:110%; height:110%; object-fit:cover; pointer-events:none; }
-.xc-snow { inset:0; width:100%; height:100%; }
-.xc-near { left:-8%; top:-8%; width:116%; height:116%; }
+.xc-window { perspective:calc(var(--w) * 1.6); }
+.xc-scene { position:absolute; inset:0; transform-style:preserve-3d; }
+.xc-bgl,.xc-fgl { position:absolute; inset:0; transform-style:preserve-3d; pointer-events:none; }
+.xc-bgl img,.xc-fgl img,.xc-window canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.xc-bgl img { object-fit:cover; }
+.xc-fgl img { object-fit:fill; }
 .xc-holo { position:absolute; inset:0; mix-blend-mode:color-dodge; opacity:.18; pointer-events:none;
   background:linear-gradient(115deg,transparent 20%,#ff8fb8 35%,#ffe08a 45%,#8fe3ff 55%,#c79bff 65%,transparent 80%); background-size:250% 250%; }
 .xc-pop { position:absolute; left:4%; right:4%; bottom:5%; height:84%; display:flex; align-items:flex-end; justify-content:center; pointer-events:none; }

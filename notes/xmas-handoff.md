@@ -36,7 +36,8 @@
   ほうきの飛び方はもうある: `flying`、高さの段 `FLY_LEVELS`、屋根より上 `ROOF_CLEAR`、`up()` / `down()`、`flightHeight`、ツリーのそばの練習用の輪 `ring`（878行あたり）。
   `game.js` は `season.giftPlaying()` の間 描画の止め方を変えている。
 - `pop-card.js` / `xmas-gift.css` … とびだすカード（額縁・窓の中の層・雪・うら面の手紙）と、カードの後ろの雪の夜空。
-  窓の中の背景は `pop-card.js` の `BG_LAYERS`（奥から手前、`d` が傾けた時のずれ）。今は町の絵1まい（assets/popcards/bg-sky.webp）。
+  窓の中は小さな3Dの舞台: 層ごとに奥行き `z`（カードの幅が1、マイナスが奥）があり、傾けるとカメラが回って本当の遠近で見え方が変わる。
+  背景は `pop-card.js` の `BG_LAYERS`（奥から手前）、手前の飾りは `FG_LAYERS`。今は町の絵1まい（assets/popcards/bg-sky.webp）。
 
 ## やってほしいこと1: 3Dの町を飛ぶコース
 案（細かい所はおまかせ。迷ったらフミオさんに聞く）:
@@ -49,5 +50,5 @@
 
 ## やってほしいこと2: ナノバナナで町の絵をレイヤーに分ける
 - `notes/nanobanana/request.md` の文を、`notes/nanobanana/card-bg-source.png` を毎回つけて、MacのChromeで Gemini に1つずつ送る（APIは使わない。料金がかかるため）。
-- できた5まいを、このブランチの `assets/popcards/layers-raw/` に `1-sky.png` … `5-tree.png` の名前で入れて プッシュ。
-  マゼンタを透明にしてカードに組み込むのは クラウドのClaude がやる（プッシュしたら フミオさんに伝えてもらえればOK）。
+- できた6まい（5枚の層＋手前の飾り）を、このブランチの `assets/popcards/layers-raw/` に `1-sky.png` … `5-tree.png`、`6-front.png` の名前で入れて プッシュ。
+  まず本物の透明で頼み、透明にならない時だけマゼンタで頼み直す。マゼンタを透明にしてカードに組み込むのは クラウドのClaude がやる（プッシュしたら フミオさんに伝えてもらえればOK）。
