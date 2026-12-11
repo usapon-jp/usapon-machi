@@ -5,7 +5,7 @@
 // 保存: localStorage usapon-winter-popcards-v1 = {cardId: もらった時刻}、usapon-winter-broomgame-best = さいこう記録。
 // テスト: ?xmas で 日付に関係なく 12/25 の町に、?xmas&broomgame で すぐミニゲーム、?popcards で カードを ぜんぶ見る（保存しない）。
 import {createBroomGame} from './broom-game.js';
-import {openPopCard,buildPopCard} from './pop-card.js';
+import {openPopCard,buildPopCard} from './pop-card.js?v=2';
 
 // xmas-test: own keys so trying it here never gives cards in the real game, and the 12/25 scene is open now.
 const KEY='usapon-winter-popcards-test',BEST_KEY='usapon-winter-broomgame-best-test';
