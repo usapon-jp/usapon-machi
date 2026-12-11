@@ -315,7 +315,8 @@ async function play() {
     seeds:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z"/></svg>',
     coins:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m12 7.5 1.3 2.8 3 .3-2.3 2 .7 3-2.7-1.6-2.7 1.6.7-3-2.3-2 3-.3z"/></svg>',
     broom:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 11 13m0 0c-2.2-1-5.2.2-7 3.2L3 21l4.8-1c3-1.8 4.2-4.8 3.2-7z"/></svg>',
-    book:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 5.5c3-1 6-.5 9.5 1.5 3.5-2 6.5-2.5 9.5-1.5v13c-3-1-6-.5-9.5 1.5-3.5-2-6.5-2.5-9.5-1.5zM12 7v13"/></svg>'
+    book:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 5.5c3-1 6-.5 9.5 1.5 3.5-2 6.5-2.5 9.5-1.5v13c-3-1-6-.5-9.5 1.5-3.5-2-6.5-2.5-9.5-1.5zM12 7v13"/></svg>',
+    cards:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5Zm1.5 12.5c1.2-2.2 2.4-3.2 3.5-3.2s2.3 1 3.5 3.2M12 6.5l.8 1.6 1.7.2-1.3 1.2.4 1.7-1.6-.9-1.6.9.4-1.7-1.3-1.2 1.7-.2z"/></svg>'
   };
   function renderMenu(){
     const {done,total}=santa.counts();
@@ -343,7 +344,9 @@ async function play() {
       {kind:'broom',owned:season.hasBroom(),name:'まほうの ほうき',sub:'お空から 城下町を さんぽ',chev:'つかいかた ›',
         action:()=>{hud.closeModal('mMenu');season.showItemCard('broom',()=>hud.openMenu('bag'));}},
       ...(season.canReplayEnding()?[{kind:'book',owned:true,name:'クリスマスの 絵本',sub:'思い出の 飛び出す絵本を もういちど 見る',chev:'ひらく ›',
-        action:()=>{hud.closeModal('mMenu');season.replayEnding();}}]:[])
+        action:()=>{hud.closeModal('mMenu');season.replayEnding();}}]:[]),
+      ...(season.popCards.available()?[{kind:'cards',owned:true,name:'とびだす カード',sub:`あつめた カード ${season.popCards.count()}/${season.popCards.total}まい`,chev:'みる ›',
+        action:()=>{hud.closeModal('mMenu');season.popCards.open(()=>hud.openMenu('bag'));}}]:[])
     ];
     for(const item of items){
       const b=document.createElement('button');b.type='button';
@@ -696,11 +699,11 @@ async function play() {
       iconTutorial.update(rig.camMode||rig.eyeView||inTailor||tailorTransition||hud.anyModal()||
         santa.active()||season.meeting.active()||season.teaching()||
         postcards.announcing()||document.querySelector('#toast.on,#hint-box.on,#missionGet.on'));
-      if(!season.ending.active()){renderer.render(currentScene(),camera);wardrobe.renderPreview(renderer,currentScene(),player,dt);}
+      if(!season.ending.active()&&!season.giftPlaying()){renderer.render(currentScene(),camera);wardrobe.renderPreview(renderer,currentScene(),player,dt);}
       // Measure smoothness only during plain walking: loading a Santa or starting a scene makes one-off hitches
       // that used to drop the whole game to a blurry 1x for good.
       const calm=!(rig.camMode||rig.eyeView||inTailor||tailorTransition||hud.anyModal()||santa.active()||
-        season.meeting.active()||season.teaching()||season.celebration.active()||season.ending.active()||document.hidden);
+        season.meeting.active()||season.teaching()||season.celebration.active()||season.ending.active()||season.giftPlaying()||document.hidden);
       if(calm&&elapsed>0&&elapsed<1)perfAvg+=(elapsed-perfAvg)*.05;
       if(!calm){perfQuiet=1.5;perfTime=perfN=0;}
       else if(elapsed<=0);
