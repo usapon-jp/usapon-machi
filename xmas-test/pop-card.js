@@ -37,12 +37,18 @@ const motionNeedsButton=()=>matchMedia('(pointer:coarse)').matches&&typeof Devic
 
 function seeded(str){let h=2166136261;for(const ch of str)h=Math.imul(h^ch.charCodeAt(0),16777619);return ()=>((h=Math.imul(h^(h>>>15),2246822507)^Math.imul(h^(h>>>13),3266489909),(h>>>0)/4294967296));}
 function star(g,x,y,r,col){if(r<.3)return;g.fillStyle=col;g.beginPath();g.moveTo(x,y-r*2.2);g.quadraticCurveTo(x,y,x+r*2.2,y);g.quadraticCurveTo(x,y,x,y+r*2.2);g.quadraticCurveTo(x,y,x-r*2.2,y);g.quadraticCurveTo(x,y,x,y-r*2.2);g.fill();}
-// The picture behind the rabbits: layers of the in-game Christmas town, far to near.
-// d = how far the layer slides when the card tilts (minus = against the tilt, i.e. far away).
-// When the layered pictures (sky, castle, houses, tree) arrive, list them here from far to near.
+// The window is a small 3D stage: each layer stands at its own depth (z, in card widths; minus = far away),
+// and tilting the card turns the camera, so the far town and the near snow shift with real perspective.
+// When the layered pictures arrive, list them here from far to near (blur softens the far ones a little).
 const BG_LAYERS=[
-  {src:'bg-sky.webp',d:-3.5,pos:'50% 0'}
+  {src:'bg-sky.webp',z:-.6,pos:'50% 0',blur:0}
 ].map(l=>({...l,src:new URL('./assets/popcards/'+l.src,import.meta.url).href}));
+// Decorations in front of the rabbits, around the edge of the window (none yet).
+const FG_LAYERS=[].map(l=>({...l,src:new URL('./assets/popcards/'+l.src,import.meta.url).href}));
+const EYE=1.6;           // camera distance, in card widths
+const Z={snow:-.08,pop:0,near:.22};
+// a layer at depth z, scaled so it looks the same size as the window when the card is straight
+const place=(z,over=1)=>`translateZ(calc(var(--w) * ${z})) scale(${((EYE-z)/EYE*over).toFixed(4)})`;
 
 // One card. card: {id,name,front,letter,mark}. Returns {el,destroy,setFlip}.
 export function buildPopCard(card,{interactive=true,dateText=''}={}){
@@ -52,10 +58,13 @@ export function buildPopCard(card,{interactive=true,dateText=''}={}){
       <div class="xc-panel"></div>
       <div class="xc-title"><i></i><span></span><em></em></div>
       <div class="xc-window">
-        <div class="xc-bgl"></div>
-        <canvas class="xc-snow"></canvas>
-        <div class="xc-pop"><div class="xc-shadow"></div><img alt="" draggable="false"></div>
-        <canvas class="xc-near"></canvas>
+        <div class="xc-scene">
+          <div class="xc-bgl"></div>
+          <canvas class="xc-snow"></canvas>
+          <div class="xc-pop"><div class="xc-shadow"></div><img alt="" draggable="false"></div>
+          <canvas class="xc-near"></canvas>
+          <div class="xc-fgl"></div>
+        </div>
         <div class="xc-holo"></div>
       </div>
       <div class="xc-plate"><b>${TEXT.merry}</b><span></span></div>
@@ -67,7 +76,10 @@ export function buildPopCard(card,{interactive=true,dateText=''}={}){
       <p class="xc-to">${TEXT.to}</p><p class="xc-note"></p><p class="xc-from"></p>
     </div></div>`;
   const q=s=>el.querySelector(s);
-  for(const l of BG_LAYERS){const im=document.createElement('img');im.alt='';im.draggable=false;im.src=l.src;im.style.objectPosition=l.pos||'50% 50%';im.onerror=()=>{im.hidden=true;};q('.xc-bgl').append(im);}
+  const addLayers=(list,box,over)=>{for(const l of list){const im=document.createElement('img');im.alt='';im.draggable=false;im.src=l.src;
+    im.style.objectPosition=l.pos||'50% 50%';im.style.transform=place(l.z,over);if(l.blur)im.style.filter=`blur(${l.blur}px)`;
+    im.onerror=()=>{im.hidden=true;};q(box).append(im);}};
+  addLayers(BG_LAYERS,'.xc-bgl',1.18);addLayers(FG_LAYERS,'.xc-fgl',1.04);
   q('.xc-pop img').src=card.front;q('.xc-pop img').alt=card.name+'の カード';
   q('.xc-title span').textContent=card.name;
   q('.xc-title em').textContent=card.no?'No.'+String(card.no).padStart(2,'0'):'';
@@ -79,7 +91,8 @@ export function buildPopCard(card,{interactive=true,dateText=''}={}){
   // ---- motion ----
   let tx=0,ty=0,x=0,y=0,drag=null,lastInput=-1e9,raf=0,t0=performance.now(),flipped=false,alive=true,fa=0;
   const front=q('.xc-front'),back=q('.xc-back'),inner=q('.xc-inner'),win=q('.xc-window'),pop=q('.xc-pop'),holo=q('.xc-holo'),shine=q('.xc-shine');
-  const bgImgs=[...el.querySelectorAll('.xc-bgl img')],snowC=q('.xc-snow'),nearC=q('.xc-near');
+  const scene=q('.xc-scene'),snowC=q('.xc-snow'),nearC=q('.xc-near');
+  snowC.style.transform=place(Z.snow,1.1);pop.style.transform=place(Z.pop);nearC.style.transform=place(Z.near,1.2);
   const setInput=(nx,ny)=>{tx=Math.max(-1,Math.min(1,nx));ty=Math.max(-1,Math.min(1,ny));lastInput=performance.now();};
   if(interactive){
     el.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,tx,ty};el.setPointerCapture?.(e.pointerId);});
@@ -94,7 +107,7 @@ export function buildPopCard(card,{interactive=true,dateText=''}={}){
   const orient=(nx,ny)=>{if(!drag)setInput(nx,ny);};listeners.add(orient);
   const R=seeded(card.id||card.name||'x');
   const flakes=Array.from({length:30},()=>({x:R(),y:R(),r:.7+R()*1.5,v:.025+R()*.04,s:R()*6}));
-  const near=Array.from({length:14},()=>({x:R(),y:R(),r:.012+R()*.022,v:.05+R()*.06,s:R()*6}));
+  const near=Array.from({length:10},()=>({x:R(),y:R(),r:.01+R()*.018,v:.05+R()*.06,s:R()*6}));
   const twinkles=Array.from({length:10},()=>({x:.08+R()*.84,y:.08+R()*.7,t:R()*6,r:2.5+R()*3.5}));
   const fit=(c,w,h,d)=>{const W=Math.round(w*d),H=Math.round(h*d);if(c.width!==W||c.height!==H){c.width=W;c.height=H;return true;}return false;};
   function tick(now){
@@ -109,10 +122,8 @@ export function buildPopCard(card,{interactive=true,dateText=''}={}){
     front.style.visibility=showBack?'hidden':'';back.style.visibility=showBack?'':'hidden';
     inner.style.transform=`rotateX(${rotX}deg) rotateY(${rotY+fa}deg) translateZ(${Math.sin(fa/180*Math.PI)*-60}px)`;
     if(!showBack){
-      // the window: far layer moves against the tilt, the rabbits a little with it, the near sparkles most
-      BG_LAYERS.forEach((l,i)=>{bgImgs[i].style.transform=`translate3d(${l.d*x}%,${l.d*.7*y}%,0)`;});
-      pop.style.transform=`translate3d(${x*4}%,${y*2.5}%,0)`;
-      nearC.style.transform=`translate3d(${x*7}%,${y*5}%,0)`;
+      // the window's camera turns with the tilt: far layers slide one way, near snow the other
+      scene.style.transform=`rotateY(${x*7}deg) rotateX(${-y*5}deg)`;
       holo.style.backgroundPosition=`${50+x*50}% ${50+y*50}%`;
       front.style.backgroundPosition=`${50-x*40}% ${50-y*40}%`;
       shine.style.background=`radial-gradient(circle at ${50+x*45}% ${30+y*40}%,rgba(255,255,255,.42),rgba(255,255,255,0) 42%)`;
@@ -124,13 +135,17 @@ export function buildPopCard(card,{interactive=true,dateText=''}={}){
         for(const f of flakes){f.y+=f.v/60;if(f.y>1.04)f.y=-.04;f.s+=.02;
           const px=(f.x+Math.sin(f.s)*.02-x*.02)*w,py=(f.y-y*.015)*h;
           sg.globalAlpha=.85;sg.beginPath();sg.arc(px,py,f.r*w/300,0,7);sg.fill();}
-        const nw=w*1.16,nh=h*1.16;fit(nearC,nw,nh,d);
+        const nw=w,nh=h;fit(nearC,nw,nh,d);
         const ng=nearC.getContext('2d');ng.setTransform(d,0,0,d,0,0);ng.clearRect(0,0,nw,nh);
         // near snow: big soft flakes falling in front of everything
         for(const b of near){b.y+=b.v/60;if(b.y>1.08)b.y=-.08;b.s+=.015;
           const px=(b.x+Math.sin(b.s)*.04)*nw,py=b.y*nh,r=b.r*w;
+          // fade out over the middle of the window, where the rabbits' faces are
+          const fx=(px/nw-.5)/.26,fy=(py/nh-.4)/.22,face=Math.min(1,Math.max(0,(Math.hypot(fx,fy)-.7)/.5));
+          if(face<.02)continue;ng.globalAlpha=face;
           const g=ng.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.45,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');
           ng.fillStyle=g;ng.beginPath();ng.arc(px,py,r,0,7);ng.fill();}
+        ng.globalAlpha=1;
         ng.globalAlpha=1;
         for(const s of twinkles){const a=Math.max(0,Math.sin(t*2.2+s.t));if(a<.05)continue;
           star(ng,(s.x+.08)*w,(s.y+.08)*h,s.r*a*w/300,'rgba(255,250,215,'+a.toFixed(2)+')');}
