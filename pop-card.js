@@ -1,5 +1,5 @@
 // とびだす クリスマスカード（xmas-gift.js から使う）。
-// 3まいの絵を かさねた 2.5D のカード: 奥 = お空とお城、まんなか = 町とツリー（ゲームの中で撮影した絵）、
+// 絵を かさねた 2.5D のカード: 奥 = お城と町とツリー（ゲームの中の絵 ogp-christmas.jpg から切り出し）、
 // 手前 = ブッシュ・ド・ノエルの うさぎさん（看板の絵の 背景なし版）。そのあいだに 雪とキラキラを コードで描く。
 // かたむけると 奥ほど ゆっくり、手前ほど 大きく うごいて とびだして見える。うさぎさんの ふちは ひかる。
 // うごかし方: ゆび / マウスで なぞる、スマホを かたむける（iPhone は ボタンで 許可）。何もしないと ゆらゆら。
@@ -13,7 +13,6 @@ const TEXT={
   hint:'なぞると うごくよ'
 };
 const SKY=new URL('./assets/popcards/bg-sky.webp',import.meta.url).href;
-const TOWN=new URL('./assets/popcards/bg-town.webp',import.meta.url).href;
 
 let motionGranted=false;
 const listeners=new Set();
@@ -42,7 +41,6 @@ export function buildPopCard(card,{interactive=true,dateText=''}={}){
     <div class="xc-face xc-front">
       <div class="xc-clip">
         <img class="xc-l xc-sky" alt="" draggable="false">
-        <img class="xc-l xc-town" alt="" draggable="false">
         <canvas class="xc-snow"></canvas>
         <div class="xc-holo"></div>
       </div>
@@ -57,8 +55,7 @@ export function buildPopCard(card,{interactive=true,dateText=''}={}){
       <p class="xc-to">${TEXT.to}</p><p class="xc-note"></p><p class="xc-from"></p>
     </div></div>`;
   const q=s=>el.querySelector(s);
-  q('.xc-sky').src=SKY;q('.xc-town').src=TOWN;
-  for(const img of el.querySelectorAll('.xc-sky,.xc-town'))img.onerror=()=>{img.hidden=true;};
+  q('.xc-sky').src=SKY;q('.xc-sky').onerror=e=>{e.target.hidden=true;};
   q('.xc-pop img').src=card.front;q('.xc-pop img').alt=card.name+'の カード';
   q('.xc-plate span').textContent=card.name;
   q('.xc-stamp img').src=card.front;
@@ -67,7 +64,7 @@ export function buildPopCard(card,{interactive=true,dateText=''}={}){
   q('.xc-from').textContent=TEXT.from+(dateText?'\n'+dateText:'');
   // ---- motion ----
   let tx=0,ty=0,x=0,y=0,drag=null,lastInput=-1e9,raf=0,t0=performance.now(),flipped=false,alive=true,fa=0;
-  const front=q('.xc-front'),back=q('.xc-back'),inner=q('.xc-inner'),sky=q('.xc-sky'),town=q('.xc-town'),pop=q('.xc-pop'),holo=q('.xc-holo'),shine=q('.xc-shine'),snowC=q('.xc-snow');
+  const front=q('.xc-front'),back=q('.xc-back'),inner=q('.xc-inner'),sky=q('.xc-sky'),pop=q('.xc-pop'),holo=q('.xc-holo'),shine=q('.xc-shine'),snowC=q('.xc-snow');
   const setInput=(nx,ny)=>{tx=Math.max(-1,Math.min(1,nx));ty=Math.max(-1,Math.min(1,ny));lastInput=performance.now();};
   if(interactive){
     el.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,tx,ty};el.setPointerCapture?.(e.pointerId);});
@@ -95,8 +92,7 @@ export function buildPopCard(card,{interactive=true,dateText=''}={}){
     const showBack=Math.abs(((rotY+fa)%360+360)%360-180)<90;
     front.style.visibility=showBack?'hidden':'';back.style.visibility=showBack?'':'hidden';
     inner.style.transform=`rotateX(${rotX}deg) rotateY(${rotY+fa}deg) translateZ(${Math.sin(fa/180*Math.PI)*-60}px)`;
-    sky.style.transform=`translate3d(${-x*3}%,${-y*2.5}%,0) scale(1.12)`;
-    town.style.transform=`translate3d(${-x*7}%,${-y*5}%,0) scale(1.18)`;
+    sky.style.transform=`translate3d(${-x*5}%,${-y*3.5}%,0) scale(1.14)`;
     pop.style.transform=`translate3d(${x*9}%,${y*5}%,60px) scale(${1.02+Math.abs(x)*.03})`;
     holo.style.backgroundPosition=`${50+x*50}% ${50+y*50}%`;
     shine.style.background=`radial-gradient(circle at ${50+x*45}% ${35+y*40}%,rgba(255,255,255,.35),rgba(255,255,255,0) 45%)`;
