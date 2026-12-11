@@ -5,6 +5,9 @@
   "description": "ピヨちゃんと歩く、うさぽん村のクリスマス",
   "start_url": "./",
   "scope": "./",
+  "related_applications": [
+    {"platform": "webapp", "url": "./manifest.webmanifest", "id": "https://usapon-jp.github.io/"}
+  ],
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],
   "orientation": "any",

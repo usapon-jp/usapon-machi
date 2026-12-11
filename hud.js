@@ -9,7 +9,7 @@ export function createHud({coarse}) {
     const t=$('toast');t.textContent=message;t.classList.add('on');
     clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('on'),ms);
   }
-  const anyModal=()=>!!document.querySelector('.modal.on');
+  const anyModal=()=>!!document.querySelector('.modal.on, #pwa-install-guide[open]');
   function openModal(id){$(id).classList.add('on');resetStick();}
   function closeModal(id){$(id).classList.remove('on');}
 
