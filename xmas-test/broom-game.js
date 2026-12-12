@@ -1,3 +1,4 @@
+import {flightFlow,sparkField} from './flight-flow.js?v=12';
 import {wreath,fireworks} from './flight-art.js?v=10';
 import {prizes,decorate,trailFor,victory,PRIZE_TEXT} from './flight-prizes.js?v=10';
 import {controls,racer,night,raceText as text} from './flight-race.js?v=10';
@@ -36,14 +37,16 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
       }
       const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
       const smooth=(a,b,v)=>T.MathUtils.smootherstep(v,a,b);
-      let zoom=0,roll=0;
+      // Keep the rival and its pickup windows on the same scaled clock.
+      const pace=calm?1:1.7,limit=Math.ceil(60/pace);
+      let zoom=0,roll=0,speed=1;
       function follow(dt,center,dir,right,portrait){
         const low=smooth(.03,.12,u)*(1-smooth(.19,.32,u));
         const high=smooth(.31,.56,u)*(1-smooth(.70,.92,u));
         const above=smooth(.54,.71,u)*(1-smooth(.72,.86,u));
         const rise=smooth(.11,.20,u)*(1-smooth(.22,.32,u));
-        const pitch=calm?.39:.43-.39*low-.21*rise+.32*high+.64*above;
-        const distance=(portrait?10.3:7.25)+(calm?0:high*3.2+above*3.6-low*.8);
+        const pitch=calm?.39:.33-.31*low-.16*rise+.29*high+.66*above;
+        const distance=(portrait?10.3:7.25)+(calm?0:high*2.4+above*2.7-low*.9);
         const ahead=path.getPointAt(Math.min(1,u+.047)).sub(path.getPointAt(Math.max(0,u-.025)));
         ahead.y=0;ahead.normalize();
         const turn=ahead.dot(right);
@@ -56,19 +59,20 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
         camera.position.copy(anchor).addScaledVector(heading,-distance*Math.cos(pitch));
         camera.position.y+=distance*Math.sin(pitch);
         const target=anchor.clone().addScaledVector(heading,1.8*Math.sin(pitch));
-        target.y+=distance*(portrait?.135:.114)*Math.cos(pitch);
+        target.y+=distance*(portrait?.145:.158)*Math.cos(pitch);
         // Look up into the climb before Piyo reaches it.
-        if(!calm)target.y+=rise*1.25;
+        if(!calm)target.y+=rise*.88;
         camera.lookAt(target);
-        roll+=((calm?0:clamp(-turn*.24+bank*.16,-.105,.105))-roll)*(1-Math.exp(-3*dt));
+        roll+=((calm?0:clamp(-turn*.36+bank*.21,-.145,.145))-roll)*(1-Math.exp(-3*dt));
         camera.rotateZ(roll);
-        zoom+=((ctl.dash>0&&!calm?1:0)-zoom)*(1-Math.exp(-4*dt));
-        const desired=(portrait?65:56)+zoom*5+(calm?0:high*4);
+        zoom+=((calm?0:clamp((speed-1)*1.54,0,1))-zoom)*(1-Math.exp(-4*dt));
+        const desired=(portrait?65:56)+zoom*10+(calm?0:8-high*4);
         if(Math.abs(camera.fov-desired)>.01){camera.fov=desired;camera.updateProjectionMatrix();}
         return Math.asin(clamp((camera.position.y-target.y)/camera.position.distanceTo(target),-1,1));
       }
       const world=new T.Group(),ride=broom();
       scene.add(world);player.add(ride);
+      const flow=flightFlow(world,frame,length,calm);
       const sky=night(scene,world),trail=trailFor(world);
       const geo=new Set(),mats=new Map();
       function mesh(parent,g,color){
@@ -78,7 +82,7 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
       }
       const greenery=wreath(),face=new T.PlaneGeometry(4.52,4.52);
       geo.add(face);mats.set("wreath",greenery);
-      const cube=new T.BoxGeometry(),bead=new T.OctahedronGeometry(.12);
+      const cube=new T.BoxGeometry();
       const hoop=new T.TorusGeometry(1.72,.073,8,64);
       const star=new T.Shape();
       for(let i=0;i<10;i++){
@@ -87,7 +91,7 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
       }
       star.closePath();
       const starShape=new T.ExtrudeGeometry(star,{depth:.12,bevelThickness:.04,bevelSize:.04,bevelSegments:2});
-      const items=[],rings=[],sparks=[];
+      const items=[],rings=[],sparks=sparkField(world);
       function add(u,x,y,kind){
         const {p,right,dir}=frame(u),g=new T.Group();
         g.position.copy(p).addScaledVector(right,x);g.position.y+=y;
@@ -132,7 +136,7 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
         .catch(()=>{q('.summary').textContent=text.loadError;});
       function finish(result){
 
-        sky.dispose();trail.dispose();landed=false;snap=null;advance=null;
+        sparks.dispose();flow.dispose();sky.dispose();trail.dispose();landed=false;snap=null;advance=null;
         ai.actor.traverse(o=>{if(o.userData.original)o.material.dispose();});events.abort();ui.remove();document.body.classList.remove('gift-flight');
         player.remove(ride);scene.remove(world);
         geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());
@@ -144,16 +148,25 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
         const {kind,g}=item;
         if(kind==='star')ctl.stars=Math.min(3,ctl.stars+1);
         if(kind==='magnet')ctl.magnets=Math.min(3,ctl.magnets+1);
-        if(kind==='ring'){boost=1.25;bestCombo=Math.max(bestCombo,++combo);}
+        if(kind==='ring'){boost=.88;bestCombo=Math.max(bestCombo,++combo);}
         if(kind==='ring'&&combo%5===0)fever=5;
         const n=kind==='ring'?2:kind==='gold'?5:kind==='gift'?(fever?5:1):0;
         score+=n;flash=.8;
         q('strong').textContent=kind==='star'?text.star:kind==='magnet'?text.pull+' +1':kind==='ring'?text.chain(n,combo):'+'+n;
         sound(kind==='ring'?'sparkle':kind==='star'?'fanfare':'ping'+(score%14));
+        if(kind==='ring'&&!calm){
+          // Leave an expanding arc of sparks as the wreath passes the rider.
+          const {dir}=frame(u);
+          for(let i=0;i<32;i++){
+            const a=i*Math.PI/16;
+            const radial=new T.Vector3(Math.cos(a),Math.sin(a),0).applyQuaternion(g.quaternion);
+            const p=g.position.clone().addScaledVector(radial,1.8);
+            sparks.add(p,radial.multiplyScalar(6).addScaledVector(dir,-8),.49,i%4?.43:.78);
+          }
+        }
         for(let i=0;i<14;i++){
-          const s=mesh(world,bead,i%2?0xffdd5b:0xfffbee);
-          s.position.copy(g.position);
-          sparks.push({s,v:new T.Vector3(Math.random()-.5,Math.random()-.35,Math.random()-.5).multiplyScalar(8),life:.58});
+          const v=new T.Vector3(Math.random()-.5,Math.random()-.35,Math.random()-.5).multiplyScalar(8);
+          sparks.add(g.position.clone(),v,.58,i%3?.37:.72);
         }
         item.done=true;g.visible=false;
       }
@@ -161,18 +174,19 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
         if(result){celebrate(dt);return;}
         if(running){
           elapsed+=dt;
-          ai.step(dt,level,u,elapsed);
+          ai.step(dt*pace,level,u,elapsed*pace);
           boost=Math.max(0,boost-dt);fever=Math.max(0,fever-dt);flash-=dt;
           ctl.magnet=Math.max(0,ctl.magnet-dt);ctl.dash=Math.max(0,ctl.dash-dt);
-          const speed=1+boost*.26+(ctl.dash?.34*ctl.power:0);
-          u=Math.min(1,u+dt*speed/59);
+          const thrust=1+.31*smooth(0,.68,boost)+(ctl.dash?.32+.17*(ctl.power-1):0);
+          speed+=(thrust-speed)*(1-Math.exp(-dt*(thrust>speed?10:5)));
+          u=Math.min(1,u+dt*pace*speed/59);
           const keys=ctl.keys;
           const vx=ctl.sx+keys.has('ArrowRight')-keys.has('ArrowLeft');
           const vy=ctl.sy+keys.has('ArrowUp')-keys.has('ArrowDown');
-          tx=clamp(tx+dt*vx*4.9,-3,3);ty=clamp(ty+dt*vy*4.9,-2.6,2.6);
+          tx=clamp(tx+dt*vx*5.8,-3,3);ty=clamp(ty+dt*vy*5.8,-2.6,2.6);
           const target=rings.find(o=>!o.done);
-          if(target&&target.u-u<.014&&Math.hypot(tx-target.x,ty-target.y)<1.1&&!vx&&!vy){
-            tx+=(target.x-tx)*Math.min(1,dt*2);ty+=(target.y-ty)*Math.min(1,dt*2);
+          if(target&&target.u-u<.021&&Math.hypot(tx-target.x,ty-target.y)<1.26&&!vx&&!vy){
+            tx+=(target.x-tx)*Math.min(1,dt*3.4);ty+=(target.y-ty)*Math.min(1,dt*3.4);
           }
           x+=(tx-x)*(1-Math.exp(-14*dt));y+=(ty-y)*(1-Math.exp(-14*dt));
           bank+=(-vx*.27-bank)*(1-Math.exp(-7*dt));
@@ -180,7 +194,7 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
         const {p,dir,right}=frame(u),portrait=camera.aspect<1;
         const center=p.clone().addScaledVector(right,x);center.y+=y;
         player.position.copy(center);player.position.y-=.8;
-        player.rotation.set(ctl.dash ? .16 : 0,Math.atan2(dir.x,dir.z),bank,'YXZ');
+        player.rotation.set(calm?0:.06+.22*zoom,Math.atan2(dir.x,dir.z),bank,'YXZ');
         sky.light.position.copy(center);sky.light.position.y+=2;
         decorate(ride,prizes.style);
         trail(player.position,dt,running&&(prizes.trail||!!ctl.dash||!!fever),ctl.dash>0&&ctl.power===3);
@@ -192,6 +206,7 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
           }
         }
         const viewPitch=follow(dt,center,dir,right,portrait);
+        flow.update(u,zoom,camera.aspect,running);
         for(const item of items){
           const {g,kind}=item;if(item.done)continue;
           const delta=(item.u-u)*length;
@@ -216,11 +231,7 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
             else if(delta < -3){item.done=true;g.visible=false;}
           }
         }
-        for(let i=sparks.length-1;i>=0;i--){
-          const a=sparks[i];a.life-=dt;a.s.position.addScaledVector(a.v,dt);a.v.y-=dt*5;
-          a.s.scale.setScalar(Math.max(0,a.life*3));
-          if(a.life<=0){world.remove(a.s);sparks.splice(i,1);}
-        }
+        sparks.step(dt);
         const next=rings.find(r=>r.g.visible);
         guide.hidden=!next||!running;
         if(next){
@@ -232,15 +243,15 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
         }
         q('progress').value=u;q('.flight-top b output').textContent=text.score(score);
         q('.flight-top i output').textContent=text.vs(ai.score);
-        q('span').textContent=text.time(Math.max(0,Math.ceil(60-elapsed)));
+        q('span').textContent=text.time(Math.max(0,Math.ceil(limit-elapsed)));
         q('strong').hidden=flash<=0;
         ctl.draw();
         const status=[fever?text.fever:'',ctl.dash?text.boost(ctl.power):'',ctl.magnet?text.magnet(Math.ceil(ctl.magnet)):''].filter(Boolean);
         q('footer').textContent=status.join('　');
-        if(u===1||elapsed>=60){
-          arrival=elapsed;
+        if(u===1||elapsed>=limit){
+          arrival=elapsed*pace;
           // Finish the other rider's independent simulation, without holding the player at the gate.
-          if(level>=0)for(let t=elapsed;t<60&&!ai.at;t+=1/60)ai.step(1/60,level,1,t+1/60);
+          if(level>=0)for(let t=arrival;t<60&&!ai.at;t+=1/60)ai.step(1/60,level,1,t+1/60);
           endRace();
         }
       };
@@ -292,7 +303,7 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
           };
         };
         q('.finish .main').onclick=()=>finish(result);
-        items.forEach(o=>o.g.visible=false);
+        sparks.hide();flow.hide();items.forEach(o=>o.g.visible=false);
         ride.visible=false;ai.actor.children[0].visible=false;
         celebrate(0);
       }
@@ -317,7 +328,7 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
         }
         fireworks(q('.fireworks'),party);
         trail(player.position,dt,false);
-        for(const a of sparks)a.s.visible=false;
+
       }
       advance(0);
 
@@ -326,5 +337,9 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
   return {play,landed:()=>landed,capture(canvas){
     if(!snap)return;
     const draw=snap;snap=null;draw(canvas);
-  },frame:dt=>advance?.(dt),active:()=>!!advance};
+  },frame(dt){
+    // Sample pickups between rendered frames on slower devices.
+    const steps=landed?1:Math.max(1,Math.ceil(dt*30));
+    for(let i=0;i<steps;i++)advance?.(dt/steps);
+  },active:()=>!!advance};
 }
