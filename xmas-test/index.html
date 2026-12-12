@@ -23,24 +23,20 @@
 <link rel="stylesheet" href="./wardrobe.css">
 <link rel="stylesheet" href="./missions.css">
 <link rel="stylesheet" href="./ending-book.css">
-<link rel="stylesheet" href="./xmas-gift.css?v=5">
-<script>
-// 入り口わけ: ハロウィンの記録だけある人（クリスマスはまだの人）は、いつものハロウィン村（2026/）から。
-// ハロウィン村では いちごサンタが北門へ案内してくれるので、そこからクリスマスへ来られる。門から来た人・初めての人はこのまま城下町。
-(function(){try{
-  const q=new URLSearchParams(location.search);
-  if(['from','reset','inspect','movies'].some(k=>q.has(k)))return;
-  const keys=Object.keys(localStorage);
-  const christmas=keys.some(k=>k.startsWith('usapon-winter-')||/^usapon-village-(started-christmas|crossed-north-gate|santa-outfit|letter-found)-v1$/.test(k));
-  if(!christmas&&localStorage.getItem('usapon-halloween-machi-v1')!==null)/* xmas-test: no redirect */
-}catch(e){}})();
-</script>
+<link rel="stylesheet" href="./xmas-gift.css?v=6">
+<!-- Test build always stays in the Christmas village. -->
 <script>
 // Test build: with ?movies the progress lives only in memory, so watching scenes never changes the real save.
-if(new URLSearchParams(location.search).has('movies'))try{
+const testParams=new URLSearchParams(location.search);
+if(testParams.has('movies')||testParams.has('broomgame'))try{
+  // In the direct flight preview, persist only the two test rewards.
+  const store=window.localStorage;
+  const persist=k=>!testParams.has('movies')&&['usapon-winter-popcards-test','usapon-winter-broomgame-best-test'].includes(k);
   const m=new Map();
   Object.defineProperty(window,'localStorage',{configurable:true,value:{
-    getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>{m.set(k,String(v));},removeItem:k=>{m.delete(k);},
+    getItem:k=>persist(k)?store.getItem(k):m.get(k)??null,
+    setItem:(k,v)=>persist(k)?store.setItem(k,v):void m.set(k,String(v)),
+    removeItem:k=>persist(k)?store.removeItem(k):void m.delete(k),
     clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size;}}});
 }catch{}
 </script>
@@ -247,7 +243,7 @@ if(new URLSearchParams(location.search).has('movies'))try{
 <script src="./santa-guide.js"></script>
 <script src="./season-tools.js"></script>
 <script src="./winter-coins.js"></script>
-<script type="module" src="./game.js?v=5"></script>
+<script type="module" src="./game.js?v=6"></script>
 <script>
 (()=>{
   // Two taps so a stray tap does not erase the progress. Photos stay.
