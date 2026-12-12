@@ -2,7 +2,7 @@ import {wreath,fireworks} from './flight-art.js?v=10';
 import {prizes,decorate,trailFor,victory,PRIZE_TEXT} from './flight-prizes.js?v=10';
 import {controls,racer,night,raceText as text} from './flight-race.js?v=10';
 import * as T from 'three';
-import {tree,castle} from './layout.js';
+import {tree,castle,riverZ,waterY} from './layout.js';
 
 const clamp=T.MathUtils.clamp;
 const offsets=[[0,0],[-1,1],[-2,2],[1,1],[2,-1],[0,-2],[-2,-1],[-2,2],[0,1],[2,2],[2,-1],[0,-2],[-2,0],[1,2],[0,0]];
@@ -17,16 +17,55 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
     return new Promise(resolve=>{
       const home=player.position.clone(),rotation=player.rotation.clone();
       const eye=camera.position.clone(),look=camera.quaternion.clone(),fov=camera.fov;
+      // Start alongside the plaza tree, skim the river east of the bridge, then
+      // climb above the houses. Use world heights so water and rooftops stay clear.
       const path=new T.CatmullRomCurve3([
-        [tree.x-4,tree.z+3,9],[11,-68,11],[26,-69,12],[29,-83,12],
-        [15,-91,13],[-7,-85,12],[-20,-91,11],[-19,-104,13],
-        [-4,-111,12],[12,-109,11],[castle.x,-117,11],[castle.x,castle.z+9,7]
-      ].map(([x,z,h])=>new T.Vector3(x,walkHeight(x,z)+h,z)));
+        [tree.x+5.8,tree.z+1.5,15],[9,-62.7,11.6],[14,riverZ(14),waterY+4.6],
+        [23,riverZ(23),waterY+4.6],[31,-61,13.5],[33,-70,22],
+        [28,-81,30],[15,-87,32],[0,-83,31],[-13,-81,32],
+        [-20,-91,34],[-13,-101,33],[1,-104,28],[13,-108,23.8],
+        [castle.x,-117,23],[castle.x,castle.z+9,21.8]
+      ].map(([x,z,h])=>new T.Vector3(x,h,z)));
+      path.arcLengthDivisions=900;
       const length=path.getLength();
       function frame(u){
-        const p=path.getPointAt(u),dir=path.getTangentAt(u);
+        const p=path.getPointAt(u);
+        const dir=path.getPointAt(Math.min(1,u+.015)).sub(path.getPointAt(Math.max(0,u-.015)));
         dir.y=0;dir.normalize();
         return {p,dir,right:new T.Vector3(-dir.z,0,dir.x)};
+      }
+      const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const smooth=(a,b,v)=>T.MathUtils.smootherstep(v,a,b);
+      let zoom=0,roll=0;
+      function follow(dt,center,dir,right,portrait){
+        const low=smooth(.03,.12,u)*(1-smooth(.19,.32,u));
+        const high=smooth(.31,.56,u)*(1-smooth(.70,.92,u));
+        const above=smooth(.54,.71,u)*(1-smooth(.72,.86,u));
+        const rise=smooth(.11,.20,u)*(1-smooth(.22,.32,u));
+        const pitch=calm?.39:.43-.39*low-.21*rise+.32*high+.64*above;
+        const distance=(portrait?10.3:7.25)+(calm?0:high*3.2+above*3.6-low*.8);
+        const ahead=path.getPointAt(Math.min(1,u+.047)).sub(path.getPointAt(Math.max(0,u-.025)));
+        ahead.y=0;ahead.normalize();
+        const turn=ahead.dot(right);
+        // Drift beside the two riders at the crest. The look target always follows
+        // the rider, so a sharp curve cannot fling them outside a narrow screen.
+        const drift=calm?0:Math.sin((u-.30)*Math.PI*4)*high*.42;
+        const heading=dir.clone().lerp(ahead,.69).addScaledVector(right,drift).normalize();
+        const anchor=center.clone().addScaledVector(right,-x*.38);
+        anchor.y-=y*.36;
+        camera.position.copy(anchor).addScaledVector(heading,-distance*Math.cos(pitch));
+        camera.position.y+=distance*Math.sin(pitch);
+        const target=anchor.clone().addScaledVector(heading,1.8*Math.sin(pitch));
+        target.y+=distance*(portrait?.135:.114)*Math.cos(pitch);
+        // Look up into the climb before Piyo reaches it.
+        if(!calm)target.y+=rise*1.25;
+        camera.lookAt(target);
+        roll+=((calm?0:clamp(-turn*.24+bank*.16,-.105,.105))-roll)*(1-Math.exp(-3*dt));
+        camera.rotateZ(roll);
+        zoom+=((ctl.dash>0&&!calm?1:0)-zoom)*(1-Math.exp(-4*dt));
+        const desired=(portrait?65:56)+zoom*5+(calm?0:high*4);
+        if(Math.abs(camera.fov-desired)>.01){camera.fov=desired;camera.updateProjectionMatrix();}
+        return Math.asin(clamp((camera.position.y-target.y)/camera.position.distanceTo(target),-1,1));
       }
       const world=new T.Group(),ride=broom();
       scene.add(world);player.add(ride);
@@ -55,6 +94,7 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
         g.lookAt(g.position.clone().sub(dir));world.add(g);
         const item={g,u,x,y,kind};items.push(item);
         if(kind==='ring'){
+          item.facing=g.quaternion.clone();
           rings.push(item);
           item.band=mesh(g,hoop,0xffdb7a);
           const ornament=new T.Mesh(face,greenery);ornament.position.z=.08;g.add(ornament);
@@ -151,15 +191,7 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
             if(Math.abs(gap)<1.7)ai.actor.position.addScaledVector(right,near*(1.7-gap));
           }
         }
-        const look=frame(Math.min(1,u+.023)).dir;
-        dir.lerp(look,.5).normalize();
-        const distance=portrait?11:7;
-        camera.position.copy(p).addScaledVector(dir,-distance).addScaledVector(right,x*.45);
-        camera.position.y+=distance*.42+y*.4;
-        const aim=p.clone().addScaledVector(dir,5).addScaledVector(right,x*.3);
-        aim.y+=.55+y*.25;camera.lookAt(aim);
-        const desired=(portrait?65:56)+Math.min(1,ctl.dash)*5;
-        if(camera.fov!==desired){camera.fov=desired;camera.updateProjectionMatrix();}
+        const viewPitch=follow(dt,center,dir,right,portrait);
         for(const item of items){
           const {g,kind}=item;if(item.done)continue;
           const delta=(item.u-u)*length;
@@ -171,6 +203,8 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
             if(kind==='gift')g.children[0].material.color.setHex(fever?0xffb21c:0xdd3750);
           }else if(kind!=='ring')g.lookAt(camera.position);
           if(kind==='ring'){
+            // Keep the wreath opening legible from overhead. Hit tests stay in course space.
+            g.quaternion.copy(item.facing).slerp(camera.quaternion,.72*smooth(.32,1.2,viewPitch));
             if(delta<=0){
               if(Math.hypot(x-item.x,y-item.y)<1.94)collect(item);
               else{combo=0;item.done=true;g.visible=false;}
@@ -269,6 +303,7 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
         ai.actor.position.set(castle.x+.78,ground+Math.max(0,Math.sin(party*5-.5))*.21,z);
         ai.actor.rotation.set(0,-.19,0);
         const dist=camera.aspect<1?5.6:4.2;
+        if(camera.fov!==(camera.aspect<1?65:56)){camera.fov=camera.aspect<1?65:56;camera.updateProjectionMatrix();}
         camera.position.set(castle.x,ground+1.04,z+dist);
         camera.lookAt(castle.x,ground+1.16,z);
         // Low, camera-side fill reaches Piyo's eyes beneath the brim.

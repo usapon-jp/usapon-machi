@@ -1,5 +1,5 @@
 import {prizes,decorate,trailFor,useStandard} from './flight-prizes.js?v=10';
-import {createBroomGame} from './broom-game.js?v=10';
+import {createBroomGame} from './broom-game.js?v=11';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {installChristmasBroom} from './christmas-broom.js';
