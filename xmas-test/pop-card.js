@@ -53,7 +53,7 @@ export function buildPopCard(card,{interactive=true,dateText=''}={}){
   el.innerHTML=`<div class="xc-inner">
     <div class="xc-face xc-front">
       <div class="xc-panel"></div>
-      <div class="xc-title"><i></i><span></span><em></em></div>
+      <div class="xc-title"><i></i><em></em></div>
       <div class="xc-window">
         <div class="xc-scene">
           <div class="xc-bgl"></div>
@@ -78,7 +78,6 @@ export function buildPopCard(card,{interactive=true,dateText=''}={}){
     im.onerror=()=>{im.hidden=true;};q(box).append(im);}};
   addLayers(BG_LAYERS,'.xc-bgl',1.13);addLayers(FG_LAYERS,'.xc-fgl',1.04);
   q('.xc-pop img').src=card.front;q('.xc-pop img').alt=card.name+'の カード';
-  q('.xc-title span').textContent=card.name;
   q('.xc-title em').textContent=card.no?'No.'+String(card.no).padStart(2,'0'):'';
   q('.xc-plate span').textContent=TEXT.village+(card.no?'　★ '+card.no+' / '+card.of:'');
   q('.xc-stamp img').src=card.front;
