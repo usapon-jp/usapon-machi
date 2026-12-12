@@ -51,12 +51,7 @@
 .xc-panel { position:absolute; inset:2.6%; border-radius:calc(var(--w)*.045); box-shadow:inset 0 0 0 1px #b07a2e, 0 0 0 1px #fff6;
   background:radial-gradient(circle at 20% 15%,#fffdf6,#fbefd9 60%,#f4e0bf); }
 .xc-panel::after { content:''; position:absolute; inset:2%; border-radius:calc(var(--w)*.035); border:1px dashed #d4ae6c99; }
-.xc-title { position:absolute; left:50%; transform:translateX(-50%); top:5.2%; height:7.4%; display:flex; align-items:center; gap:calc(var(--w)*.014); padding:0 3.2%; white-space:nowrap;
-  border-radius:calc(var(--w)*.04); background:linear-gradient(#d84a56,#a82a39); box-shadow:inset 0 1px 0 #ffffff55, inset 0 0 0 1px #f3d58e, 0 2px 4px #0003; color:#fff8ec; }
-.xc-title i { width:calc(var(--w)*.05); aspect-ratio:1; flex:none; background:#ffd76a;
-  clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); filter:drop-shadow(0 0 2px #fff8); }
-.xc-title em { font-style:normal; font-weight:900; font-size:calc(var(--w)*.034); color:#ffe7a8; }
-.xc-window { position:absolute; left:6.5%; right:6.5%; top:14.2%; bottom:19.5%; border-radius:calc(var(--w)*.035); overflow:hidden; background:#fbe7cc;
+.xc-window { position:absolute; left:6.5%; right:6.5%; top:5.4%; bottom:19.5%; border-radius:calc(var(--w)*.035); overflow:hidden; background:#fbe7cc;
   box-shadow:0 0 0 calc(var(--w)*.008) #e0b263, 0 0 0 calc(var(--w)*.014) #fff3d4, inset 0 0 calc(var(--w)*.05) #9a5a2a55; transform:translateZ(0); }
 .xc-window { perspective:calc(var(--w) * 1.6); }
 .xc-scene { position:absolute; inset:0; transform-style:preserve-3d; }

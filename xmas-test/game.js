@@ -8,7 +8,7 @@ import { createPhoto } from './photo.js';
 import { createCamEffects } from './cam-effects.js';
 import {createSantaOutfit} from './piyo-santa-outfit.js';
 import {createWardrobeUI} from './wardrobe-ui.js';
-import {createChristmasSeason} from './christmas-season.js?v=7';
+import {createChristmasSeason} from './christmas-season.js?v=8';
 import {createIconTutorial} from './icon-tutorial.js';
 import {createMissions} from './missions.js';
 import {createSantaParty} from './strawberry-event.js';
