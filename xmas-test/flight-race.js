@@ -1,5 +1,5 @@
 import {moveStick} from './hud.js?v=10';
-import {giftIcon,santaIcon,magnetIcon} from './flight-art.js?v=10';
+import {giftIcon,santaIcon,magnetIcon} from './flight-art.js?v=13';
 import {houses,groundHeight} from './layout.js';
 import * as T from 'three';
 import {santaModel,decorate,prizes,prizeButtons,PRIZE_TEXT} from './flight-prizes.js?v=10';

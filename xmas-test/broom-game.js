@@ -1,7 +1,8 @@
 import {flightFlow,sparkField} from './flight-flow.js?v=12';
-import {wreath,fireworks} from './flight-art.js?v=10';
+import {treasures} from './flight-treasures.js?v=13';
+import {fireworks} from './flight-art.js?v=13';
 import {prizes,decorate,trailFor,victory,PRIZE_TEXT} from './flight-prizes.js?v=10';
-import {controls,racer,night,raceText as text} from './flight-race.js?v=10';
+import {controls,racer,night,raceText as text} from './flight-race.js?v=13';
 import * as T from 'three';
 import {tree,castle,riverZ,waterY} from './layout.js';
 
@@ -74,47 +75,18 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
       scene.add(world);player.add(ride);
       const flow=flightFlow(world,frame,length,calm);
       const sky=night(scene,world),trail=trailFor(world);
-      const geo=new Set(),mats=new Map();
-      function mesh(parent,g,color){
-        geo.add(g);
-        if(!mats.has(color))mats.set(color,new T.MeshBasicMaterial({color,fog:false}));
-        const m=new T.Mesh(g,mats.get(color));parent.add(m);return m;
-      }
-      const greenery=wreath(),face=new T.PlaneGeometry(4.52,4.52);
-      geo.add(face);mats.set("wreath",greenery);
-      const cube=new T.BoxGeometry();
-      const hoop=new T.TorusGeometry(1.72,.073,8,64);
-      const star=new T.Shape();
-      for(let i=0;i<10;i++){
-        const a=i*Math.PI/5,r=i%2?.34:.72;
-        star[i?'lineTo':'moveTo'](Math.sin(a)*r,Math.cos(a)*r);
-      }
-      star.closePath();
-      const starShape=new T.ExtrudeGeometry(star,{depth:.12,bevelThickness:.04,bevelSize:.04,bevelSegments:2});
+      const art=treasures();
       const items=[],rings=[],sparks=sparkField(world);
       function add(u,x,y,kind){
         const {p,right,dir}=frame(u),g=new T.Group();
         g.position.copy(p).addScaledVector(right,x);g.position.y+=y;
         g.lookAt(g.position.clone().sub(dir));world.add(g);
-        const item={g,u,x,y,kind};items.push(item);
+        const figure=art.create(kind);
+        g.add(figure);
+        const item={g,u,x,y,kind,figure};items.push(item);
         if(kind==='ring'){
           item.facing=g.quaternion.clone();
           rings.push(item);
-          item.band=mesh(g,hoop,0xffdb7a);
-          const ornament=new T.Mesh(face,greenery);ornament.position.z=.08;g.add(ornament);
-        }else if(kind==='star')mesh(g,starShape,0xffdf39);
-        else if(kind==='magnet'){
-          mesh(g,new T.TorusGeometry(.38,.135,6,16,Math.PI),0xf14b66).rotation.z=Math.PI;
-          for(const side of [-1,1]){
-            const end=mesh(g,cube,0xfff2df);end.position.set(side*.38,.17,0);end.scale.set(.26,.36,.26);
-          }
-        }
-        else{
-          const gold=kind==='gold',wrap=gold?0xffb21c:0xdd3750,ribbon=gold?0xfffbd0:0xffdb7a;
-          const box=(c,w,h,d,y)=>{const b=mesh(g,cube,c);b.scale.set(w,h,d);b.position.y=y;return b;};
-          box(wrap,.78,.65,.78,0);box(gold?0xffd448:0xff6070,.86,.18,.86,.29);
-          box(ribbon,.15,.74,.88,.04);box(ribbon,.88,.74,.15,.04);
-          for(const s of [-1,1]){const bow=box(ribbon,.35,.13,.16,.49);bow.position.x=s*.15;bow.rotation.z=s*.45;}
         }
       }
       offsets.forEach(([x,y],i)=>{
@@ -139,7 +111,7 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
         sparks.dispose();flow.dispose();sky.dispose();trail.dispose();landed=false;snap=null;advance=null;
         ai.actor.traverse(o=>{if(o.userData.original)o.material.dispose();});events.abort();ui.remove();document.body.classList.remove('gift-flight');
         player.remove(ride);scene.remove(world);
-        geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());
+        art.dispose();
         player.position.copy(home);player.rotation.copy(rotation);
         camera.position.copy(eye);camera.quaternion.copy(look);camera.fov=fov;camera.updateProjectionMatrix();
         resolve(result);
@@ -213,10 +185,16 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
           g.visible=delta<=29;
           if(!g.visible)continue;
           g.scale.setScalar(clamp((29-delta)/5,0,1));
-          if(kind==='gift'||kind==='gold'){
-            g.rotation.y+=dt*1.6;
-            if(kind==='gift')g.children[0].material.color.setHex(fever?0xffb21c:0xdd3750);
-          }else if(kind!=='ring')g.lookAt(camera.position);
+          if(kind!=='ring'){
+            g.lookAt(camera.position);
+            const phase=elapsed*2.8+item.u*47;
+            if(kind==='gift'||kind==='gold'){
+              art.wrap(item.figure,kind==='gold'||fever>0);
+              item.figure.rotation.set(.27,elapsed*1.58+item.u*22,.056*Math.sin(phase));
+            }else{
+              item.figure.rotation.set(.085,.23*Math.sin(phase),kind==='magnet'?-.36+.09*Math.sin(phase):.11*Math.sin(phase));
+            }
+          }
           if(kind==='ring'){
             // Keep the wreath opening legible from overhead. Hit tests stay in course space.
             g.quaternion.copy(item.facing).slerp(camera.quaternion,.72*smooth(.32,1.2,viewPitch));
@@ -236,7 +214,7 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
         guide.hidden=!next||!running;
         if(next){
 
-          next.band.scale.setScalar(1+.036*Math.sin(elapsed*6));
+          next.figure.scale.setScalar(1+.036*Math.sin(elapsed*6));
           const dx=next.x-x,dy=next.y-y,ok=Math.hypot(dx,dy)<1.8;
           guide.textContent=ok?'✓':'➤';
           guide.style.transform='translateX(-50%) rotate('+(ok?0:Math.atan2(-dy,dx))+'rad)';
