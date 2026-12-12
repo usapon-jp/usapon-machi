@@ -1,3 +1,4 @@
+import {prizeButtons} from './flight-prizes.js?v=9';
 import * as T from 'three';
 import { buildPlayer, buildTown } from './town.js';
 import { createHud } from './hud.js';
@@ -6,9 +7,9 @@ import { createAlbum } from './album.js';
 import { createPostcards } from './postcards.js';
 import { createPhoto } from './photo.js';
 import { createCamEffects } from './cam-effects.js';
-import {createSantaOutfit} from './piyo-santa-outfit.js';
+import {createSantaOutfit} from './piyo-santa-outfit.js?v=9';
 import {createWardrobeUI} from './wardrobe-ui.js';
-import {createChristmasSeason} from './christmas-season.js?v=8';
+import {createChristmasSeason} from './christmas-season.js?v=9';
 import {createIconTutorial} from './icon-tutorial.js';
 import {createMissions} from './missions.js';
 import {createSantaParty} from './strawberry-event.js';
@@ -370,6 +371,9 @@ async function play() {
         broomRow.append(b);
       }
     }else broomRow.hidden=true;
+    let prizeRow=$('#race-prizes');
+    if(!prizeRow){prizeRow=document.createElement('div');prizeRow.id='race-prizes';prizeRow.className='prize-row';broomRow.after(prizeRow);}
+    prizeButtons(prizeRow);
     const endingReplay=$('#btnEndingReplay');
     if(endingReplay)endingReplay.hidden=!season.canReplayEnding();
   }
@@ -646,11 +650,13 @@ async function play() {
     previous=now;
     if(!document.hidden && season.course.active()){
       velocity.set(0,0);jumpY=jumpV=0;
-      ride=1;walkPose(dt,'idle',bob,t,0,1,0);outfit.tuck(1,true);outfit.ride(1);outfit.wand(0);
-      body.position.y=0;town.time.value=t;
+      ride=season.course.landed()?0:1;
+      walkPose(dt,'idle',bob,t,0,ride,0);outfit.tuck(ride,true);outfit.ride(ride);outfit.wand(0);
+      outfit.update(dt);body.position.y=0;town.time.value=t;
       season.course.frame(Math.min(.15,elapsed));
       town.snow.update(dt,t,player.position);
       renderer.render(scene,camera);
+      season.course.capture(canvas);
       requestAnimationFrame(update);
       return;
     }

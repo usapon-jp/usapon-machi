@@ -1,4 +1,5 @@
-import {createBroomGame} from './broom-game.js?v=8';
+import {prizes,decorate,trailFor,useStandard} from './flight-prizes.js?v=9';
+import {createBroomGame} from './broom-game.js?v=9';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {installChristmasBroom} from './christmas-broom.js';
@@ -8,7 +9,7 @@ import {createLights} from './lights.js';
 import {tree} from './layout.js';
 import {createTreeCelebration} from './tree-celebration.js';
 import {createEndingBook} from './ending-book.js';
-import {createXmasGift,addTreePresents,giftDayOpen,GIFT_TEXT} from './xmas-gift.js?v=8';
+import {createXmasGift,addTreePresents,giftDayOpen,GIFT_TEXT} from './xmas-gift.js?v=9';
 
 const seasons=window.VillageSeasons;
 installChristmasBroom(seasons);
@@ -400,9 +401,10 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   const inviteTalk=window.SantaGuide.encounter(T,camera,guide,'いちごサンタ',[INVITE.line],{
     last:INVITE.button,clear:sceneClear,pair:()=>player.position,facePair:yaw=>{player.rotation.y=yaw(player.rotation.y);}});
   // From 12/25 0:00 (JST): after the picture book she waits by the tree again with the presents that came,
-  // and asks Piyo to gather the ones scattered in the sky on the broom (xmas-gift.js). She waits until all 10 cards are in.
+  // and asks Piyo to gather the ones scattered in the sky on the broom (xmas-gift.js). She stays for races after the collection is complete.
   let courseBroom;
-  const course=createBroomGame({scene,camera,player,walkHeight,text:GIFT_TEXT.flight,broom:()=>{
+  const walkingTrail=trailFor(scene);
+  const course=createBroomGame({scene,camera,player,walkHeight,broom:()=>{
     if(!courseBroom){
       courseBroom=seasons.whiteBroom(T);
       courseBroom.position.y=RIDE_BROOM.y;courseBroom.rotation.x=RIDE_BROOM.pitch;
@@ -411,7 +413,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   }});
   const xmas=createXmasGift({hud,course});
   if(new URLSearchParams(location.search).has('broomgame'))setTimeout(playGift,1500);
-  const giftWaiting=()=>giftDayOpen()&&seasons.owns('ending-seen')&&!inviteWaiting()&&xmas.remaining()>0;
+  const giftWaiting=()=>giftDayOpen()&&seasons.owns('ending-seen')&&!inviteWaiting();
   const waitingAny=()=>inviteWaiting()||giftWaiting();
   const giftTalk=window.SantaGuide.encounter(T,camera,guide,GIFT_TEXT.speaker,GIFT_TEXT.talk,{
     last:GIFT_TEXT.go,clear:sceneClear,pair:()=>player.position,facePair:yaw=>{player.rotation.y=yaw(player.rotation.y);}});
@@ -485,7 +487,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     giftActive=true;inviteGlow.visible=false;guide.visible=true;
     guide.rotation.y=Math.atan2(player.position.x-guide.position.x,player.position.z-guide.position.z);
     window.WinterAudio?.sfx('talk');
-    const lines=xmas.count()?GIFT_TEXT.talkAgain.map(l=>l.replace('{n}',xmas.remaining())):GIFT_TEXT.talk;
+    const lines=!xmas.remaining()?GIFT_TEXT.talkDone:xmas.count()?GIFT_TEXT.talkAgain.map(l=>l.replace('{n}',xmas.remaining())):GIFT_TEXT.talk;
     giftTalk.begin(player.position,()=>{giftActive=false;playGift();},lines);
     return true;
   }
@@ -820,6 +822,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   };
   function setBroomStyle(style){
     if(style!=='white'&&style!=='halloween')return;
+    if(prizes.style)useStandard('broom');
     broomStyle=style;
     try{localStorage.setItem(BROOM_STYLE_KEY,style);}catch{}
   }
@@ -859,6 +862,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   }
 
   function update(dt,t){
+    walkingTrail(player.position,dt,prizes.trail&&flying);
     if(!presentsAdded&&giftDayOpen()){addTreePresents(T,scene,tree,walkHeight);presentsAdded=true;}
     const p=player.position;
     const nearGuide=Math.hypot(p.x-guide.position.x,p.z-guide.position.z)<3.3;
@@ -952,7 +956,8 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     if(whiteBroom){
       if(holdBroom){whiteBroom.position.set(.64,.84,.28);whiteBroom.rotation.set(-Math.PI/2+.25,0,-.32);whiteBroom.scale.setScalar(.72);}
       else{whiteBroom.position.set(0,RIDE_BROOM.y,0);whiteBroom.rotation.set(RIDE_BROOM.pitch,0,0);whiteBroom.scale.setScalar(1);}
-      const useHalloween=broomStyle==='halloween'&&!!oldBroom;
+      decorate(whiteBroom,prizes.style);
+      const useHalloween=!prizes.style&&broomStyle==='halloween'&&!!oldBroom;
       whiteBroom.visible=holdBroom||flightHeight>.07&&!useHalloween;
       if(oldBroom)oldBroom.visible=flightHeight>.07&&useHalloween;
     }
@@ -1042,7 +1047,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   return {RIDE_BROOM,lights,update,deliver,wandHeld:()=>magic.holding(),wandHand:magic.hand,allSantasHome,letterHome,up,down,teaching:()=>!!lesson,sceneActive:()=>scenes.active(),celebration,ending,replayEnding,canReplayEnding,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,movie,lessonCamera,
     land:()=>{flying=false;flightHeight=0;document.body.classList.remove('flying');},
     hasWand:()=>hasWand,hasSeeds:()=>hasWand&&seasons.owns('seed-told'),hasCoins:()=>seasons.owns('coins-told'),hasBroom:()=>hasBroom,
-    hasOldBroom:()=>!!oldBroom,broomStyle:()=>broomStyle,setBroomStyle,
+    hasOldBroom:()=>!!oldBroom,broomStyle:()=>prizes.style||broomStyle,setBroomStyle,
     seedsLeft:()=>Math.max(0,seedTotal()-lights.used()),seedsTotal:()=>seedTotal(),
     showItemCard:(kind,then=null)=>showCard(kind,then,false,true),
     inviteTarget:()=>waitingAny()&&!m5Active&&!giftActive?{x:inviteSpot.x,z:inviteSpot.z}:null,startInvite,

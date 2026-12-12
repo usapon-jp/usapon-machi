@@ -1,3 +1,5 @@
+import {prizes,decorate,trailFor,victory,PRIZE_TEXT} from './flight-prizes.js?v=9';
+import {controls,racer,night,raceText as text} from './flight-race.js?v=9';
 import * as T from 'three';
 import {tree,castle} from './layout.js';
 
@@ -7,9 +9,10 @@ const sound=name=>window.WinterAudio?.sfx?.(name);
 
 // Follow the town's terraces, then approach the castle from the south.
 // Offsets are in the moving plane perpendicular to the course.
-export function createBroomGame({scene,camera,player,walkHeight,broom,text}){
-  let advance=null;
+export function createBroomGame({scene,camera,player,walkHeight,broom}){
+  let advance=null,snap=false,landed=false;
   function play(){
+    if(advance)return Promise.resolve(null);
     return new Promise(resolve=>{
       const home=player.position.clone(),rotation=player.rotation.clone();
       const eye=camera.position.clone(),look=camera.quaternion.clone(),fov=camera.fov;
@@ -26,12 +29,14 @@ export function createBroomGame({scene,camera,player,walkHeight,broom,text}){
       }
       const world=new T.Group(),ride=broom();
       scene.add(world);player.add(ride);
+      const sky=night(scene,world),trail=trailFor(world);
       const geo=new Set(),mats=new Map();
       function mesh(parent,g,color){
         geo.add(g);
         if(!mats.has(color))mats.set(color,new T.MeshBasicMaterial({color,fog:false}));
         const m=new T.Mesh(g,mats.get(color));parent.add(m);return m;
       }
+      const bulb=new T.SphereGeometry(.105,8,6);
       const cube=new T.BoxGeometry(),bead=new T.OctahedronGeometry(.12);
       const hoop=new T.TorusGeometry(1.72,.078,8,56),rim=new T.TorusGeometry(1.85,.022,5,48);
       const star=new T.Shape();
@@ -49,9 +54,20 @@ export function createBroomGame({scene,camera,player,walkHeight,broom,text}){
         const item={g,u,x,y,kind};items.push(item);
         if(kind==='ring'){
           rings.push(item);
-          item.band=mesh(g,hoop,0xffdb67);mesh(g,rim,0xfff7d1);
-          for(let j=0;j<12;j++)mesh(g,bead,0xfff9d8).position.set(1.73*Math.sin(j*Math.PI/6),1.73*Math.cos(j*Math.PI/6),0);
-        }else if(kind==='star')mesh(g,starShape,0xffdf39);
+          item.band=mesh(g,hoop,0x218065);mesh(g,rim,0xfff7d1);
+          const bow=mesh(g,bulb,0xe83054);bow.position.set(0,1.72,.04);bow.scale.setScalar(1.6);
+          for(const sign of [-1,1]){
+            const loop=mesh(g,cube,0xff4464);loop.scale.set(.33,.24,.16);
+            loop.position.set(sign*.24,1.78,.04);loop.rotation.z=sign*.32;
+          }
+          for(let j=1;j<12;j++)mesh(g,bulb,j%3?0xffe287:0xff5464).position.set(1.73*Math.sin(j*Math.PI/6),1.73*Math.cos(j*Math.PI/6),0);
+         }else if(kind==='star')mesh(g,starShape,0xffdf39);
+        else if(kind==='magnet'){
+          mesh(g,new T.TorusGeometry(.38,.135,6,16,Math.PI),0xf14b66).rotation.z=Math.PI;
+          for(const side of [-1,1]){
+            const end=mesh(g,cube,0xfff2df);end.position.set(side*.38,.17,0);end.scale.set(.26,.36,.26);
+          }
+        }
         else{
           const gold=kind==='gold',wrap=gold?0xffb21c:0xdd3750,ribbon=gold?0xfffbd0:0xffdb7a;
           const box=(c,w,h,d,y)=>{const b=mesh(g,cube,c);b.scale.set(w,h,d);b.position.y=y;return b;};
@@ -63,45 +79,24 @@ export function createBroomGame({scene,camera,player,walkHeight,broom,text}){
       offsets.forEach(([x,y],i)=>{
         const u=(i+1)/16;
         add(u,x,y,'ring');
-        add(u-.019,x,y,[2,7,11].includes(i)?'star':i%4===3?'gold':'gift');
+        add(u-.019,x,y,[1,3,6,8,11,13].includes(i)?'star':[2,7,12].includes(i)?'magnet':i%4===3?'gold':'gift');
         add(u+.018,x*.65,y*.65,'gift');
         add(u+.026,x>0?-2.6:2.6,-y,i%3?'gift':'gold');
       });
       const ui=document.createElement('div');
       ui.className='flight-ui';
-      ui.innerHTML='<div class="flight-top"><b></b><span></span><button></button></div><progress max="1" value="0"></progress><strong></strong><div class="flight-guide">➤</div><section><h2></h2><p></p><button class="xg-btn main"></button></section><footer></footer>';
       document.body.append(ui);document.body.classList.add('gift-flight');
-      const q=s=>ui.querySelector(s),guide=q('.flight-guide');
-      q('h2').textContent=text.title;q('p').textContent=text.how;
-      q('section button').textContent=text.start;q('.flight-top button').textContent=text.quit;
-      let running=false,elapsed=0,u=0,x=0,y=0,tx=0,ty=0,drag=null;
-      let score=0,combo=0,bestCombo=0,boost=0,magnet=0,flash=0,arrival=0;
-      const keys=new Set(),events=new AbortController();
-      const listen=(el,name,fn)=>el.addEventListener(name,fn,{signal:events.signal,capture:true});
-      const start=()=>{running=true;q('section').hidden=true;sound('broom');};
-      q('section button').onclick=start;
-      q('.flight-top button').onclick=()=>finish(null);
-      listen(window,'keydown',e=>{
-        if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Escape','Enter'].includes(e.key))return;
-        e.preventDefault();e.stopImmediatePropagation();
-        if(e.key==='Escape')finish(null);
-        else if(e.key==='Enter'&&!running)start();
-        else keys.add(e.key);
-      });
-      listen(window,'keyup',e=>keys.delete(e.key));
-      listen(window,'blur',()=>{keys.clear();drag=null;});
-      listen(ui,'pointerdown',e=>{
-        if(!running||!e.isPrimary||e.target.closest('button'))return;
-        ui.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,tx,ty];
-      });
-      listen(ui,'pointermove',e=>{
-        if(!drag)return;
-        const scale=9/Math.min(innerWidth,innerHeight);
-        tx=drag[2]+(e.clientX-drag[0])*scale;ty=drag[3]-(e.clientY-drag[1])*scale;
-      });
-      for(const name of ['pointerup','pointercancel','lostpointercapture'])listen(ui,name,()=>drag=null);
+      const q=s=>ui.querySelector(s),events=new AbortController();
+      let running=false,elapsed=0,u=0,x=0,y=0,tx=0,ty=0,bank=0,level=-1;
+      let score=0,combo=0,bestCombo=0,boost=0,flash=0,fever=0,arrival=0,result=null,party=0;
+      const ctl=controls(ui,m=>{level=m;running=true;sound('broom');},()=>finish(null),events.signal);
+      const guide=q('.flight-guide'),ai=racer(frame,items,offsets,world);
+      ai.loaded.then(()=>{if(!events.signal.aborted)q('section .main').disabled=false;})
+        .catch(()=>{q('.summary').textContent=text.loadError;});
       function finish(result){
-        advance=null;events.abort();ui.remove();document.body.classList.remove('gift-flight');
+
+        sky.dispose();trail.dispose();landed=false;snap=false;advance=null;
+        ai.actor.traverse(o=>{if(o.userData.original)o.material.dispose();});events.abort();ui.remove();document.body.classList.remove('gift-flight');
         player.remove(ride);scene.remove(world);
         geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());
         player.position.copy(home);player.rotation.copy(rotation);
@@ -110,11 +105,13 @@ export function createBroomGame({scene,camera,player,walkHeight,broom,text}){
       }
       function collect(item){
         const {kind,g}=item;
-        if(kind==='star')magnet=5;
+        if(kind==='star')ctl.stars=Math.min(3,ctl.stars+1);
+        if(kind==='magnet')ctl.magnets=Math.min(3,ctl.magnets+1);
         if(kind==='ring'){boost=1.25;bestCombo=Math.max(bestCombo,++combo);}
-        const n=(kind==='gold'?5:kind==='ring'?2:kind==='star'?0:1)*(magnet>0?2:1);
+        if(kind==='ring'&&combo%5===0)fever=5;
+        const n=kind==='ring'?2:kind==='gold'?5:kind==='gift'?(fever?5:1):0;
         score+=n;flash=.8;
-        q('strong').textContent=kind==='star'?text.star:kind==='ring'?text.chain(n,combo):'+'+n;
+        q('strong').textContent=kind==='star'?text.star:kind==='magnet'?text.pull+' +1':kind==='ring'?text.chain(n,combo):'+'+n;
         sound(kind==='ring'?'sparkle':kind==='star'?'fanfare':'ping'+(score%14));
         for(let i=0;i<14;i++){
           const s=mesh(world,bead,i%2?0xffdd5b:0xfffbee);
@@ -124,24 +121,47 @@ export function createBroomGame({scene,camera,player,walkHeight,broom,text}){
         item.done=true;g.visible=false;
       }
       advance=dt=>{
-        if(running&&!arrival){
-          elapsed+=dt;boost=Math.max(0,boost-dt);magnet=Math.max(0,magnet-dt);flash-=dt;
-          u=Math.min(1,u+dt*(1+boost*.26)/59);
-          tx+=dt*5*(keys.has('ArrowRight')-keys.has('ArrowLeft'));
-          ty+=dt*5*(keys.has('ArrowUp')-keys.has('ArrowDown'));
-          tx=clamp(tx,-3,3);ty=clamp(ty,-2.6,2.6);
-          x+=(tx-x)*(1-Math.exp(-9*dt));y+=(ty-y)*(1-Math.exp(-9*dt));
+        if(result){celebrate(dt);return;}
+        if(running){
+          elapsed+=dt;
+          ai.step(dt,level,u,elapsed);
+          boost=Math.max(0,boost-dt);fever=Math.max(0,fever-dt);flash-=dt;
+          ctl.magnet=Math.max(0,ctl.magnet-dt);ctl.dash=Math.max(0,ctl.dash-dt);
+          const speed=1+boost*.26+(ctl.dash?.34*ctl.power:0);
+          u=Math.min(1,u+dt*speed/59);
+          const keys=ctl.keys;
+          const vx=ctl.sx+keys.has('ArrowRight')-keys.has('ArrowLeft');
+          const vy=ctl.sy+keys.has('ArrowUp')-keys.has('ArrowDown');
+          tx=clamp(tx+dt*vx*4.9,-3,3);ty=clamp(ty+dt*vy*4.9,-2.6,2.6);
+          const target=rings.find(o=>!o.done);
+          if(target&&target.u-u<.014&&Math.hypot(tx-target.x,ty-target.y)<1.1&&!vx&&!vy){
+            tx+=(target.x-tx)*Math.min(1,dt*2);ty+=(target.y-ty)*Math.min(1,dt*2);
+          }
+          x+=(tx-x)*(1-Math.exp(-14*dt));y+=(ty-y)*(1-Math.exp(-14*dt));
+          bank+=(-vx*.27-bank)*(1-Math.exp(-7*dt));
         }
         const {p,dir,right}=frame(u),portrait=camera.aspect<1;
         const center=p.clone().addScaledVector(right,x);center.y+=y;
         player.position.copy(center);player.position.y-=.8;
-        player.rotation.set(0,Math.atan2(dir.x,dir.z),0);
+        player.rotation.set(ctl.dash ? .16 : 0,Math.atan2(dir.x,dir.z),bank,'YXZ');
+        sky.light.position.copy(center);sky.light.position.y+=2;
+        decorate(ride,prizes.style);
+        trail(player.position,dt,running&&(prizes.trail||!!ctl.dash||!!fever),ctl.dash>0&&ctl.power===3);
+        if(running){
+          const near=1-T.MathUtils.smoothstep(Math.abs(ai.u-u)*length,1,4);
+          if(near>0&&Math.abs(ai.y-y)<1.6){
+            const gap=ai.x-x;
+            if(Math.abs(gap)<1.7)ai.actor.position.addScaledVector(right,near*(1.7-gap));
+          }
+        }
+        const look=frame(Math.min(1,u+.023)).dir;
+        dir.lerp(look,.5).normalize();
         const distance=portrait?11:7;
         camera.position.copy(p).addScaledVector(dir,-distance).addScaledVector(right,x*.45);
         camera.position.y+=distance*.42+y*.4;
         const aim=p.clone().addScaledVector(dir,5).addScaledVector(right,x*.3);
         aim.y+=.55+y*.25;camera.lookAt(aim);
-        const desired=portrait?65:56;
+        const desired=(portrait?65:56)+Math.min(1,ctl.dash)*5;
         if(camera.fov!==desired){camera.fov=desired;camera.updateProjectionMatrix();}
         for(const item of items){
           const {g,kind}=item;if(item.done)continue;
@@ -149,16 +169,19 @@ export function createBroomGame({scene,camera,player,walkHeight,broom,text}){
           g.visible=delta<=29;
           if(!g.visible)continue;
           g.scale.setScalar(clamp((29-delta)/5,0,1));
-          if(kind!=='ring')g.rotation.y+=dt*1.6;
+          if(kind==='gift'||kind==='gold'){
+            g.rotation.y+=dt*1.6;
+            if(kind==='gift')g.children[0].material.color.setHex(fever?0xffb21c:0xdd3750);
+          }else if(kind!=='ring')g.lookAt(camera.position);
           if(kind==='ring'){
             if(delta<=0){
-              if(Math.hypot(x-item.x,y-item.y)<1.84)collect(item);
+              if(Math.hypot(x-item.x,y-item.y)<1.94)collect(item);
               else{combo=0;item.done=true;g.visible=false;}
             }
           }else{
             const d=g.position.distanceTo(center);
-            if(magnet>0&&kind!=='star'&&d<7)g.position.lerp(center,1-Math.exp(-7*dt));
-            if(running&&d<(magnet?1.5:1.15)&&Math.abs(delta)<7)collect(item);
+            if(ctl.magnet>0&&(kind==='gift'||kind==='gold')&&d<7)g.position.lerp(center,1-Math.exp(-7*dt));
+            if(running&&d<(ctl.magnet?1.5:1.15)&&Math.abs(delta)<7)collect(item);
             else if(delta < -3){item.done=true;g.visible=false;}
           }
         }
@@ -172,22 +195,74 @@ export function createBroomGame({scene,camera,player,walkHeight,broom,text}){
         if(next){
 
           next.band.scale.setScalar(1+.036*Math.sin(elapsed*6));
-          const dx=next.x-x,dy=next.y-y,ok=Math.hypot(dx,dy)<1.65;
+          const dx=next.x-x,dy=next.y-y,ok=Math.hypot(dx,dy)<1.8;
           guide.textContent=ok?'✓':'➤';
           guide.style.transform='translateX(-50%) rotate('+(ok?0:Math.atan2(-dy,dx))+'rad)';
         }
         q('progress').value=u;q('b').textContent=text.score(score);
-        q('span').textContent=text.time(Math.ceil(60-elapsed));
+        q('.flight-top i').textContent=text.vs(ai.score);
+        q('span').textContent=text.time(Math.max(0,Math.ceil(60-elapsed)));
         q('strong').hidden=flash<=0;
-        q('footer').textContent=magnet?text.magnet(Math.ceil(magnet)):running?text.help:'';
-        if(u>=1||elapsed>=60){
-          if(!arrival){sound('fanfare');q('footer').textContent=text.goal;}
-          arrival+=dt;q('footer').textContent=text.goal;
-          if(arrival>=1)finish({score,bestCombo});
+        ctl.draw();
+        const status=[fever?text.fever:'',ctl.dash?text.boost(ctl.power):'',ctl.magnet?text.magnet(Math.ceil(ctl.magnet)):''].filter(Boolean);
+        q('footer').textContent=status.join('　');
+        if(u===1||elapsed>=60){
+          arrival=elapsed;
+          // Finish the other rider's independent simulation, without holding the player at the gate.
+          if(level>=0)for(let t=elapsed;t<60&&!ai.at;t+=1/60)ai.step(1/60,level,1,t+1/60);
+          endRace();
         }
       };
+      function endRace(){
+        landed=true;result={score,bestCombo};ctl.stop();sound('fanfare');
+        ui.classList.add('arrived');q('.finish').hidden=false;
+        const first=!ai.at||arrival<ai.at,pts=score+(first?10:0),other=ai.score+(first?0:10);
+        const outcome=pts>other?0:pts<other?1:2;
+        const win=level>=0&&outcome===0;
+        const award=win?victory(level===2):null;
+        const line=level<0?text.goal:[text.win,text.lose,text.tie][outcome];
+        const tally=level<0?text.score(score):text.tally(pts,other)+'　'+(first?text.lead:text.behind);
+        result.match=level<0?'':line+'\n'+tally;
+        q('.finish h2').textContent=line;
+        q('.finish p').textContent=tally+(level<0?'':'\n'+text.score(score));
+        q('.finish b').textContent=award?.earned.length?
+          (award.earned.includes('hat')?text.matching+'\n':'')+award.earned.map(k=>PRIZE_TEXT[k]).join(' ＋ '):
+          level<0?text.cheer[2]:text.cheer[outcome];
+        if(award&&!award.saved)q('.finish b').textContent+='\n'+PRIZE_TEXT.saveError;
+        q('.photo').onclick=()=>{snap=true;sound('talk');};
+        q('.finish .main').onclick=()=>finish(result);
+        items.forEach(o=>o.g.visible=false);
+        ride.visible=false;ai.actor.children[0].visible=false;
+        celebrate(0);
+      }
+      function celebrate(dt){
+        party+=dt;
+        const z=-121,ground=walkHeight(castle.x,z),jump=Math.max(0,Math.sin(party*5))*.21;
+        player.position.set(castle.x-.78,ground+jump,z);player.rotation.set(0,.19,0);
+        ai.actor.position.set(castle.x+.78,ground+Math.max(0,Math.sin(party*5-.5))*.21,z);
+        ai.actor.rotation.set(0,-.19,0);
+        const dist=camera.aspect<1?5.6:4.2;
+        camera.position.set(castle.x,ground+1.3,z+dist);
+        camera.lookAt(castle.x,ground+1.1,z);
+        sky.light.position.set(castle.x,ground+2.2,z+1.7);
+        const phase=party%1.6;
+        trail(player.position,dt,false);
+        if(!world.userData.burst){
+          world.userData.burst=Array.from({length:52},(_,i)=>mesh(world,bead,[0xff6488,0xffd352,0x93ffec][i%3]));
+        }
+        world.userData.burst.forEach((m,i)=>{
+          const a=i*Math.PI/13,r=phase*(i%2?2.1:3.1);
+          m.position.set(castle.x+(i<26?-2.15:2.15)+Math.cos(a)*r,ground+4.8+Math.sin(a)*r-phase*phase,z-5);
+          m.scale.setScalar(Math.max(.01,1-phase*.6));
+        });
+        for(const a of sparks)a.s.visible=false;
+      }
       advance(0);
+
     });
   }
-  return {play,frame:dt=>advance?.(dt),active:()=>!!advance};
+  return {play,landed:()=>landed,capture(canvas){
+    if(!snap)return;snap=false;
+    canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='usapon-christmas.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);});
+  },frame:dt=>advance?.(dt),active:()=>!!advance};
 }

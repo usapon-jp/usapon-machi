@@ -4,7 +4,7 @@
 // すきなのを 1まい もらえる。10まい ぜんぶ そろうまで 何回でも あそべる。メニューの「とびだす カード」で いつでも 見られる。
 // 保存: localStorage usapon-winter-popcards-v1 = {cardId: もらった時刻}、usapon-winter-broomgame-best = さいこう記録。
 // テスト: ?xmas で 日付に関係なく 12/25 の町に、?xmas&broomgame で すぐミニゲーム、?popcards で カードを ぜんぶ見る（保存しない）。
-import {openPopCard,buildPopCard} from './pop-card.js?v=8';
+import {openPopCard,buildPopCard} from './pop-card.js?v=9';
 
 // xmas-test: own keys so trying it here never gives cards in the real game, and the 12/25 scene is open now.
 const KEY='usapon-winter-popcards-test',BEST_KEY='usapon-winter-broomgame-best-test';
@@ -15,13 +15,6 @@ export const giftDayOpen=()=>params.get('xmas')!=='0';
 
 // Strings in one place (for localization later).
 export const GIFT_TEXT={
-  flight:{
-    title:'ほうきで お城へ！',start:'しゅっぱつ！',quit:'やめる',
-    how:'自動で すすむよ。なぞるか 矢印キーで 上下左右に うごこう。\n光の輪は 2こ、金の箱は 5こ。星で 5びょう すいよせて 得点2ばい！\n'+CLEAR_AT+'こで カードを 1まい えらべるよ。',
-    star:'★ キラキラタイム！',chain:(n,c)=>'+'+n+'　'+c+' コンボ',
-    score:n=>'🎁 '+n+' / '+CLEAR_AT,time:n=>n+' びょう',magnet:n=>'★ すいよせ ×2　'+n+' びょう',
-    help:'矢印の ほうへ なぞろう　✓ で そのまま！',goal:'お城に とうちゃく！'
-  },
   speaker:'いちごサンタ',
   talk:['メリークリスマス！\nサンタさんから プレゼントが とどいたよ！','でも お空に ちらばっちゃったの。\nほうきで いっしょに あつめよう！'],
   talkAgain:['また いっしょに とぶ？\nカードは あと {n}まい あるよ！'],
@@ -80,7 +73,7 @@ export function createXmasGift({hud,course}){
 
   // ---- result ----
   function overlay(cls){const r=document.createElement('div');r.className='modal on xg-root '+cls;document.body.append(r);return r;}
-  function showResult({score,bestCombo},done){
+  function showResult({score,bestCombo,match},done){
     const newBest=score>best;if(newBest){best=score;try{localStorage.setItem(BEST_KEY,String(best));}catch{}}
     const clear=score>=CLEAR_AT,full=remaining()===0;
     const r=overlay('xg-result'+(clear?' clear':''));
@@ -93,6 +86,10 @@ export function createXmasGift({hud,course}){
     const b=r.querySelector('.xg-score b');
     const sub=r.querySelector('.xg-sub');
     sub.textContent=`${GIFT_TEXT.combo} ${bestCombo}　${GIFT_TEXT.best} ${best}${GIFT_TEXT.unit}${newBest&&score>0?' ★NEW':''}`;
+    if(match){
+      const recap=document.createElement('p');recap.className='race-recap';recap.textContent=match;
+      sub.after(recap);
+    }
     const row=r.querySelector('.xg-row');
     const btn=(label,cls,fn)=>{const e=document.createElement('button');e.type='button';e.className='xg-btn '+cls;e.textContent=label;e.onclick=fn;row.append(e);return e;};
     const t0=performance.now(),dur=Math.min(1600,400+score*22);

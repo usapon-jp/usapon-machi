@@ -1,3 +1,4 @@
+import {prizes,berryCap,santaModel,useStandard} from './flight-prizes.js?v=9';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {lookById,wornId,saveWorn,isBare,saveBare,isHatOff,saveHatOff} from './wardrobe.js';
@@ -222,10 +223,29 @@ export function createSantaOutfit(body){
   // Nothing is worn until the hat and the clothes have both arrived (or failed), so the
   // fallback shapes never flash on screen while the GLBs are still loading.
   const ready=()=>(!!fittedHat||failed.has('hat'))&&(looks.has(active)||failed.has(active));
+  let strawberry=null,loadingBerry=false,berryPop=1;
+  function berryRefresh(){
+    if(prizes.wearHat&&prizes.hat&&!strawberry&&!loadingBerry){
+      loadingBerry=true;
+      santaModel().then(model=>{
+        const head=playerJoints.get('Head');
+        if(!head)return;
+        strawberry=new T.Group();strawberry.matrix.copy(head.inverse);strawberry.matrixAutoUpdate=false;
+        strawberry.add(berryCap(model));berryPop=0;head.bone.add(strawberry);refresh();
+      }).catch(console.warn).finally(()=>loadingBerry=false);
+    }
+    if(strawberry){
+      const visible=prizes.hat&&prizes.wearHat&&(!wearing||bare||!!look().hat);
+      if(visible&&!strawberry.visible)berryPop=0;
+      strawberry.visible=visible;
+    }
+  }
+  window.addEventListener('flight-prizes',refresh);
   function refresh(){
+    berryRefresh();
     const on=wearing&&ready(), current=look();
     // The Santa hat comes with the look unless she took it off; with no clothes on it is her own choice.
-    const hatOn=on&&!hatOff&&(bare||current.hat);
+    const hatOn=!strawberry?.visible&&on&&!hatOff&&(bare||current.hat);
     hat.visible=hatOn&&!fittedHat;
     if(fittedHat)fittedHat.visible=hatOn;
     if(hatCloth)hatCloth.color.set(current.hatTint??hatColor);
@@ -353,6 +373,7 @@ export function createSantaOutfit(body){
     refresh();
   }
   function setHat(on){
+    if(on&&prizes.wearHat)useStandard('hat');
     if(hatOff===!on)return;
     hatOff=!on;saveHatOff(hatOff);
     refresh();
@@ -427,6 +448,12 @@ export function createSantaOutfit(body){
     });
   }
   function update(dt){
+    if(strawberry?.visible&&berryPop<1){
+      berryPop=Math.min(1,berryPop+dt*2.1);
+      const hat=strawberry.children[0],bounce=Math.sin(berryPop*Math.PI);
+      hat.position.y=.31+.1*bounce;
+      hat.scale.set(.435,.435,.387).multiplyScalar(1+.09*bounce);
+    }
     if(tuck!==tuckGoal||tuckDirty){
       tuckDirty=false;
       tuck+=(tuckGoal-tuck)*Math.min(1,dt*8);
@@ -459,5 +486,5 @@ export function createSantaOutfit(body){
   loadHat();
   wear(active,{save:false});
   show(false);
-  return {show,update,wearing:()=>wearing,clothed:()=>wearing&&!bare,bare:()=>bare,setBare,hatOn:()=>!hatOff,setHat,hatPossible:()=>bare||!!look().hat,wear,wear,current:()=>active,busy:()=>pending,onPick:fn=>{pick=fn;},ride:amount=>{rideGoal=amount;},wand:amount=>{wandGoal=amount;},tuck:(amount,both=false)=>{tuckGoal=amount;if(both!==tuckBoth){tuckBoth=both;tuckDirty=true;}}};
+  return {show,update,wearing:()=>wearing,clothed:()=>wearing&&!bare,bare:()=>bare,setBare,hatOn:()=>!hatOff&&!strawberry?.visible,setHat,hatPossible:()=>bare||!!look().hat,wear,wear,current:()=>active,busy:()=>pending,onPick:fn=>{pick=fn;},ride:amount=>{rideGoal=amount;},wand:amount=>{wandGoal=amount;},tuck:(amount,both=false)=>{tuckGoal=amount;if(both!==tuckBoth){tuckBoth=both;tuckDirty=true;}}};
 }
