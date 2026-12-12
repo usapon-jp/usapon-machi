@@ -1,6 +1,16 @@
 // HUD and touch controls, ported from the Halloween 2026 game (2-stage stick, dash latch, jump, toast, cards, help).
 const $ = id => document.getElementById(id);
 
+export function moveStick(joy,knob,axes,x,y,cx,cy,ring){
+    let dx=x-cx,dy=y-cy;const m=Math.hypot(dx,dy),out=ring+22;
+    if(m>out){dx=dx/m*out;dy=dy/m*out;}
+    const mm=Math.min(m,out);
+    knob.style.transform=`translate(${dx}px,${dy}px)`;
+    joy.classList.toggle('act',m>8);joy.classList.toggle('fast',mm>ring+4);
+    const f=mm<=ring?.5*mm/ring:.5+.5*Math.min(1,(mm-ring)/22);
+    axes.x=mm>0?dx/mm*f:0;axes.y=mm>0?-dy/mm*f:0;
+}
+
 export function createHud({coarse}) {
   // joy: -1..1 stick; dash: held / latched; jump: one-shot (game.js clears it)
   const input={joy:{x:0,y:0},dash:false,dashLatch:false,dashIdle:0,jump:false,down:false,keys:new Set()};
@@ -21,13 +31,7 @@ export function createHud({coarse}) {
     if(input.dashLatch)releaseDash();
   }
   function setStick(x,y){
-    let dx=x-cx,dy=y-cy;const m=Math.hypot(dx,dy),out=ring+22;
-    if(m>out){dx=dx/m*out;dy=dy/m*out;}
-    const mm=Math.min(m,out);
-    knob.style.transform=`translate(${dx}px,${dy}px)`;
-    joy.classList.toggle('act',m>8);joy.classList.toggle('fast',mm>ring+4);
-    const f=mm<=ring?.5*mm/ring:.5+.5*Math.min(1,(mm-ring)/22);
-    input.joy.x=mm>0?dx/mm*f:0;input.joy.y=mm>0?-dy/mm*f:0;
+    moveStick(joy,knob,input.joy,x,y,cx,cy,ring);
   }
   joy.addEventListener('pointerdown',e=>{
     if(stick!==null)return;

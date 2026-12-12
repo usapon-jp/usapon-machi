@@ -1,4 +1,4 @@
-import {prizes,berryCap,santaModel,useStandard} from './flight-prizes.js?v=9';
+import {prizes,berryCap,santaModel,useStandard} from './flight-prizes.js?v=10';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {lookById,wornId,saveWorn,isBare,saveBare,isHatOff,saveHatOff} from './wardrobe.js';

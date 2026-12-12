@@ -1,39 +1,44 @@
+import {moveStick} from './hud.js?v=10';
+import {giftIcon,santaIcon,magnetIcon} from './flight-art.js?v=10';
 import {houses,groundHeight} from './layout.js';
 import * as T from 'three';
-import {santaModel,decorate,prizes,prizeButtons,PRIZE_TEXT} from './flight-prizes.js?v=9';
+import {santaModel,decorate,prizes,prizeButtons,PRIZE_TEXT} from './flight-prizes.js?v=10';
 
 export const raceText={
   title:'ほうきで お城へ！',solo:'いっしょに あつめる',versus:'サンタと しょうぶ',
   levels:['やさしい','ふつう','ほんき'],start:'しゅっぱつ！',quit:'やめる',
   rules:'赤い箱は 1点、金の箱は 5点、輪は 2点。お城に 先につくと ＋10点！',
   card:'勝っても 負けても 30こで カードを 1まい',
-  how:'左のスティックで 上下左右に とぼう。右の ★ でダッシュ、磁石で すいよせ！',
+  how:'左のスティックで 上下左右に とぼう。右の矢印で ダッシュ、磁石で すいよせ！',
   pc:'矢印キーで 移動　スペースで ダッシュ　M で すいよせ',
-  star:'★ 星を ためたよ！',chain:(n,c)=>'+'+n+'　'+c+' コンボ',
-  score:n=>'🎁 '+n+' / 30',time:n=>n+' 秒',magnet:n=>'すいよせ　'+n+'秒',
+  star:'星を ためたよ！',chain:(n,c)=>'+'+n+'　'+c+' コンボ',
+  score:n=>n+' / 30',time:n=>n+' 秒',magnet:n=>'すいよせ　'+n+'秒',
   dash:'ダッシュ',pull:'すいよせ',fever:'フィーバー！',stick:'とぶ方向',photo:'記念写真',next:'結果を みる',
-  goal:'お城に とうちゃく！',vs:n=>'🍓 '+n,win:'ピヨちゃんの 勝ち！',lose:'いちごサンタの 勝ち！',tie:'ひきわけ！',
+  goal:'お城に とうちゃく！',vs:n=>String(n),win:'ピヨちゃんの 勝ち！',lose:'いちごサンタの 勝ち！',tie:'ひきわけ！',
   cheer:['ピヨちゃん、すごーい！','もういっかい しょうぶする？','なかよく ゴール！'],
   matching:'これ、わたしと おそろいだよ！',lead:'先着 ＋10',behind:'サンタが 先着 ＋10',
-  tally:(p,s)=>'ピヨ '+p+' 点　いちごサンタ '+s+' 点',ready:'★ 最大3つで 虹のダッシュ！',
+  tally:(p,s)=>'ピヨ '+p+' 点　いちごサンタ '+s+' 点',ready:'星を 3つためて 虹のダッシュ！',
   boost:n=>['','ダッシュ！','キラキラダッシュ！','虹のダッシュ！'][n],guide:'つぎの輪へ',wait:'いちごサンタを 待っているよ',
+  preview:'この写真を 保存する？',download:'ダウンロード',retake:'撮り直す',skip:'保存せずに 戻る',
+  failed:'写真を作れなかったよ。もう一度 撮ってね。',picture:'お城の前で ピヨちゃんと いちごサンタ',
   prize:'ごほうび',close:'とじる',loadError:'いちごサンタを 読み込めません。もう一度 開いてね。'
 };
 
 export function controls(ui,start,quit,signal){
   const t=raceText,q=s=>ui.querySelector(s);
-  ui.innerHTML=`<div class="flight-top"><b></b><i hidden></i><span></span><button>${t.quit}</button></div>
+  ui.innerHTML=`<div class="flight-top"><b>${giftIcon}<output></output></b><i hidden>${santaIcon}<output></output></i><span></span><button>${t.quit}</button></div>
     <progress max="1" value="0"></progress><strong hidden></strong><div class="flight-guide" hidden>➤</div>
     <section><h2>${t.title}</h2><div class="mode"><button>${t.solo}</button><button>${t.versus}</button></div>
     <div class="levels" hidden>${t.levels.map(s=>'<button>'+s+'</button>').join('')}</div>
     <p class="summary"></p><p>${t.how}<small>${t.pc}</small></p><b>${t.card}</b>
     <button class="xg-btn main" disabled>${t.start}</button>
     <details><summary>${t.prize}　·　${PRIZE_TEXT.wins(prizes.wins)}</summary><p>${PRIZE_TEXT.note}</p><div class="prize-row"></div></details></section>
-    <div class="piloting" hidden><div class="steer" aria-label="${t.stick}"><div></div></div>
-    <button class="magic pull" aria-label="${t.pull}">🧲<small></small></button>
-    <button class="magic dash" aria-label="${t.dash}">★<small></small></button></div>
-    <footer></footer><div class="finish" hidden><h2></h2><p></p><b></b><button class="xg-btn photo">${t.photo}</button><button class="xg-btn main">${t.next}</button></div>`;
+    <div class="piloting" hidden><div class="steer" aria-label="${t.stick}"><i class="chev u"></i><i class="chev d"></i><i class="chev l"></i><i class="chev r"></i><div class="stick-knob"></div></div>
+    <button class="tb magic pull" aria-label="${t.pull}">${magnetIcon}<small></small></button>
+    <button class="tb magic dash" aria-label="${t.dash}"><svg class="mk-ic" aria-hidden="true"><use href="#mk-dash"/></svg><small></small></button></div>
+    <footer></footer><div class="finish" hidden><h2></h2><p></p><div class="photo-count">${giftIcon}<output></output></div><b></b><button class="xg-btn photo">${t.photo}</button><button class="xg-btn main">${t.next}</button></div>`;
   prizeButtons(q('.prize-row'));
+  q('.finish').insertAdjacentHTML('afterbegin','<canvas class="fireworks" aria-hidden="true"></canvas>');
   let mode=-1,level=1,active=false,stickId=null;
   const ctl={sx:0,sy:0,stars:1,magnets:1,dash:0,magnet:0,power:0,keys:new Set()};
   const choose=m=>{
@@ -69,11 +74,11 @@ export function controls(ui,start,quit,signal){
   function steer(e){
     if(stickId!==e.pointerId)return;
     const r=pad.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;
-    const len=Math.hypot(dx,dy),scale=Math.max(len,r.width*.31);
-    ctl.sx=len<5?0:dx/scale;ctl.sy=len<5?0:-dy/scale;
-    knob.style.transform='translate('+ctl.sx*r.width*.29+'px,'+(-ctl.sy*r.height*.29)+'px)';
+    const axes={};
+    moveStick(pad,knob,axes,dx,dy,0,0,r.width/2);
+    ctl.sx=axes.x;ctl.sy=axes.y;
   }
-  function clear(){stickId=null;ctl.sx=ctl.sy=0;knob.style.transform='';}
+  function clear(){stickId=null;ctl.sx=ctl.sy=0;knob.style.transform='';pad.classList.remove('act','fast');}
   listen(pad,'pointerdown',e=>{if(stickId!==null)return;stickId=e.pointerId;pad.setPointerCapture(stickId);steer(e);});
   listen(pad,'pointermove',steer);
   for(const n of ['pointercancel','pointerup','lostpointercapture'])listen(pad,n,e=>{if(e.pointerId===stickId)clear();});
@@ -94,7 +99,7 @@ export function controls(ui,start,quit,signal){
   ctl.draw=()=>{
     for(const [type,n,time] of [['dash',ctl.stars,ctl.dash],['pull',ctl.magnets,ctl.magnet]]){
       const b=q('.'+type);b.disabled=!!time||!n;
-      const label=time?Math.ceil(time)+'s':type==='dash'?'★'.repeat(n)+'☆'.repeat(3-n):'×'+n;
+      const label=time?Math.ceil(time)+'s':'×'+n;
       if(b.lastChild.textContent!==label)b.lastChild.textContent=label;
     }
   };

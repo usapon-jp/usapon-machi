@@ -1,5 +1,5 @@
-import {prizes,decorate,trailFor,useStandard} from './flight-prizes.js?v=9';
-import {createBroomGame} from './broom-game.js?v=9';
+import {prizes,decorate,trailFor,useStandard} from './flight-prizes.js?v=10';
+import {createBroomGame} from './broom-game.js?v=10';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {installChristmasBroom} from './christmas-broom.js';
@@ -9,7 +9,7 @@ import {createLights} from './lights.js';
 import {tree} from './layout.js';
 import {createTreeCelebration} from './tree-celebration.js';
 import {createEndingBook} from './ending-book.js';
-import {createXmasGift,addTreePresents,giftDayOpen,GIFT_TEXT} from './xmas-gift.js?v=9';
+import {createXmasGift,addTreePresents,giftDayOpen,GIFT_TEXT} from './xmas-gift.js?v=10';
 
 const seasons=window.VillageSeasons;
 installChristmasBroom(seasons);
