@@ -1,3 +1,4 @@
+import {createBroomGame} from './broom-game.js?v=5';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {installChristmasBroom} from './christmas-broom.js';
@@ -7,7 +8,7 @@ import {createLights} from './lights.js';
 import {tree} from './layout.js';
 import {createTreeCelebration} from './tree-celebration.js';
 import {createEndingBook} from './ending-book.js';
-import {createXmasGift,addTreePresents,giftDayOpen,GIFT_TEXT} from './xmas-gift.js';
+import {createXmasGift,addTreePresents,giftDayOpen,GIFT_TEXT} from './xmas-gift.js?v=5';
 
 const seasons=window.VillageSeasons;
 installChristmasBroom(seasons);
@@ -400,17 +401,28 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     last:INVITE.button,clear:sceneClear,pair:()=>player.position,facePair:yaw=>{player.rotation.y=yaw(player.rotation.y);}});
   // From 12/25 0:00 (JST): after the picture book she waits by the tree again with the presents that came,
   // and asks Piyo to gather the ones scattered in the sky on the broom (xmas-gift.js). She waits until all 10 cards are in.
-  const xmas=createXmasGift({hud,assets:{piyo:new URL('./assets/ending/piyo.png',import.meta.url).href,santa:new URL('./assets/ending/strawberry-santa.png',import.meta.url).href}});
+  let courseBroom;
+  const course=createBroomGame({scene,camera,player,walkHeight,text:GIFT_TEXT.flight,broom:()=>{
+    if(!courseBroom){
+      courseBroom=seasons.whiteBroom(T);
+      courseBroom.position.y=RIDE_BROOM.y;courseBroom.rotation.x=RIDE_BROOM.pitch;
+    }
+    return courseBroom;
+  }});
+  const xmas=createXmasGift({hud,course});
+  if(new URLSearchParams(location.search).has('broomgame'))setTimeout(playGift,1500);
   const giftWaiting=()=>giftDayOpen()&&seasons.owns('ending-seen')&&!inviteWaiting()&&xmas.remaining()>0;
   const waitingAny=()=>inviteWaiting()||giftWaiting();
   const giftTalk=window.SantaGuide.encounter(T,camera,guide,GIFT_TEXT.speaker,GIFT_TEXT.talk,{
     last:GIFT_TEXT.go,clear:sceneClear,pair:()=>player.position,facePair:yaw=>{player.rotation.y=yaw(player.rotation.y);}});
   let giftActive=false;
-  if(giftDayOpen())addTreePresents(T,scene,tree,walkHeight);
+  let presentsAdded=false;
   function playGift(){
     if(giftActive)return false;
     giftActive=true;
-    xmas.play(()=>{giftActive=false;});
+    const held=[whiteBroom,oldBroom,wand].filter(o=>o?.visible);
+    held.forEach(o=>o.visible=false);
+    xmas.play(()=>{held.forEach(o=>o.visible=true);giftActive=false;});
     return true;
   }
   // Her spot: in front of the tree on the bridge side, clear of the eight Santas who stand behind it.
@@ -847,6 +859,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   }
 
   function update(dt,t){
+    if(!presentsAdded&&giftDayOpen()){addTreePresents(T,scene,tree,walkHeight);presentsAdded=true;}
     const p=player.position;
     const nearGuide=Math.hypot(p.x-guide.position.x,p.z-guide.position.z)<3.3;
     const interactive=canInteract()&&!leaving;
@@ -1033,7 +1046,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     seedsLeft:()=>Math.max(0,seedTotal()-lights.used()),seedsTotal:()=>seedTotal(),
     showItemCard:(kind,then=null)=>showCard(kind,then,false,true),
     inviteTarget:()=>waitingAny()&&!m5Active&&!giftActive?{x:inviteSpot.x,z:inviteSpot.z}:null,startInvite,
-    giftPlaying:()=>giftActive&&xmas.active(),
+    course, giftPlaying:()=>giftActive&&xmas.active(),
     popCards:{available:()=>giftDayOpen(),count:()=>xmas.count(),total:xmas.total,
       open:then=>xmas.gallery({canPlay:giftDayOpen()&&seasons.owns('ending-seen')&&!giftActive,onPlay:playGift,onClose:then})},
     guideTarget:()=>retired?null:{x:guiding?6.0:guide.position.x,z:guiding?-70.4:guide.position.z,guiding},

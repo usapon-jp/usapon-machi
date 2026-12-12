@@ -39,12 +39,9 @@ function seeded(str){let h=2166136261;for(const ch of str)h=Math.imul(h^ch.charC
 function star(g,x,y,r,col){if(r<.3)return;g.fillStyle=col;g.beginPath();g.moveTo(x,y-r*2.2);g.quadraticCurveTo(x,y,x+r*2.2,y);g.quadraticCurveTo(x,y,x,y+r*2.2);g.quadraticCurveTo(x,y,x-r*2.2,y);g.quadraticCurveTo(x,y,x,y-r*2.2);g.fill();}
 // The window is a small 3D stage: each layer stands at its own depth (z, in card widths; minus = far away),
 // and tilting the card turns the camera, so the far town and the near snow shift with real perspective.
-// When the layered pictures arrive, list them here from far to near (blur softens the far ones a little).
-const BG_LAYERS=[
-  {src:'bg-sky.webp',z:-.6,pos:'50% 0',blur:0}
-].map(l=>({...l,src:new URL('./assets/popcards/'+l.src,import.meta.url).href}));
-// Decorations in front of the rabbits, around the edge of the window (none yet).
-const FG_LAYERS=[].map(l=>({...l,src:new URL('./assets/popcards/'+l.src,import.meta.url).href}));
+const layer=(n,z,blur=0)=>({src:new URL('./assets/popcards/layer-'+n+'.webp',import.meta.url).href,z,blur,pos:'50% 0'});
+const BG_LAYERS=[layer(1,-1,1),layer(2,-.75),layer(3,-.5),layer(4,-.25),layer(5,-.15)];
+const FG_LAYERS=[layer(6,.3)];
 const EYE=1.6;           // camera distance, in card widths
 const Z={snow:-.08,pop:0,near:.22};
 // a layer at depth z, scaled so it looks the same size as the window when the card is straight
@@ -79,7 +76,7 @@ export function buildPopCard(card,{interactive=true,dateText=''}={}){
   const addLayers=(list,box,over)=>{for(const l of list){const im=document.createElement('img');im.alt='';im.draggable=false;im.src=l.src;
     im.style.objectPosition=l.pos||'50% 50%';im.style.transform=place(l.z,over);if(l.blur)im.style.filter=`blur(${l.blur}px)`;
     im.onerror=()=>{im.hidden=true;};q(box).append(im);}};
-  addLayers(BG_LAYERS,'.xc-bgl',1.18);addLayers(FG_LAYERS,'.xc-fgl',1.04);
+  addLayers(BG_LAYERS,'.xc-bgl',1.13);addLayers(FG_LAYERS,'.xc-fgl',1.04);
   q('.xc-pop img').src=card.front;q('.xc-pop img').alt=card.name+'の カード';
   q('.xc-title span').textContent=card.name;
   q('.xc-title em').textContent=card.no?'No.'+String(card.no).padStart(2,'0'):'';

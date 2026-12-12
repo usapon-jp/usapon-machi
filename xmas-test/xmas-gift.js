@@ -1,21 +1,27 @@
 // 12/25 0:00（日本時間）からの クリスマスの しめくくり。
 // ツリーの下に プレゼントが とどき、ひかる いちごサンタが「お空に ちらばった プレゼントを あつめよう」と さそう。
-// ほうきミニゲーム（broom-game.js）で 15こ以上 あつめると、看板の絵の「とびだす カード」（pop-card.js）を
+// ほうきミニゲーム（broom-game.js）で 30こ以上 あつめると、看板の絵の「とびだす カード」（pop-card.js）を
 // すきなのを 1まい もらえる。10まい ぜんぶ そろうまで 何回でも あそべる。メニューの「とびだす カード」で いつでも 見られる。
 // 保存: localStorage usapon-winter-popcards-v1 = {cardId: もらった時刻}、usapon-winter-broomgame-best = さいこう記録。
 // テスト: ?xmas で 日付に関係なく 12/25 の町に、?xmas&broomgame で すぐミニゲーム、?popcards で カードを ぜんぶ見る（保存しない）。
-import {createBroomGame} from './broom-game.js';
-import {openPopCard,buildPopCard} from './pop-card.js?v=4';
+import {openPopCard,buildPopCard} from './pop-card.js?v=5';
 
 // xmas-test: own keys so trying it here never gives cards in the real game, and the 12/25 scene is open now.
 const KEY='usapon-winter-popcards-test',BEST_KEY='usapon-winter-broomgame-best-test';
 const OPEN_AT=Date.UTC(2026,11,24,15,0,0); // 2026-12-25 00:00 JST
-const CLEAR_AT=15;
+const CLEAR_AT=30;
 const params=new URLSearchParams(location.search);
 export const giftDayOpen=()=>params.get('xmas')!=='0';
 
 // Strings in one place (for localization later).
 export const GIFT_TEXT={
+  flight:{
+    title:'ほうきで お城へ！',start:'しゅっぱつ！',quit:'やめる',
+    how:'自動で すすむよ。なぞるか 矢印キーで 上下左右に うごこう。\n光の輪は 2こ、金の箱は 5こ。星で 5びょう すいよせて 得点2ばい！\n'+CLEAR_AT+'こで カードを 1まい えらべるよ。',
+    star:'★ キラキラタイム！',chain:(n,c)=>'+'+n+'　'+c+' コンボ',
+    score:n=>'🎁 '+n+' / '+CLEAR_AT,time:n=>n+' びょう',magnet:n=>'★ すいよせ ×2　'+n+' びょう',
+    help:'矢印の ほうへ なぞろう　✓ で そのまま！',goal:'お城に とうちゃく！'
+  },
   speaker:'いちごサンタ',
   talk:['メリークリスマス！\nサンタさんから プレゼントが とどいたよ！','でも お空に ちらばっちゃったの。\nほうきで いっしょに あつめよう！'],
   talkAgain:['また いっしょに とぶ？\nカードは あと {n}まい あるよ！'],
@@ -61,7 +67,7 @@ export const POP_CARDS=[
 POP_CARDS.forEach((c,i)=>{c.no=i+1;c.of=POP_CARDS.length;});
 const dateText=ts=>{const d=new Date(ts);return d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate();};
 
-export function createXmasGift({hud,assets}){
+export function createXmasGift({hud,course}){
   const preview=params.has('popcards');
   let got={};
   if(preview)POP_CARDS.forEach((c,i)=>{got[c.id]=Date.now()-i*36e5;});
@@ -114,7 +120,7 @@ export function createXmasGift({hud,assets}){
       e.innerHTML=`<img alt="" src="${c.front}"><i></i>`;e.querySelector('i').textContent=c.name;
       if(got[c.id]){e.disabled=true;e.classList.add('owned');const s=document.createElement('em');s.textContent=GIFT_TEXT.owned;e.append(s);}
       e.onclick=()=>{
-        if(got[c.id])return;
+        if(got[c.id]||r.classList.contains('chosen'))return;
         got[c.id]=Date.now();
         if(!save())hud?.toast?.('このブラウザでは カードを 保存できませんでした');
         r.classList.add('chosen');e.classList.add('chosen');
@@ -132,8 +138,7 @@ export function createXmasGift({hud,assets}){
   // ---- play ----
   function play(done){
     busy=true;
-    const game=createBroomGame({piyoSrc:assets.piyo,santaSrc:assets.santa});
-    game.play().then(res=>{
+    course.play().then(res=>{
       if(!res){busy=false;done?.();return;}
       showResult(res,()=>{busy=false;done?.();});
     });
@@ -156,7 +161,6 @@ export function createXmasGift({hud,assets}){
     if(canPlay){const p=document.createElement('button');p.type='button';p.className='xg-btn main';p.textContent=GIFT_TEXT.galleryPlay;p.onclick=()=>{r.remove();onPlay?.()===false&&onClose?.();};row.append(p);}
     const x=document.createElement('button');x.type='button';x.className='xg-btn';x.textContent='とじる';x.onclick=()=>{r.remove();onClose?.();};row.append(x);
   }
-  if(params.has('broomgame'))setTimeout(()=>{if(!busy)play();},1500);
   return {play,gallery,count,remaining,total:POP_CARDS.length,active:()=>busy||!!document.querySelector('.xg-root,.xc-view,.bg-root'),owned:id=>!!got[id]};
 }
 

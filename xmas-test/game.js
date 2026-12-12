@@ -8,7 +8,7 @@ import { createPhoto } from './photo.js';
 import { createCamEffects } from './cam-effects.js';
 import {createSantaOutfit} from './piyo-santa-outfit.js';
 import {createWardrobeUI} from './wardrobe-ui.js';
-import {createChristmasSeason} from './christmas-season.js';
+import {createChristmasSeason} from './christmas-season.js?v=5';
 import {createIconTutorial} from './icon-tutorial.js';
 import {createMissions} from './missions.js';
 import {createSantaParty} from './strawberry-event.js';
@@ -644,6 +644,16 @@ async function play() {
   function update(now){
     const elapsed=(now-previous)*.001,dt=Math.min(.045,elapsed),t=(now-start)*.001;
     previous=now;
+    if(!document.hidden && season.course.active()){
+      velocity.set(0,0);jumpY=jumpV=0;
+      ride=1;walkPose(dt,'idle',bob,t,0,1,0);outfit.tuck(1,true);outfit.ride(1);outfit.wand(0);
+      body.position.y=0;town.time.value=t;
+      season.course.frame(Math.min(.15,elapsed));
+      town.snow.update(dt,t,player.position);
+      renderer.render(scene,camera);
+      requestAnimationFrame(update);
+      return;
+    }
     if(!document.hidden){
       if(santa.active()||season.meeting.active()){velocity.set(0,0);jumpY=jumpV=0;hud.input.jump=false;}
       else move(dt,t);
