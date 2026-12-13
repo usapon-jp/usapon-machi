@@ -1,5 +1,5 @@
 // お礼の はがき: each Santa taken home gives Piyo a picture postcard (front = the picture on that
-// house's sign, back = her thank-you note and a postmark with the house name and the date).
+// house's sign, back = a photo of the house and her short thank-you note).
 // The album gets a "クリスマスのはがき" page with one slot per Santa.
 // (The papercraft ending movie, once made, is to be replayable from this page.)
 // Saved in localStorage (usapon-winter-postcards-v1: {santaId: time}); はじめからやり直す clears it.
@@ -7,19 +7,7 @@
 const $ = id => document.getElementById(id);
 const KEY='usapon-winter-postcards-v1';
 
-// Keyed by the Santa id in santa-destinations.js. mark = the short name on the postmark.
-const NOTES={
-  letter:{mark:'緑のドア',note:'いちばん さいしょに\nみつけてくれて ありがとう！\nスティック、だいじに つかってね。'},
-  gift:{mark:'くまさん',note:'くまさんも おかえりって\nよろこんでくれたよ。\nいっしょに あるけて たのしかった！'},
-  books:{mark:'本屋さん',note:'すてきな 絵本の においが するね。\nとどけてくれて ありがとう！\nこんど いっしょに よもうね。'},
-  lanterns:{mark:'ランタン屋',note:'ランタンの あかりみたいに\nこころが ぽかぽかだよ。\nほんとうに ありがとう！'},
-  'rabbit-pair-left':{mark:'青緑の玄関',note:'ふたりの お家に\nとどけてくれて ありがとう。\nとなりの 玄関の子にも よろしくね！'},
-  'rabbit-pair-right':{mark:'紫の玄関',note:'むらさきの 玄関から ありがとう！\nふたりで ピヨちゃんの\nおはなしを してるよ。'},
-  bell:{mark:'鐘のお家',note:'坂の上まで いっしょに\nきてくれて ありがとう！\n鐘を ならして おいわいするね。'},
-  sparrow:{mark:'すずめのお家',note:'まどべの すずめさんも\n「ちゅんちゅん ありがとう」\nって いってるよ。'},
-  firewood:{mark:'薪のお家',note:'薪の お家は ぽかぽか あったかいよ。\nとどけてくれて ありがとう！\nピヨちゃんも あたたまっていってね。'}
-};
-const noteFor=d=>NOTES[d.id]||{mark:d.name.replace(/のお家.*$/,'').slice(0,6),note:'お家まで とどけてくれて\nほんとうに ありがとう！'};
+const THANKS='おてつだいしてくれて ありがとう。\nメリークリスマス！';
 const dateText=ts=>{const d=new Date(ts);return d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate();};
 
 function placeholder(name){
@@ -36,7 +24,7 @@ function placeholder(name){
   return c.toDataURL('image/jpeg',.85);
 }
 
-export function createPostcards({hud,definitions,isHome,canOpen=()=>true,canAnnounce=()=>true,canReplayEnding=()=>false,onReplayEnding=null}){
+export function createPostcards({hud,definitions,isHome,housePhoto=()=>'',canOpen=()=>true,canAnnounce=()=>true,canReplayEnding=()=>false,onReplayEnding=null}){
   const pictures=new Map();
   const front=d=>{if(!pictures.has(d.id))pictures.set(d.id,d.picture?new URL(d.picture,import.meta.url).href:placeholder(d.name));return pictures.get(d.id);};
   const params=new URLSearchParams(location.search);
@@ -95,17 +83,17 @@ export function createPostcards({hud,definitions,isHome,canOpen=()=>true,canAnno
   // ---- one card, front and back ----
   function back(id){
     const box=$('postcardBack');box.textContent='';box.className='pc-face pc-back';
-    const stamp=document.createElement('div');stamp.className='pc-stamp';
-    const im=document.createElement('img');im.alt='';stamp.append(im);
-    const mark=document.createElement('div');mark.className='pc-mark';
-    const d=definitions.find(q=>q.id===id),info=noteFor(d);
-    im.src=front(d);
-    mark.innerHTML='<span>うさぽん村</span><b></b><span></span>';
-    mark.querySelector('b').textContent=dateText(got[id]);mark.lastElementChild.textContent=info.mark;
+    const d=definitions.find(q=>q.id===id);
+    const photo=housePhoto(id);
+    if(photo){
+      const frame=document.createElement('div');frame.className='pc-house-photo';
+      const img=document.createElement('img');img.alt=d.name+'の写真';img.src=photo;
+      img.onerror=()=>{frame.hidden=true;};frame.append(img);box.append(frame);
+    }
     const h=document.createElement('p');h.className='pc-to';h.textContent='ピヨちゃんへ';
-    const p=document.createElement('p');p.className='pc-note';p.textContent=info.note;
-    const f=document.createElement('p');f.className='pc-from';f.textContent='いちごサンタより\n（'+d.name+'）';
-    box.append(stamp,mark,h,p,f);
+    const p=document.createElement('p');p.className='pc-note';p.textContent=THANKS;
+    const f=document.createElement('p');f.className='pc-from';f.textContent='いちごサンタより';
+    box.append(h,p,f);
   }
   async function show(id){
     current=id;flipped=false;$('postcardCard').classList.remove('flip');

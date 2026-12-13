@@ -10,7 +10,7 @@ import {createLights} from './lights.js';
 import {tree} from './layout.js';
 import {createTreeCelebration} from './tree-celebration.js';
 import {createEndingBook} from './ending-book.js';
-import {createXmasGift,addTreePresents,giftDayOpen,GIFT_TEXT} from './xmas-gift.js?v=10';
+import {createXmasGift,addTreePresents,giftDayOpen,GIFT_TEXT} from './xmas-gift.js?v=16';
 
 const seasons=window.VillageSeasons;
 installChristmasBroom(seasons);
@@ -25,7 +25,7 @@ const M5_TEXT={
   afterButton:'ありがとう！',
   returnToast:'これからも ほうきで 町を とびまわってね！'
 };
-export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,canInteract,letterDoor,fir,busy=()=>false,seedTotal=()=>3,otherSantas=()=>[],tailorOpen=()=>{},closet=null,actionBlocked=()=>false,onUnlock,inTailor=()=>false}){
+export function createChristmasSeason({postcardPhoto,scene,camera,player,walkHeight,hud,outfit,canInteract,letterDoor,fir,busy=()=>false,seedTotal=()=>3,otherSantas=()=>[],tailorOpen=()=>{},closet=null,actionBlocked=()=>false,onUnlock,inTailor=()=>false}){
   const fromGate=new URLSearchParams(location.search).get('from')==='gate';
   if(!fromGate&&!seasons.owns('halloween-visited'))seasons.grant('started-christmas');
   let storyResume=null;
@@ -412,7 +412,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     }
     return courseBroom;
   }});
-  const xmas=createXmasGift({hud,course});
+  const xmas=createXmasGift({hud,course,housePhoto:postcardPhoto});
   const previewParams=new URLSearchParams(location.search);
   installTrialEntry(hud,playGift);
   if(previewParams.has('broomgame')&&!previewParams.has('trial'))setTimeout(playGift,1500);

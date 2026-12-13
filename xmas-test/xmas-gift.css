@@ -76,13 +76,10 @@
 .xc-back { transform:rotateY(180deg); padding:9% 9% 7%; box-sizing:border-box; display:flex; flex-direction:column; color:#5a3438; text-align:left;
   background:repeating-linear-gradient(0deg,#fff9eb 0 calc(var(--w)*.085 - 1px),#ecd9bf calc(var(--w)*.085 - 1px) calc(var(--w)*.085)), #fff9eb;
   border:calc(var(--w)*.022) solid #f3d58e; box-sizing:border-box; box-shadow:0 18px 40px #0008; }
-.xc-stamp { position:absolute; top:6%; right:7%; width:24%; aspect-ratio:4/5; padding:4px; box-sizing:border-box; background:#fff;
-  border:2px dashed #e8434f; transform:rotate(4deg); box-shadow:0 2px 6px #0003; }
-.xc-stamp img { width:100%; height:100%; object-fit:contain; }
-.xc-post { position:absolute; top:9%; right:30%; width:24%; aspect-ratio:1; border-radius:50%; border:2px solid #c73a48aa; color:#c73a48aa;
-  display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:calc(var(--w)*.03); font-weight:800; transform:rotate(-12deg); line-height:1.25; }
-.xc-post b { font-size:calc(var(--w)*.034); }
-.xc-to { margin:28% 0 4%; font-size:calc(var(--w)*.06); font-weight:900; }
+.xc-house-photo { margin:0 0 6%; width:100%; aspect-ratio:1.8; padding:2.1%; box-sizing:border-box; background:#fffdf5; border:1px solid #e9d4b6; box-shadow:0 3px 9px #5a352b27; transform:rotate(-3deg); }
+.xc-house-photo[hidden] { display:none; }
+.xc-house-photo img { display:block; width:100%; height:100%; object-fit:cover; }
+.xc-to { margin:1% 0 4%; font-size:calc(var(--w)*.06); font-weight:900; }
 .xc-note { margin:0; flex:1; white-space:pre-line; font-size:calc(var(--w)*.047); line-height:calc(var(--w)*.085); font-weight:700; }
 .xc-from { margin:0; white-space:pre-line; text-align:right; font-size:calc(var(--w)*.042); font-weight:800; color:#c73a48; line-height:1.5; }
 

@@ -4,7 +4,7 @@
 // すきなのを 1まい もらえる。10まい ぜんぶ そろうまで 何回でも あそべる。メニューの「とびだす カード」で いつでも 見られる。
 // 保存: localStorage usapon-winter-popcards-v1 = {cardId: もらった時刻}、usapon-winter-broomgame-best = さいこう記録。
 // テスト: ?xmas で 日付に関係なく 12/25 の町に、?xmas&broomgame で すぐミニゲーム、?popcards で カードを ぜんぶ見る（保存しない）。
-import {openPopCard,buildPopCard} from './pop-card.js?v=10';
+import {openPopCard} from './pop-card.js?v=16';
 
 // xmas-test: own keys so trying it here never gives cards in the real game, and the 12/25 scene is open now.
 const KEY='usapon-winter-popcards-test',BEST_KEY='usapon-winter-broomgame-best-test';
@@ -46,21 +46,20 @@ export const GIFT_TEXT={
 const pic=f=>new URL('./assets/popcards/'+f+'.webp',import.meta.url).href;
 // id = the Santa id in santa-destinations.js (plus the pair's shared sign).
 export const POP_CARDS=[
-  {id:'letter',name:'緑のドアのお家',front:pic('green-door'),mark:'緑のドア',letter:'メリークリスマス！\nさいしょに みつけてくれた\nピヨちゃんに、とびきりの カードを。'},
-  {id:'gift',name:'くまさんのいるお家',front:pic('bear-house'),mark:'くまさん',letter:'くまさんと いっしょに\nメリークリスマス！\nプレゼント、気に入って くれたかな？'},
-  {id:'books',name:'本屋さん',front:pic('bookshop'),mark:'本屋さん',letter:'本屋さんから メリークリスマス！\nこんどは この カードの\nおはなしを いっしょに よもうね。'},
-  {id:'lanterns',name:'ランタン屋さん',front:pic('lantern-shop'),mark:'ランタン屋',letter:'ランタンの あかりの したで\nメリークリスマス！\nぽかぽかの 冬に なりますように。'},
-  {id:'rabbit-pair-left',name:'青緑の玄関のお家',front:pic('pair-left'),mark:'青緑の玄関',letter:'青緑の 玄関から\nメリークリスマス！\nとなりの 子と いっしょに えらんだよ。'},
-  {id:'rabbit-pair-right',name:'紫の玄関のお家',front:pic('pair-right'),mark:'紫の玄関',letter:'むらさきの 玄関から\nメリークリスマス！\nいちごの ケーキ、はんぶんこ しようね。'},
-  {id:'rabbit-pair-both',name:'ふたりのお家',front:pic('pair-both'),mark:'ふたりのお家',letter:'ふたりの お家から\nメリークリスマス！\nふたりぶんの ありがとうを こめて。'},
-  {id:'firewood',name:'軒下に薪のお家',front:pic('firewood-house'),mark:'薪のお家',letter:'薪の お家は きょうも ぽかぽか。\nメリークリスマス！\nあたたかい 冬を すごしてね。'},
-  {id:'bell',name:'真鍮の鐘のお家',front:pic('bell-house'),mark:'鐘のお家',letter:'鐘を ならして おいわい するよ。\nメリークリスマス！\nピヨちゃんに いいこと いっぱい！'},
-  {id:'sparrow',name:'すずめのいるお家',front:pic('sorakun'),mark:'すずめのお家',letter:'すずめさんと いっしょに\nメリークリスマス！\nお城の そばから みまもってるよ。'}
+  {id:'letter',name:'緑のドアのお家',front:pic('green-door')},
+  {id:'gift',name:'たれ耳うさぎのお家',front:pic('bear-house')},
+  {id:'books',name:'本屋さん',front:pic('bookshop')},
+  {id:'lanterns',name:'ランタン屋さん',front:pic('lantern-shop')},
+  {id:'rabbit-pair-left',name:'青緑の玄関のお家',front:pic('pair-left')},
+  {id:'rabbit-pair-right',name:'紫の玄関のお家',front:pic('pair-right')},
+  {id:'rabbit-pair-both',name:'ふたりのお家',front:pic('pair-both')},
+  {id:'firewood',name:'軒下に薪のお家',front:pic('firewood-house')},
+  {id:'bell',name:'真鍮の鐘のお家',front:pic('bell-house')},
+  {id:'sparrow',name:'すずめのいるお家',front:pic('sorakun')}
 ];
 POP_CARDS.forEach((c,i)=>{c.no=i+1;c.of=POP_CARDS.length;});
-const dateText=ts=>{const d=new Date(ts);return d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate();};
 
-export function createXmasGift({hud,course}){
+export function createXmasGift({hud,course,housePhoto=()=>''}){
   const preview=params.has('popcards');
   let got={};
   if(preview)POP_CARDS.forEach((c,i)=>{got[c.id]=Date.now()-i*36e5;});
@@ -128,7 +127,7 @@ export function createXmasGift({hud,course}){
     });
   }
   function reveal(c,done){
-    openPopCard(c,{fresh:true,dateText:dateText(got[c.id]),onClose:()=>{hud?.toast?.(GIFT_TEXT.toast,4200);done?.();}});
+    openPopCard(c,{housePhoto,fresh:true,onClose:()=>{hud?.toast?.(GIFT_TEXT.toast,4200);done?.();}});
     const flag=document.createElement('div');flag.className='xg-get';flag.textContent=GIFT_TEXT.newCard;document.body.append(flag);
     setTimeout(()=>flag.remove(),2600);
   }
@@ -150,7 +149,7 @@ export function createXmasGift({hud,course}){
     POP_CARDS.forEach((c,i)=>{
       const e=document.createElement('button');e.type='button';e.className='xg-thumb';e.style.setProperty('--i',i);
       if(got[c.id]){e.innerHTML=`<img alt="" src="${c.front}"><i></i>`;e.querySelector('i').textContent=c.name;
-        e.onclick=()=>{r.hidden=true;openPopCard(c,{dateText:dateText(got[c.id]),onClose:()=>{r.hidden=false;}});};}
+        e.onclick=()=>{r.hidden=true;openPopCard(c,{housePhoto,onClose:()=>{r.hidden=false;}});};}
       else{e.disabled=true;e.classList.add('locked');e.innerHTML='<span>？</span>';}
       grid.append(e);
     });

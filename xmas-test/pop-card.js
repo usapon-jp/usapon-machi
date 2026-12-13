@@ -10,7 +10,7 @@ const TEXT={
   flip:'うらがえす',flipBack:'おもてに もどす',close:'とじる',
   motion:'スマホを かたむけて うごかす',motionOn:'かたむけ中',
   merry:'Merry Christmas',
-  to:'ピヨちゃんへ',from:'いちごサンタより',
+  to:'ピヨちゃんへ',from:'いちごサンタより',thanks:'おてつだいしてくれて ありがとう。\nメリークリスマス！',
   hint:'なぞると うごくよ',
   village:'うさぽん村'
 };
@@ -47,8 +47,8 @@ const Z={snow:-.08,pop:0,near:.22};
 // a layer at depth z, scaled so it looks the same size as the window when the card is straight
 const place=(z,over=1)=>`translateZ(calc(var(--w) * ${z})) scale(${((EYE-z)/EYE*over).toFixed(4)})`;
 
-// One card. card: {id,name,front,letter,mark}. Returns {el,destroy,setFlip}.
-export function buildPopCard(card,{interactive=true,dateText=''}={}){
+// One card. card: {id,name,front}. Returns {el,destroy,setFlip}.
+export function buildPopCard(card,{interactive=true,housePhoto=()=>''}={}){
   const el=document.createElement('div');el.className='xc-card';
   el.innerHTML=`<div class="xc-inner">
     <div class="xc-face xc-front">
@@ -67,8 +67,7 @@ export function buildPopCard(card,{interactive=true,dateText=''}={}){
       <div class="xc-shine"></div>
     </div>
     <div class="xc-face xc-back">
-      <div class="xc-stamp"><img alt="" draggable="false"></div>
-      <div class="xc-post"><span>うさぽん村</span><b></b><span>12.25</span></div>
+      <div class="xc-house-photo" hidden><img alt="" draggable="false"></div>
       <p class="xc-to">${TEXT.to}</p><p class="xc-note"></p><p class="xc-from"></p>
     </div></div>`;
   const q=s=>el.querySelector(s);
@@ -78,10 +77,18 @@ export function buildPopCard(card,{interactive=true,dateText=''}={}){
   addLayers(BG_LAYERS,'.xc-bgl',1.13);addLayers(FG_LAYERS,'.xc-fgl',1.04);
   q('.xc-pop img').src=card.front;q('.xc-pop img').alt=card.name+'の カード';
   q('.xc-plate span').textContent=TEXT.village+(card.no?'　★ '+card.no+' / '+card.of:'');
-  q('.xc-stamp img').src=card.front;
-  q('.xc-post b').textContent=card.mark;
-  q('.xc-note').textContent=card.letter;
-  q('.xc-from').textContent=TEXT.from+(dateText?'\n'+dateText:'');
+  q('.xc-note').textContent=TEXT.thanks;
+  q('.xc-from').textContent=TEXT.from;
+  let photoTried=false;
+  function showHouse(){
+    if(photoTried)return;
+    photoTried=true;
+    const url=housePhoto(card.id);
+    if(!url)return;
+    const frame=q('.xc-house-photo'),img=frame.querySelector('img');
+    img.alt=card.name+'の写真';img.onerror=()=>{frame.hidden=true;};
+    img.src=url;frame.hidden=false;
+  }
   // ---- motion ----
   let tx=0,ty=0,x=0,y=0,drag=null,lastInput=-1e9,raf=0,t0=performance.now(),flipped=false,alive=true,fa=0;
   const front=q('.xc-front'),back=q('.xc-back'),inner=q('.xc-inner'),win=q('.xc-window'),pop=q('.xc-pop'),holo=q('.xc-holo'),shine=q('.xc-shine');
@@ -149,7 +156,7 @@ export function buildPopCard(card,{interactive=true,dateText=''}={}){
   }
   raf=requestAnimationFrame(tick);
   return {el,
-    setFlip(v){flipped=v;el.classList.toggle('flipped',v);},
+    setFlip(v){if(v)showHouse();flipped=v;el.classList.toggle('flipped',v);},
     flipped:()=>flipped,
     destroy(){alive=false;cancelAnimationFrame(raf);listeners.delete(orient);}};
 }
@@ -179,11 +186,11 @@ function snowfall(c){
 }
 
 // Full screen viewer with flip / motion / close.
-export function openPopCard(card,{dateText='',fresh=false,onClose}={}){
+export function openPopCard(card,{housePhoto,fresh=false,onClose}={}){
   const root=document.createElement('div');root.className='modal on xc-view'+(fresh?' fresh':'');root.setAttribute('role','dialog');root.setAttribute('aria-label',card.name+'の カード');
   root.innerHTML=`<canvas class="xc-fall"></canvas><div class="xc-glow"></div><div class="xc-stage"></div><p class="xc-hint">${TEXT.hint}</p>
     <div class="xc-btns"><button type="button" class="xc-flip">${TEXT.flip}</button><button type="button" class="xc-motion" hidden>${TEXT.motion}</button><button type="button" class="xc-close">${TEXT.close}</button></div>`;
-  const pc=buildPopCard(card,{dateText});
+  const pc=buildPopCard(card,{housePhoto});
   root.querySelector('.xc-stage').append(pc.el);
   const flipBtn=root.querySelector('.xc-flip'),motionBtn=root.querySelector('.xc-motion');
   flipBtn.onclick=()=>{pc.setFlip(!pc.flipped());flipBtn.textContent=pc.flipped()?TEXT.flipBack:TEXT.flip;window.WinterAudio?.sfx?.('talk');};

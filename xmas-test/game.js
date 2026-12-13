@@ -4,16 +4,17 @@ import { buildPlayer, buildTown } from './town.js';
 import { createHud } from './hud.js?v=10';
 import { createCameraRig } from './camera-rig.js';
 import { createAlbum } from './album.js';
-import { createPostcards } from './postcards.js';
+import { createPostcards } from './postcards.js?v=16';
 import { createPhoto } from './photo.js';
 import { createCamEffects } from './cam-effects.js';
 import {createSantaOutfit} from './piyo-santa-outfit.js?v=10';
 import {createWardrobeUI} from './wardrobe-ui.js';
-import {createChristmasSeason} from './christmas-season.js?v=15';
+import {createChristmasSeason} from './christmas-season.js?v=16';
+import {createHousePostcardPhotos} from './house-postcard-photo.js';
 import {createIconTutorial} from './icon-tutorial.js';
 import {createMissions} from './missions.js';
 import {createSantaParty} from './strawberry-event.js';
-import {santaDestinations} from './santa-destinations.js';
+import {santaDestinations} from './santa-destinations.js?v=16';
 import {createHintTrail} from './hint-trail.js';
 import {buildTailorShop, nearTailorDoor, tailorExit, tailorHouse} from './tailor-shop.js';
 import {createChristmasPictures} from './christmas-pictures.js';
@@ -258,7 +259,8 @@ async function play() {
   const seedTotal=()=>3+2*santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id)&&
     (definition.id==='letter'?window.VillageSeasons.owns('letter-found'):window.VillageSeasons.owns('santa-letter-'+definition.id))).length+
     (missions?.seeds()??0);
-  const season=createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,closet:wardrobe,letterDoor:town.letterDoor,fir:town.fir,seedTotal,
+  const postcardPhoto=createHousePostcardPhotos({T,renderer,scene});
+  const season=createChristmasSeason({postcardPhoto,scene,camera,player,walkHeight,hud,outfit,closet:wardrobe,letterDoor:town.letterDoor,fir:town.fir,seedTotal,
     inTailor:()=>inTailor,
     tailorOpen:()=>pictures.reveal('tailor-open'), // the 営業中 sign pops up as the coin scene ends (M2)
     otherSantas:()=>santa.inspect().santas.filter(other=>other.visible).map(other=>other.actor),
@@ -270,7 +272,7 @@ async function play() {
   // When every Santa is home, the last one gives Piyo the broom (christmas-season.js).
   window.SantaLetters={total:()=>santaList.length,done:()=>santaList.filter(definition=>santaHome(definition.id)).length};
   const checkAllHome=(wait=0)=>{if(santaList.every(definition=>santaHome(definition.id)))season.allSantasHome(wait);};
-  const postcards=createPostcards({hud,definitions:santaList,isHome:santaHome,
+  const postcards=createPostcards({hud,housePhoto:postcardPhoto,definitions:santaList,isHome:santaHome,
     canAnnounce:()=>!rig.camMode&&!santa.active()&&!season.meeting.active(),
     canReplayEnding:()=>season.canReplayEnding(),
     onReplayEnding:()=>season.replayEnding(),
