@@ -78,7 +78,7 @@ export function buildPopCard(card,{interactive=true,housePhoto=()=>''}={}){
     im.style.objectPosition=l.pos||'50% 50%';im.style.transform=place(l.z,over);if(l.blur)im.style.filter=`blur(${l.blur}px)`;
     im.onerror=()=>{im.hidden=true;};q(box).append(im);}};
   addLayers(BG_LAYERS,'.xc-bgl',1.13);addLayers(FG_LAYERS,'.xc-fgl',1.04);
-  q('.xc-pop img').src=card.front;q('.xc-pop img').alt=card.name+'の カード';
+  q('.xc-pop img').src=card.front;q('.xc-pop img').alt='クリスマスカード';
   q('.xc-plate span').textContent=TEXT.village+(card.no?'　★ '+card.no+' / '+card.of:'');
   q('.xc-stamp img').src=card.front;
   q('.xc-note').textContent=TEXT.thanks;
@@ -187,7 +187,7 @@ function snowfall(c){
 
 // Full screen viewer with flip / motion / close.
 export function openPopCard(card,{housePhoto,fresh=false,onClose}={}){
-  const root=document.createElement('div');root.className='modal on xc-view'+(fresh?' fresh':'');root.setAttribute('role','dialog');root.setAttribute('aria-label',card.name+'の カード');
+  const root=document.createElement('div');root.className='modal on xc-view'+(fresh?' fresh':'');root.setAttribute('role','dialog');root.setAttribute('aria-label','クリスマスカード');
   root.innerHTML=`<canvas class="xc-fall"></canvas><div class="xc-glow"></div><div class="xc-stage"></div><p class="xc-hint">${TEXT.hint}</p>
     <div class="xc-btns"><button type="button" class="xc-flip">${TEXT.flip}</button><button type="button" class="xc-motion" hidden>${TEXT.motion}</button><button type="button" class="xc-close">${TEXT.close}</button></div>`;
   const pc=buildPopCard(card,{housePhoto});

@@ -27,7 +27,7 @@ function placeholder(name){
 
 export function createPostcards({hud,definitions,isHome,housePhoto=()=>'',canOpen=()=>true,canAnnounce=()=>true,canReplayEnding=()=>false,onReplayEnding=null}){
   const pictures=new Map();
-  const front=d=>{if(!pictures.has(d.id))pictures.set(d.id,d.picture?new URL(d.picture,import.meta.url).href:placeholder(d.name));return pictures.get(d.id);};
+  const front=d=>{if(!pictures.has(d.id))pictures.set(d.id,d.picture?new URL(d.picture,import.meta.url).href:placeholder('メリークリスマス'));return pictures.get(d.id);};
   const params=new URLSearchParams(location.search);
   const preview=params.has('postcards');
   let got={};
@@ -61,7 +61,7 @@ export function createPostcards({hud,definitions,isHome,housePhoto=()=>'',canOpe
     definitions.forEach((d,i)=>{
       const b=document.createElement('button');b.type='button';b.className='pc-slot';b.dataset.id=d.id;
       if(got[d.id]){
-        const im=document.createElement('img');im.src=front(d);im.alt=d.name+'の はがき';b.append(im);
+        const im=document.createElement('img');im.src=front(d);im.alt='クリスマスの はがき';b.append(im);
       }else{
         b.classList.add('locked');b.disabled=true;b.setAttribute('aria-label','まだ もらっていない はがき');
         const q=document.createElement('span');q.textContent='？';b.append(q);
@@ -99,9 +99,9 @@ export function createPostcards({hud,definitions,isHome,housePhoto=()=>'',canOpe
     current=id;flipped=false;$('postcardCard').classList.remove('flip');
     const d=definitions.find(q=>q.id===id);
     $('postcardFront').src=front(d);
-    $('postcardFront').alt=d.name+'の はがき';
+    $('postcardFront').alt='クリスマスの はがき';
     back(id);
-    $('postcardCap').textContent=d.name+'の はがき'+'　'+dateText(got[id]);
+    $('postcardCap').textContent='クリスマスの はがき'+'　'+dateText(got[id]);
     hud.closeModal('mAlbumList');hud.openModal('mPostcard');
   }
   const flip=()=>{flipped=!flipped;$('postcardCard').classList.toggle('flip',flipped);};
@@ -121,7 +121,7 @@ export function createPostcards({hud,definitions,isHome,housePhoto=()=>'',canOpe
       const d=definitions.find(q=>q.id===id);
       if(!d)return;
       banner.querySelector('b').textContent=title;
-      banner.querySelector('em').textContent=d.name;
+      banner.querySelector('em').textContent='';
       const img=banner.querySelector('img');
       img.src=front(d);
       banner.dataset.id=id;banner.hidden=false;

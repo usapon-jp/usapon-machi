@@ -4,7 +4,7 @@
 // すきなのを 1まい もらえる。10まい ぜんぶ そろうまで 何回でも あそべる。メニューの「とびだす カード」で いつでも 見られる。
 // 保存: localStorage usapon-winter-popcards-v1 = {cardId: もらった時刻}、usapon-winter-broomgame-best = さいこう記録。
 // テスト: ?xmas で 日付に関係なく 12/25 の町に、?xmas&broomgame で すぐミニゲーム、?popcards で カードを ぜんぶ見る（保存しない）。
-import {openPopCard} from './pop-card.js?v=17';
+import {openPopCard} from './pop-card.js?v=19';
 
 // xmas-test: own keys so trying it here never gives cards in the real game, and the 12/25 scene is open now.
 const KEY='usapon-winter-popcards-test',BEST_KEY='usapon-winter-broomgame-best-test';
@@ -47,7 +47,7 @@ const pic=f=>new URL('./assets/popcards/'+f+'.webp',import.meta.url).href;
 // id = the Santa id in santa-destinations.js (plus the pair's shared sign).
 export const POP_CARDS=[
   {id:'letter',name:'緑のドアのお家',front:pic('green-door')},
-  {id:'gift',name:'たれ耳うさぎのお家',front:pic('bear-house')},
+  {id:'gift',name:'くまさんのいるお家',front:pic('bear-house')},
   {id:'books',name:'本屋さん',front:pic('bookshop')},
   {id:'lanterns',name:'ランタン屋さん',front:pic('lantern-shop')},
   {id:'rabbit-pair-left',name:'青緑の玄関のお家',front:pic('pair-left')},
@@ -113,7 +113,7 @@ export function createXmasGift({hud,course,housePhoto=()=>''}){
     const grid=r.querySelector('.xg-grid');
     POP_CARDS.forEach((c,i)=>{
       const e=document.createElement('button');e.type='button';e.className='xg-thumb';e.style.setProperty('--i',i);
-      e.innerHTML=`<img alt="" src="${c.front}"><i></i>`;e.querySelector('i').textContent=c.name;
+      e.innerHTML=`<img alt="" src="${c.front}"><i></i>`;e.querySelector('i').textContent=`カード ${i+1}`;
       if(got[c.id]){e.disabled=true;e.classList.add('owned');const s=document.createElement('em');s.textContent=GIFT_TEXT.owned;e.append(s);}
       e.onclick=()=>{
         if(got[c.id]||r.classList.contains('chosen'))return;
@@ -148,7 +148,7 @@ export function createXmasGift({hud,course,housePhoto=()=>''}){
     const grid=r.querySelector('.xg-grid');
     POP_CARDS.forEach((c,i)=>{
       const e=document.createElement('button');e.type='button';e.className='xg-thumb';e.style.setProperty('--i',i);
-      if(got[c.id]){e.innerHTML=`<img alt="" src="${c.front}"><i></i>`;e.querySelector('i').textContent=c.name;
+      if(got[c.id]){e.innerHTML=`<img alt="" src="${c.front}"><i></i>`;e.querySelector('i').textContent=`カード ${i+1}`;
         e.onclick=()=>{r.hidden=true;openPopCard(c,{housePhoto,onClose:()=>{r.hidden=false;}});};}
       else{e.disabled=true;e.classList.add('locked');e.innerHTML='<span>？</span>';}
       grid.append(e);
