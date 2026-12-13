@@ -434,10 +434,6 @@ async function play() {
 
 
   const mapButton=$('#map-button'),miniToggle=$('#mini-toggle'),mapPanel=$('#map-panel');
-  const followZoom=$('#follow-zoom');
-  const stepFollow=delta=>{if(!followZoom.hidden)rig.zoomFollowBy(delta);};
-  $('#follow-far').addEventListener('click',()=>stepFollow(1.8));
-  $('#follow-near').addEventListener('click',()=>stepFollow(-1.8));
   let showMap=true;
   try{showMap=localStorage.getItem('usapon-map-off')!=='1';}catch{}
   function mapVisibility(){
@@ -728,9 +724,6 @@ async function play() {
         if(perfTime>4){if(perfTime/perfN>1/30){resCap=RES_STEPS[++resStep];size();perfQuiet=2;}perfTime=perfN=0;}
       }
     }
-    const hideFollowZoom=rig.camMode||rig.eyeView||inTailor||tailorTransition||hud.anyModal()||!mapPanel.hidden||
-      santa.active()||season.meeting.active()||season.teaching()||!!window.__shotCamera;
-    if(followZoom.hidden!==!!hideFollowZoom)followZoom.hidden=!!hideFollowZoom;
     requestAnimationFrame(update);
   }
   // Test build: ?movies adds a picker to watch each scene on its own (movie-picker.js).
