@@ -9,19 +9,60 @@ export const raceText={
   title:'ほうきで お城へ！',solo:'いっしょに あつめる',versus:'サンタと しょうぶ',
   levels:['やさしい','ふつう','ほんき'],start:'しゅっぱつ！',quit:'やめる',
   rules:'赤い箱は 1点、金の箱は 5点、輪は 2点。お城に 先につくと ＋10点！',
-  card:'勝っても 負けても 30こで カードを 1まい',
-  help:'あそびかた',back:'もどる',forward:'つぎへ',done:'わかった！',
+  card:'勝っても 負けても 30点で カードを 1まい',
+  help:'あそびかた',rewardGuide:'ごほうび',ownedRewards:'もっているごほうび',pickMode:'どれであそぶ？',back:'もどる',forward:'つぎへ',done:'わかった！',
   lessons:[
-    ['fly14','リースを くぐろう','左のスティックで 上下左右にとぶよ。','矢印キーで 上下左右にとぶよ。'],
-    ['view14','町を 見まわそう','画面の右側を なぞってみてね。\n指を２本ひらくと 近づくよ。','画面の右側を ドラッグしてね。\nホイールで 近づいたり 離れたりできるよ。'],
-    ['magic14','アイテムを つかおう','星を集めて 右の矢印でダッシュ！\n磁石ボタンで プレゼントをすいよせるよ。','星を集めて スペースでダッシュ！\nM キーで プレゼントをすいよせるよ。']
+  [
+    "dash",
+    "magic14",
+    "金色のお星さま",
+    "お星さまでダッシュ",
+    "星を取って、右の矢印でダッシュ！",
+    "星を取って、スペースキーでダッシュ！"
   ],
+  [
+    "magnet",
+    "magic14",
+    "赤い磁石",
+    "プレゼントをすいよせ！",
+    "磁石を取って、🧲ボタンを押そう。",
+    "磁石を取って、Mキーを押そう。"
+  ],
+  [
+    "collect",
+    "view14",
+    "雪の町の空にうかぶプレゼント",
+    "プレゼントを集めよう",
+    "赤い箱は1点、金の箱は5点！"
+  ],
+  [
+    "card",
+    "card-guide",
+    "とびだすクリスマスカード",
+    "30点でカードを1枚",
+    "しょうぶに負けても、30点でカードがもらえるよ。"
+  ],
+  [
+    "wins",
+    "wins-guide",
+    "いちごのほうき、星くず、金のほうき",
+    "しょうぶの勝ち数でごほうび",
+    "1勝：いちごのほうき\n3勝：星くず　5勝：金のほうき"
+  ],
+  [
+    "hat",
+    "hat-guide",
+    "赤いいちご帽子",
+    "ごほうびはいちご帽子！",
+    "いちごサンタとの「ほんき」勝負に勝つともらえるよ。"
+  ]
+],
   ready:'星が 3つ！ 虹のダッシュ！',star:'星を ためたよ！',chain:(n,c)=>'+'+n+'　'+c+' コンボ',
   score:n=>n+' / 30',time:n=>n+' 秒',magnet:n=>'すいよせ　'+n+'秒',
   dash:'ダッシュ',pull:'すいよせ',fever:'フィーバー！',stick:'とぶ方向',photo:'記念写真',next:'結果を みる',
   goal:'お城に とうちゃく！',vs:n=>String(n),win:'ピヨちゃんの 勝ち！',lose:'いちごサンタの 勝ち！',tie:'ひきわけ！',
   cheer:['ピヨちゃん、すごーい！','もういっかい しょうぶする？','なかよく ゴール！'],
-  matching:'これ、わたしと おそろいだよ！',lead:'先着 ＋10',behind:'サンタが 先着 ＋10',
+  matching:'「ほんき」で勝ったごほうびだよ！',lead:'先着 ＋10',behind:'サンタが 先着 ＋10',
   tally:(p,s)=>'ピヨ '+p+' 点　いちごサンタ '+s+' 点',
   boost:n=>['','ダッシュ！','キラキラダッシュ！','虹のダッシュ！'][n],guide:'つぎの輪へ',wait:'いちごサンタを 待っているよ',
   preview:'この写真を 保存する？',download:'ダウンロード',retake:'撮り直す',skip:'保存せずに 戻る',
@@ -33,17 +74,22 @@ export function controls(ui,start,quit,signal){
   const t=raceText,q=s=>ui.querySelector(s);
   ui.innerHTML=`<div class="flight-top"><b>${giftIcon}<output></output></b><i hidden>${santaIcon}<output></output></i><span></span><button>${t.quit}</button></div>
     <progress max="1" value="0"></progress><strong hidden></strong><div class="flight-guide" hidden>➤</div>
-    <section><div class="flight-menu"><h2>${t.title}</h2><div class="mode"><button>${t.solo}</button><button>${t.versus}</button></div>
+    <section><div class="flight-menu">
+    <p class="flight-kicker">${t.title}</p><h2>${t.pickMode}</h2>
+    <div class="mode"><button>${giftIcon}<span>${t.solo}</span></button><button>${santaIcon}<span>${t.versus}</span></button></div>
     <div class="levels" hidden>${t.levels.map(s=>'<button>'+s+'</button>').join('')}</div>
-    <p class="summary"></p><b>${t.card}</b>
-    <button class="flight-help"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>${t.help}</button>
+    <p class="summary"></p>
     <button class="xg-btn main" disabled>${t.start}</button>
-    <details><summary>${t.prize}　·　${PRIZE_TEXT.wins(prizes.wins)}</summary><p>${PRIZE_TEXT.note}</p><div class="prize-row"></div></details></div>
+    <div class="flight-links">
+      <button class="flight-help"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>${t.help}</button>
+      <button class="flight-rewards">${giftIcon}${t.rewardGuide}</button>
+    </div>
+    <details class="flight-owned" ${prizes.wins?'':'hidden'}><summary>${t.ownedRewards}　·　${PRIZE_TEXT.wins(prizes.wins)}</summary><div class="prize-row"></div></details></div>
     <div class="flight-lessons" hidden>
       <div class="lesson-top"><span class="lesson-count"></span><button class="lesson-close" aria-label="${t.close}">×</button></div>
-      <div aria-live="polite"><h2></h2>
-        <div class="lesson-art"><img alt=""><div aria-hidden="true" class="lesson-gesture"></div></div>
-        <p class="lesson-touch"></p><p class="lesson-desktop"></p>
+      <div class="lesson-swipe" aria-live="polite"><h2></h2>
+        <div class="lesson-art"><div class="lesson-picture"><img alt="" draggable="false"></div></div>
+        <p class="lesson-copy"></p>
       </div>
       <div class="lesson-nav"><button class="lesson-prev">${t.back}</button><button class="lesson-next xg-btn">${t.forward}</button></div>
     </div></section>
@@ -56,29 +102,50 @@ export function controls(ui,start,quit,signal){
   let mode=-1,level=1,active=false,stickId=null;
   const ctl={sx:0,sy:0,stars:1,magnets:1,dash:0,magnet:0,power:0,keys:new Set()};
   const book=q('.flight-lessons'),menu=q('.flight-menu'),open=q('.flight-help');
-  let page=0;
+  let page=0,firstPage=0,swipe=null,returnTo=open;
+  const surface=q('.lesson-swipe'),isTouch=matchMedia('(pointer: coarse)');
   function lesson(i){
-    const [image,title,touch,desktop]=t.lessons[i];
-    page=i;
-    book.dataset.page=i;
-    q('.flight-lessons img').src='./assets/flight/'+image+'.webp';
+    if(i<firstPage||i>=t.lessons.length)return;
+    const [id,image,alt,title,touch,desktop]=t.lessons[i];
+    page=i;book.dataset.lesson=id;
+    const art=q('.flight-lessons img');art.alt=alt;art.src='./assets/flight/'+image+'.webp';
     q('.flight-lessons h2').textContent=title;
-    q('.lesson-count').textContent=(i+1)+' / '+t.lessons.length;
-    q('.lesson-touch').textContent=touch;
-    q('.lesson-desktop').textContent=desktop;
-    q('.lesson-prev').disabled=i===0;
+    q('.lesson-count').textContent=(i-firstPage+1)+' / '+(t.lessons.length-firstPage);
+    q('.lesson-copy').textContent=isTouch.matches?touch:(desktop||touch);
+    q('.lesson-prev').disabled=i===firstPage;
     q('.lesson-next').textContent=i===t.lessons.length-1?t.done:t.forward;
     q('section').scrollTop=0;
   }
+  surface.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    swipe={pointer:e.pointerId,x:e.clientX,y:e.clientY};
+    surface.setPointerCapture?.(e.pointerId);
+  });
+  surface.addEventListener('pointerup',e=>{
+    if(swipe?.pointer!==e.pointerId)return;
+    const x=e.clientX-swipe.x,y=e.clientY-swipe.y;
+    swipe=null;
+    if(Math.abs(x)>=45&&Math.abs(x)>Math.abs(y)*1.4)lesson(page+(x<0?1:-1));
+  });
+  for(const action of ['pointercancel','lostpointercapture'])surface.addEventListener(action,()=>{swipe=null;});
+  book.addEventListener('keydown',e=>{
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+    e.preventDefault();e.stopPropagation();
+    lesson(page+(e.key==='ArrowRight'?1:-1));
+  });
   function closeBook(){
-    book.hidden=true;menu.hidden=false;open.focus();
+    swipe=null;book.hidden=true;menu.hidden=false;returnTo.focus();
   }
-  open.onclick=()=>{
-    menu.hidden=true;book.hidden=false;lesson(0);q('.lesson-next').focus();
-  };
+  function openBook(from,first){
+    returnTo=from;firstPage=first;
+    menu.hidden=true;book.hidden=false;lesson(first);q('.lesson-next').focus();
+  }
+  open.onclick=()=>openBook(open,0);
+  const reward=q('.flight-rewards');
+  reward.onclick=()=>openBook(reward,t.lessons.findIndex(([id])=>id==='card'));
   q('.lesson-close').onclick=closeBook;
   q('.lesson-next').onclick=()=>page===t.lessons.length-1?closeBook():lesson(page+1);
-  q('.lesson-prev').onclick=()=>{if(page>0)lesson(page-1);};
+  q('.lesson-prev').onclick=()=>lesson(page-1);
   const choose=m=>{
     mode=m;
     q('.levels').hidden=m<0;

@@ -2,7 +2,7 @@ import {flightFlow,sparkField} from './flight-flow.js?v=12';
 import {treasures} from './flight-treasures.js?v=13';
 import {fireworks} from './flight-art.js?v=13';
 import {prizes,decorate,trailFor,victory,PRIZE_TEXT} from './flight-prizes.js?v=10';
-import {controls,racer,night,raceText as text} from './flight-race.js?v=14';
+import {controls,racer,night,raceText as text} from './flight-race.js?v=23';
 import * as T from 'three';
 import {tree,castle,riverZ,waterY} from './layout.js';
 
@@ -91,6 +91,8 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
         return Math.asin(clamp((camera.position.y-target.y)/camera.position.distanceTo(target),-1,1));
       }
       const world=new T.Group(),ride=broom();
+      // The reused ride was hidden at the previous finish for the celebration photo.
+      ride.visible=true;
       scene.add(world);player.add(ride);
       const flow=flightFlow(world,frame,length,calm);
       const sky=night(scene,world),trail=trailFor(world);

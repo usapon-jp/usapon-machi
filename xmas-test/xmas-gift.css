@@ -242,20 +242,15 @@
 .flight-ui .lesson-art{position:relative;width:min(100%,72vh);margin:auto}
 .lesson-art img{display:block;width:100%;aspect-ratio:2;border-radius:16px}
 .flight-ui .flight-lessons p{font-size:clamp(12px,3.5vw,15px);min-height:3.2em;text-wrap:balance}
-.flight-ui .lesson-touch{display:none}
-@media(pointer:coarse){.flight-ui .lesson-touch{display:block}.flight-ui .lesson-desktop{display:none}}
+.flight-ui .lesson-swipe{touch-action:pan-y;user-select:none;cursor:grab}
+.flight-ui .lesson-swipe:active{cursor:grabbing}
+.flight-ui .lesson-copy{white-space:pre-line}
 .flight-ui .lesson-nav button{flex:1;min-height:44px;font-size:16px;margin:0;padding:8px}
 .flight-ui .lesson-prev:disabled{visibility:hidden}
-.flight-lessons:not([data-page="2"]) .lesson-gesture{position:absolute;bottom:18%;width:34px;height:34px;border:2px solid white;border-radius:50%;background:#fff6dd66;box-shadow:0 0 0 7px #40213466;display:grid;place-items:center;color:white;font:900 24px/1 system-ui}
-.flight-lessons[data-page="0"] .lesson-gesture{left:12%}
-.flight-lessons[data-page="1"] .lesson-gesture{right:13%}
-[data-page="1"] .lesson-gesture:before{content:'↔'}
-[data-page="0"] .lesson-gesture:before{content:'↕'}
-@media(prefers-reduced-motion:no-preference){
-  [data-page="0"] .lesson-gesture{animation:flight-slide 1.7s ease-in-out infinite alternate;--shift:0,-24px}
-  [data-page="1"] .lesson-gesture{animation:flight-slide 1.7s ease-in-out infinite alternate;--shift:-38px,0}
-}
-@keyframes flight-slide{to{transform:translate(var(--shift))}}
+.flight-lessons:is([data-lesson="dash"],[data-lesson="magnet"]) .lesson-art{aspect-ratio:2;background:#2d2348;border-radius:16px}
+.flight-lessons:is([data-lesson="dash"],[data-lesson="magnet"]) .lesson-picture{position:relative;overflow:hidden;height:100%;aspect-ratio:1;margin:auto}
+.flight-lessons:is([data-lesson="dash"],[data-lesson="magnet"]) .lesson-art img{width:200%;height:100%;max-width:none;border-radius:0}
+.flight-lessons[data-lesson="magnet"] .lesson-art img{transform:translateX(-50%)}
 @media(max-height:540px) and (orientation:landscape){
  .flight-ui section:has(.flight-lessons:not([hidden])){top:50%;width:min(90%,630px);max-height:98%;padding:8px 14px}
  .flight-ui .lesson-top{height:44px}
@@ -274,3 +269,20 @@
 .xc-back .xc-note { grid-area:2/1/3/3; margin:0; font-size:calc(var(--w)*.045); }
 .xc-back .xc-from { grid-area:3/1/4/3; margin:0; }
 .xc-back .book-strip { grid-area:4/1/5/3; align-self:end; margin:0; min-height:0; max-height:100%; }
+
+/* Keep the mode picker readable on a phone and make the two guide entrances peers. */
+.flight-ui:has(section:not([hidden])){touch-action:pan-y}
+.flight-ui .flight-menu{display:grid;gap:10px;text-align:center}
+.flight-ui .flight-menu h2{margin:0 0 3px;color:#953d4c;line-height:1.25;font-size:clamp(20px,6vw,26px)}
+.flight-ui .flight-kicker{margin:0;color:#8b5b42;font-size:13px;letter-spacing:.045em}
+.flight-ui .flight-menu .mode,.flight-ui .flight-menu .levels{margin:0;gap:8px}
+.flight-ui .flight-menu .mode button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:65px}
+.flight-ui .flight-menu .mode .race-badge{width:25px;height:25px}
+.flight-ui .flight-menu .levels button{min-height:44px}
+.flight-ui .flight-menu .summary{margin:0;color:#70443a;font-weight:650;font-size:12px}
+.flight-ui .flight-menu .main{width:100%;margin:2px 0 0;min-height:46px}
+.flight-ui .flight-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.flight-ui .flight-links button{margin:0;width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:5px;padding:3px 5px;white-space:nowrap;font-size:clamp(12px,3.5vw,15px)}
+.flight-ui .flight-rewards{background:#fff0d3;border:1px solid #dfb174;color:#803747;font:bold 15px system-ui;border-radius:24px}
+.flight-ui .flight-rewards .race-badge{width:20px;height:20px}
+.flight-ui .flight-owned{border-top:1px solid #efd7b8;padding-top:8px}
