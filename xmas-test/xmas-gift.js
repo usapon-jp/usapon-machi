@@ -4,7 +4,7 @@
 // すきなのを 1まい もらえる。10まい ぜんぶ そろうまで 何回でも あそべる。メニューの「とびだす カード」で いつでも 見られる。
 // 保存: localStorage usapon-winter-popcards-v1 = {cardId: もらった時刻}、usapon-winter-broomgame-best = さいこう記録。
 // テスト: ?xmas で 日付に関係なく 12/25 の町に、?xmas&broomgame で すぐミニゲーム、?popcards で カードを ぜんぶ見る（保存しない）。
-import {openPopCard} from './pop-card.js?v=21';
+import {openPopCard} from './pop-card.js?v=22';
 
 // xmas-test: own keys so trying it here never gives cards in the real game, and the 12/25 scene is open now.
 const KEY='usapon-winter-popcards-test',BEST_KEY='usapon-winter-broomgame-best-test';
@@ -30,7 +30,7 @@ export const GIFT_TEXT={
   pick:'すきな カードを 1まい えらんでね',
   owned:'もってる',
   choose:'カードを えらぶ',
-  retry:'もういちど あそぶ',
+  retry:'もう一回やる',
   back:'町に もどる',
   allDone:'カードは ぜんぶ そろってるよ！',
   newCard:'とびだす カード GET！',
@@ -72,7 +72,7 @@ export function createXmasGift({hud,course,housePhoto=()=>''}){
 
   // ---- result ----
   function overlay(cls){const r=document.createElement('div');r.className='modal on xg-root '+cls;document.body.append(r);return r;}
-  function showResult({score,bestCombo,match},done){
+  function showResult({score,bestCombo,match},done,again){
     const newBest=score>best;if(newBest){best=score;try{localStorage.setItem(BEST_KEY,String(best));}catch{}}
     const clear=score>=CLEAR_AT,full=remaining()===0;
     const r=overlay('xg-result'+(clear?' clear':''));
@@ -100,14 +100,14 @@ export function createXmasGift({hud,course,housePhoto=()=>''}){
       else{
         r.querySelector('.xg-rank').textContent=full?GIFT_TEXT.allDone:clear?GIFT_TEXT.rank(score):GIFT_TEXT.needMore;
         r.classList.add('shown');window.WinterAudio?.sfx?.(clear?'letter':'talk');
-        if(clear&&!full)btn(GIFT_TEXT.choose,'main',()=>{r.remove();pick(done);}).focus();
-        else{btn(GIFT_TEXT.retry,'main',()=>{r.remove();play(done);});}
+        if(clear&&!full)btn(GIFT_TEXT.choose,'main',()=>{r.remove();pick(done,again);}).focus();
+        else{btn(GIFT_TEXT.retry,'main',()=>{r.remove();again();});}
         btn(GIFT_TEXT.back,'',()=>{r.remove();done?.();});
       }
     })(t0);
   }
   // ---- choose one card ----
-  function pick(done){
+  function pick(done,again){
     const r=overlay('xg-pick');
     r.innerHTML=`<div class="xg-sheet wide"><p class="xg-cap big">${GIFT_TEXT.pick}</p><div class="xg-grid"></div></div>`;
     const grid=r.querySelector('.xg-grid');
@@ -121,23 +121,29 @@ export function createXmasGift({hud,course,housePhoto=()=>''}){
         if(!save())hud?.toast?.('このブラウザでは カードを 保存できませんでした');
         r.classList.add('chosen');e.classList.add('chosen');
         window.WinterAudio?.sfx?.('fanfare');
-        setTimeout(()=>{r.remove();reveal(c,done);},900);
+        setTimeout(()=>{r.remove();reveal(c,done,again);},900);
       };
       grid.append(e);
     });
   }
-  function reveal(c,done){
-    openPopCard(c,{housePhoto,fresh:true,onClose:()=>{hud?.toast?.(GIFT_TEXT.toast,4200);done?.();}});
+  function reveal(c,done,again){
     const flag=document.createElement('div');flag.className='xg-get';flag.textContent=GIFT_TEXT.newCard;document.body.append(flag);
-    setTimeout(()=>flag.remove(),2600);
+    const t=setTimeout(()=>flag.remove(),2600);
+    const clearFlag=()=>{clearTimeout(t);flag.remove();};
+    openPopCard(c,{housePhoto,fresh:true,
+      onClose:()=>{clearFlag();hud?.toast?.(GIFT_TEXT.toast,4200);done?.();},
+      onReplay:()=>{clearFlag();again();},replayLabel:GIFT_TEXT.retry});
   }
-  // ---- play ----
+  // Keep one town session open across replays; restore it only when the player leaves.
   function play(done){
+    if(busy)return;
     busy=true;
-    course.play().then(res=>{
-      if(!res){busy=false;done?.();return;}
-      showResult(res,()=>{busy=false;done?.();});
-    });
+    const finish=()=>{if(!busy)return;busy=false;done?.();};
+    const round=()=>Promise.resolve().then(()=>course.play()).then(res=>{
+      if(!res){finish();return;}
+      showResult(res,finish,round);
+    }).catch(()=>{hud?.toast?.('ほうきゲームを はじめられなかったよ');finish();});
+    round();
   }
   // ---- gallery (menu) ----
   function gallery({canPlay=false,onPlay,onClose}={}){

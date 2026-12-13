@@ -186,7 +186,7 @@ function snowfall(c){
 }
 
 // Full screen viewer with flip / motion / close.
-export function openPopCard(card,{housePhoto,fresh=false,onClose}={}){
+export function openPopCard(card,{housePhoto,fresh=false,onClose,onReplay,replayLabel}={}){
   const root=document.createElement('div');root.className='modal on xc-view'+(fresh?' fresh':'');root.setAttribute('role','dialog');root.setAttribute('aria-label','クリスマスカード');
   root.innerHTML=`<canvas class="xc-fall"></canvas><div class="xc-glow"></div><div class="xc-stage"></div><p class="xc-hint">${TEXT.hint}</p>
     <div class="xc-btns"><button type="button" class="xc-flip">${TEXT.flip}</button><button type="button" class="xc-motion" hidden>${TEXT.motion}</button><button type="button" class="xc-close">${TEXT.close}</button></div>`;
@@ -197,7 +197,18 @@ export function openPopCard(card,{housePhoto,fresh=false,onClose}={}){
   if(motionNeedsButton()){motionBtn.hidden=false;if(motionGranted)motionBtn.textContent=TEXT.motionOn;}
   motionBtn.onclick=async()=>{if(await askMotion())motionBtn.textContent=TEXT.motionOn;};
   const stopFall=snowfall(root.querySelector('.xc-fall'));
-  const close=()=>{stopFall();pc.destroy();root.remove();removeEventListener('keydown',key,true);onClose?.();};
+  let closed=false;
+  const dismiss=next=>{
+    if(closed)return;
+    closed=true;stopFall();pc.destroy();root.remove();removeEventListener('keydown',key,true);next?.();
+  };
+  const close=()=>dismiss(onClose);
+  if(typeof onReplay==='function'&&replayLabel){
+    const replay=document.createElement('button');
+    replay.type='button';replay.className='xc-replay';replay.textContent=replayLabel;
+    replay.addEventListener('click',()=>dismiss(onReplay));
+    root.querySelector('.xc-close').before(replay);
+  }
   const key=e=>{if(e.code==='Escape'){e.stopPropagation();close();}};
   addEventListener('keydown',key,true);
   root.querySelector('.xc-close').onclick=close;
