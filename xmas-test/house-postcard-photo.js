@@ -134,15 +134,20 @@ export function createBookHouseIllustrations({T,renderer,scene}){
 }
 
 // The same transparent standees used by the ending book, without redrawing them.
-export function fillBookStrip(frame,{id,name},getHouse){
+export function fillBookStrip(frame,{id},getHouse){
   const img=frame.querySelector('.book-strip-house');
   const chars=frame.querySelectorAll('.book-strip-crew img');
   for(const [i,file] of ['piyo.png','strawberry-santa.png'].entries()){
     const url=new URL('./assets/ending/'+file,import.meta.url);
     chars[i].src=url.href;
   }
-  Promise.resolve().then(()=>getHouse(id)).then(src=>{
+  const useFallback=()=>Promise.resolve().then(()=>getHouse?.(id)).then(src=>{
     if(!src)return;
-    img.alt=name+'の挿絵';img.src=src;img.hidden=false;
+    img.alt='絵本のお家';img.src=src;img.hidden=false;
   }).catch(()=>{});
+  if(!bookHouseId(id)){useFallback();return;}
+  img.alt='絵本のお家';
+  img.addEventListener('load',()=>{img.hidden=false;},{once:true});
+  img.addEventListener('error',useFallback,{once:true});
+  img.src=new URL('./assets/postcard-houses/'+id+'.jpg',import.meta.url).href;
 }
