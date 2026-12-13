@@ -1,4 +1,4 @@
-import {installTrialEntry} from './trial-entry.js?v=15';
+import {installTrialEntry} from '../winter-invite.js?v=18';
 import {prizes,decorate,trailFor,useStandard} from './flight-prizes.js?v=10';
 import {createBroomGame} from './broom-game.js?v=14';
 import * as T from 'three';
@@ -414,8 +414,15 @@ export function createChristmasSeason({postcardPhoto,scene,camera,player,walkHei
   }});
   const xmas=createXmasGift({hud,course,housePhoto:postcardPhoto});
   const previewParams=new URLSearchParams(location.search);
-  installTrialEntry(hud,playGift);
-  if(previewParams.has('broomgame')&&!previewParams.has('trial'))setTimeout(playGift,1500);
+  const fromTown=previewParams.has('trial')&&previewParams.get('from')==='town';
+  let invited=false;
+  if(fromTown){
+    try{invited=sessionStorage.getItem('usapon-flight-invite-18')==='yes';}
+    catch{invited=document.referrer.startsWith(new URL('../',location.href).href);}
+  }
+  installTrialEntry(()=>{hud.closeModal('mMenu');playGift();});
+  if(invited)requestAnimationFrame(()=>playGift());
+  else if(previewParams.has('broomgame')&&!previewParams.has('trial'))setTimeout(playGift,1500);
   const giftWaiting=()=>giftDayOpen()&&seasons.owns('ending-seen')&&!inviteWaiting();
   const waitingAny=()=>inviteWaiting()||giftWaiting();
   const giftTalk=window.SantaGuide.encounter(T,camera,guide,GIFT_TEXT.speaker,GIFT_TEXT.talk,{
@@ -427,7 +434,14 @@ export function createChristmasSeason({postcardPhoto,scene,camera,player,walkHei
     giftActive=true;
     const held=[whiteBroom,oldBroom,wand].filter(o=>o?.visible);
     held.forEach(o=>o.visible=false);
-    xmas.play(()=>{held.forEach(o=>o.visible=true);giftActive=false;});
+    xmas.play(()=>{
+      held.forEach(o=>o.visible=true);giftActive=false;
+      if(invited){
+        const town=new URL('../',location.href);
+        if(document.referrer&&new URL(document.referrer).pathname===town.pathname&&history.length>1)history.back();
+        else location.replace(town.href);
+      }
+    });
     return true;
   }
   // Her spot: in front of the tree on the bridge side, clear of the eight Santas who stand behind it.

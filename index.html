@@ -32,6 +32,7 @@
 <link rel="stylesheet" href="./wardrobe.css">
 <link rel="stylesheet" href="./missions.css">
 <link rel="stylesheet" href="./ending-book.css">
+<link rel="stylesheet" href="./winter-invite.css?v=18">
 <script>
 // 入り口わけ: ハロウィンの記録だけある人（クリスマスはまだの人）は、いつものハロウィン村（2026/）から。
 // ハロウィン村では いちごサンタが北門へ案内してくれるので、そこからクリスマスへ来られる。門から来た人・初めての人はこのまま城下町。
@@ -267,6 +268,18 @@ if(new URLSearchParams(location.search).has('movies'))try{
 <script src="./season-tools.js"></script>
 <script src="./winter-coins.js"></script>
 <script type="module" src="./game.js?v=short-steps-1"></script>
+<script type="module">
+  import {installTrialEntry} from './winter-invite.js?v=18';
+  // The invitation is scoped to this tab. Never send the word in a URL.
+  const inviteKey='usapon-flight-invite-18';
+  let unlocked=false;
+  try{unlocked=sessionStorage.getItem(inviteKey)==='yes';}catch{}
+  installTrialEntry(()=>{
+    try{sessionStorage.setItem(inviteKey,'yes');}catch{}
+    document.getElementById('mMenu').classList.remove('on');
+    location.assign('./xmas-test/?trial&from=town');
+  },unlocked);
+</script>
 <script>
 (()=>{
   // Two taps so a stray tap does not erase the progress. Photos stay.
