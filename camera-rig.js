@@ -24,12 +24,11 @@ const FOLLOW_PITCH=.36, FOLLOW_AIM=1.35*HALLOWEEN_SCALE;
 // The higher follow camera keeps clear of overhanging eaves (about .4 past the walls), not only the walls.
 // A wider pad (.9) made the camera duck in for nearly every house corner while walking the narrow streets.
 const FOLLOW_EAVES=.5;
-const FOLLOW_MIN=3.6*HALLOWEEN_SCALE, FOLLOW_MAX=13*HALLOWEEN_SCALE;
+const FOLLOW_MIN=3.6*HALLOWEEN_SCALE, ROOM_MAX=13*HALLOWEEN_SCALE, OUTDOOR_MAX=17*HALLOWEEN_SCALE;
 const FLIGHT_MIN=2.4*HALLOWEEN_SCALE;
-// Pull in fairly gently, then stay in for a while and ease back out slowly, so that walking past a row of houses
-// reads as one calm move in and one calm move out instead of pumping in and out at every corner.
+// Keep the shop's original recovery; the outdoor camera returns at about Halloween's pace.
 const ROOM_SCALE=.45; // 0.57 (Piyo in the shop) and a little closer for the small room
-const PULL_IN=4, HOLD=2.5, EASE_OUT=.4;
+const PULL_IN=4, ROOM_HOLD=2.5, ROOM_EASE_OUT=.4, OUTDOOR_HOLD=.65, OUTDOOR_EASE_OUT=1.1;
 
 export function createCameraRig({camera,canvas,player,body,isBlocked,groundHeight,walkHeight,blocked=()=>false,coarse=false}) {
   const rig={
@@ -52,6 +51,11 @@ export function createCameraRig({camera,canvas,player,body,isBlocked,groundHeigh
     return tall?66:58;
   };
 
+  rig.zoomFollowBy=delta=>{
+    if(blocked()||rig.camMode||rig.eyeView)return;
+    rig.dist=clamp(rig.dist+delta,FOLLOW_MIN,rig.room?ROOM_MAX:OUTDOOR_MAX);
+  };
+
   // ---- pointer: drag = look, pinch / wheel = distance (or zoom in camera mode) ----
   const drags=new Map();let pinch=0;
   const grip=()=>{const [a,b]=drags.values();return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0;};
@@ -70,7 +74,7 @@ export function createCameraRig({camera,canvas,player,body,isBlocked,groundHeigh
         if(rig.eyeView){}
         else if(rig.camMode&&rig.selfie)rig.sd=clamp(rig.sd-g*.008,selfieMinDistance(camera.aspect),SELFIE_MAX_DISTANCE);
         else if(rig.camMode)rig.zoom=clamp(rig.zoom-g*.004,.3,1.25);
-        else rig.dist=clamp(rig.dist-g*.03,FOLLOW_MIN,FOLLOW_MAX);
+        else rig.zoomFollowBy(-g*.03);
       }
       pinch=d;return;
     }
@@ -86,7 +90,7 @@ export function createCameraRig({camera,canvas,player,body,isBlocked,groundHeigh
     e.preventDefault();if(blocked()||rig.eyeView)return;
     if(rig.camMode&&rig.selfie)rig.sd=clamp(rig.sd+e.deltaY*.003,selfieMinDistance(camera.aspect),SELFIE_MAX_DISTANCE);
     else if(rig.camMode)rig.zoom=clamp(rig.zoom+e.deltaY*.001,.3,1.25);
-    else rig.dist=clamp(rig.dist+e.deltaY*.008,FOLLOW_MIN,FOLLOW_MAX);
+    else rig.zoomFollowBy(e.deltaY*.008);
   },{passive:false});
 
   // ---- modes ----
@@ -242,18 +246,21 @@ export function createCameraRig({camera,canvas,player,body,isBlocked,groundHeigh
     // Walking, a wall right behind Piyo may still bring the camera close: a fixed minimum put it inside the house.
     const nearest=lift>1?Math.min(1,FLIGHT_MIN/d):(rig.room?.1:.16);
     let free=1;
-    for(let t=.1;t<=1.01;t+=.075){
+    // At the wider zoom, keep outdoor collision samples just as close in world space.
+    const steps=rig.room?12:Math.ceil(.9/(.075*Math.min(1,ROOM_MAX/head.distanceTo(desired))));
+    for(let i=0;i<(rig.room?steps:steps+1);i++){
+      const t=rig.room?.1+i*.075:.1+.9*i/steps;
       probe.copy(head).lerp(desired,t);
       if(isBlocked(probe.x,probe.y,probe.z,FOLLOW_EAVES)){free=Math.max(nearest,t-.095);break;}
     }
-    // In at once; out again only after a short wait, and slowly (no pumping past every pillar and corner).
+    // Recover after a brief clear interval to avoid pumping past every pillar and corner.
     let jump=snap&&!glide;
     // A snap (after a scene, a teleport) places the camera where it belongs at once, with no slow ease out.
     if(snap||fresh){cur=free;hold=0;fresh=false;}
     // Pull in smoothly (as in the Halloween village): snapping in at once made the view jolt while walking.
-    if(free<cur-.01){cur+=(free-cur)*Math.min(1,dt*(rig.room?12:PULL_IN));hold=HOLD;}
+    if(free<cur-.01){cur+=(free-cur)*Math.min(1,dt*(rig.room?12:PULL_IN));hold=rig.room?ROOM_HOLD:OUTDOOR_HOLD;}
     else if(hold>0)hold-=dt;
-    else cur+=(free-cur)*Math.min(1,dt*EASE_OUT);
+    else cur+=(free-cur)*Math.min(1,dt*(rig.room?ROOM_EASE_OUT:OUTDOOR_EASE_OUT));
     // Taking off from a spot where the walking camera was pulled in: back out to that distance without the wait.
     if(cur<nearest)cur=snap?nearest:cur+(nearest-cur)*Math.min(1,dt*7);
     desired.lerpVectors(head,desired,cur);
