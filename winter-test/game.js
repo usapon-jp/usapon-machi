@@ -162,6 +162,7 @@ async function play() {
   }
   const arm=bones.RightArm?{bone:bones.RightArm.b}:null;
   let bob=0,jumpY=0,jumpV=0,wave=0,ride=0;
+  let flightGround=null;
   const WAVE={axis:'z',amt:-1.25}; // RightArm: z- lifts it outwards (checked by eye)
 
   // camera: the town's own blockers (ground and banks, the big tree, houses, the north wall)
@@ -590,7 +591,15 @@ async function play() {
     if(arm)arm.bone.rotation[WAVE.axis]+=wave*(WAVE.amt+Math.sin(t*9)*.12);
     // Feet are placed first with the body at rest, then the hop only lifts her (never into the paving).
     body.position.y=0;
-    p.y=groundedY(currentWalk)+jumpY+flightHeight;
+    const ground=groundedY(currentWalk);
+    if(flightGround===null||!onBroom)flightGround=ground;
+    else{
+      // Smooth terrain steps in flight, with less lag near the ground so landing still meets it.
+      const lag=Math.max(0,flightHeight-.15)*.65;
+      flightGround+=(ground-flightGround)*(1-Math.exp(-dt*9));
+      flightGround=Math.max(ground-lag,Math.min(ground+lag,flightGround));
+    }
+    p.y=flightGround+jumpY+flightHeight;
     const hop=jumpY===0?Math.abs(Math.sin(bob))*Math.min(.06,speed*.01):0; // half of Halloween's: without her cape the lifted feet read as floating
     const idle=speed<.4?(1+Math.sin(t*2.4))*.015:0;
     // The broom already follows the player's flight height. Ground bob would move only Piyo.
