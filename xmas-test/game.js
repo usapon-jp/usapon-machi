@@ -4,13 +4,13 @@ import { buildPlayer, buildTown } from './town.js';
 import { createHud } from './hud.js?v=10';
 import { createCameraRig } from './camera-rig.js';
 import { createAlbum } from './album.js';
-import { createPostcards } from './postcards.js?v=16';
+import { createPostcards } from './postcards.js?v=17';
 import { createPhoto } from './photo.js';
 import { createCamEffects } from './cam-effects.js';
 import {createSantaOutfit} from './piyo-santa-outfit.js?v=10';
 import {createWardrobeUI} from './wardrobe-ui.js';
-import {createChristmasSeason} from './christmas-season.js?v=16';
-import {createHousePostcardPhotos} from './house-postcard-photo.js';
+import {createChristmasSeason} from './christmas-season.js?v=17';
+import {createBookHouseIllustrations} from './house-postcard-photo.js?v=17';
 import {createIconTutorial} from './icon-tutorial.js';
 import {createMissions} from './missions.js';
 import {createSantaParty} from './strawberry-event.js';
@@ -259,7 +259,7 @@ async function play() {
   const seedTotal=()=>3+2*santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id)&&
     (definition.id==='letter'?window.VillageSeasons.owns('letter-found'):window.VillageSeasons.owns('santa-letter-'+definition.id))).length+
     (missions?.seeds()??0);
-  const postcardPhoto=createHousePostcardPhotos({T,renderer,scene});
+  const postcardPhoto=createBookHouseIllustrations({T,renderer,scene});
   const season=createChristmasSeason({postcardPhoto,scene,camera,player,walkHeight,hud,outfit,closet:wardrobe,letterDoor:town.letterDoor,fir:town.fir,seedTotal,
     inTailor:()=>inTailor,
     tailorOpen:()=>pictures.reveal('tailor-open'), // the 営業中 sign pops up as the coin scene ends (M2)

@@ -1,3 +1,4 @@
+import {fillBookStrip} from './house-postcard-photo.js?v=17';
 // お礼の はがき: each Santa taken home gives Piyo a picture postcard (front = the picture on that
 // house's sign, back = a photo of the house and her short thank-you note).
 // The album gets a "クリスマスのはがき" page with one slot per Santa.
@@ -84,16 +85,15 @@ export function createPostcards({hud,definitions,isHome,housePhoto=()=>'',canOpe
   function back(id){
     const box=$('postcardBack');box.textContent='';box.className='pc-face pc-back';
     const d=definitions.find(q=>q.id===id);
-    const photo=housePhoto(id);
-    if(photo){
-      const frame=document.createElement('div');frame.className='pc-house-photo';
-      const img=document.createElement('img');img.alt=d.name+'の写真';img.src=photo;
-      img.onerror=()=>{frame.hidden=true;};frame.append(img);box.append(frame);
-    }
+    const stamp=document.createElement('div');stamp.className='pc-stamp';
+    const im=document.createElement('img');im.alt='';im.src=front(d);stamp.append(im);
     const h=document.createElement('p');h.className='pc-to';h.textContent='ピヨちゃんへ';
     const p=document.createElement('p');p.className='pc-note';p.textContent=THANKS;
     const f=document.createElement('p');f.className='pc-from';f.textContent='いちごサンタより';
-    box.append(h,p,f);
+    const illustration=document.createElement('div');illustration.className='book-strip';
+    illustration.innerHTML='<img class="book-strip-house" alt="" hidden><div class="book-strip-crew"><img alt="ピヨちゃん"><img alt="いちごサンタ"></div>';
+    box.append(stamp,h,p,f,illustration);
+    fillBookStrip(illustration,d,housePhoto);
   }
   async function show(id){
     current=id;flipped=false;$('postcardCard').classList.remove('flip');

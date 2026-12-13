@@ -60,3 +60,89 @@ export function createHousePostcardPhotos({T,renderer,scene}){
     finally{renderer.setRenderTarget(prev);target.dispose();}
   };
 }
+
+// Reuse the actual eight ending-book houses. The three rabbit cards intentionally
+// share the same two-door cottage, with the individual cards framed toward their door.
+export function bookHouseId(id){
+  if(id==='rabbit-pair-left'||id==='rabbit-pair-right'||id==='rabbit-pair-both')return 'rabbit-pair';
+  return ['letter','gift','books','lanterns','firewood','bell','sparrow'].includes(id)?id:null;
+}
+
+export function createBookHouseIllustrations({T,renderer,scene}){
+  const fallback=createHousePostcardPhotos({T,renderer,scene});
+  const cache=new Map();
+  let deps;
+  const prepare=()=>deps??=Promise.all([
+    import('./papercraft/paperkit-3d.js'),import('./ending-papercraft-assets.js'),import('./ending-village-props.js')
+  ]).then(([kit,assets,props])=>({
+    assets,props,paper:kit.paperTextures(renderer,{color:'#f5efe3',seed:19,size:256,unitsPerTile:8,normalStrength:1.45})
+  }));
+  async function build(id){
+    const houseId=bookHouseId(id);
+    if(!houseId)return '';
+    const {assets,props,paper}=await prepare();
+    if(renderer.getContext().isContextLost())return '';
+    const scene=new T.Scene();
+    scene.background=new T.Color(0xf8f0dd);
+    const hemi=new T.HemisphereLight(0xfff7e5,0xaaa1ba,1.9);
+    const key=new T.DirectionalLight(0xffe6c5,2.0);key.position.set(-4,10,8);
+    scene.add(hemi,key);
+    const glowTargets=[];
+    const house=assets.createHousePiece(houseId,paper,{seed:100,glowTargets});
+    props.attachHouseSignature3D(houseId,house,glowTargets);
+    house.group.userData.follow?.(1);
+    scene.add(house.group);
+    const w=384,h=270,a=w/h;
+    const half=Math.max(house.height*.70,house.width*.69/a);
+    const camera=new T.OrthographicCamera(-half*a,half*a,half,-half,.1,90);
+    const favor=id==='rabbit-pair-left'?-1:id==='rabbit-pair-right'?1:0;
+    camera.position.set(6.2+2.4*favor,house.height*.95+3,20);
+    camera.lookAt(favor*.75,house.height*.44,house.depth*.40);
+    const target=new T.WebGLRenderTarget(w,h);
+    target.texture.colorSpace=T.SRGBColorSpace;
+    const prev=renderer.getRenderTarget();
+    try{
+      renderer.setRenderTarget(target);
+      renderer.render(scene,camera);
+      const pixels=new Uint8Array(w*h*4);
+      renderer.readRenderTargetPixels(target,0,0,w,h,pixels);
+      const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+      const ctx=canvas.getContext('2d');
+      if(!ctx)return '';
+      const image=ctx.createImageData(w,h),stride=w*4;
+      for(let y=0;y<h;y++)image.data.set(pixels.subarray(y*stride,(y+1)*stride),(h-y-1)*stride);
+      ctx.putImageData(image,0,0);
+      return canvas.toDataURL('image/jpeg',.89);
+    }finally{
+      renderer.setRenderTarget(prev);target.dispose();
+      const shared=new Set(Object.values(paper).filter(x=>x?.isTexture));
+      const geometries=new Set(),materials=new Set(),textures=new Set();
+      house.group.traverse(o=>{
+        if(o.geometry)geometries.add(o.geometry);
+        for(const m of Array.isArray(o.material)?o.material:[o.material]){
+          if(!m)continue; materials.add(m);
+          for(const x of Object.values(m))if(x?.isTexture&&!shared.has(x))textures.add(x);
+        }
+      });
+      for(const set of [geometries,materials,textures])for(const item of set)item.dispose();
+    }
+  }
+  return id=>{
+    if(!cache.has(id))cache.set(id,build(id).catch(()=>fallback(id)).then(src=>src||fallback(id)).catch(()=> ''));
+    return cache.get(id);
+  };
+}
+
+// The same transparent standees used by the ending book, without redrawing them.
+export function fillBookStrip(frame,{id,name},getHouse){
+  const img=frame.querySelector('.book-strip-house');
+  const chars=frame.querySelectorAll('.book-strip-crew img');
+  for(const [i,file] of ['piyo.png','strawberry-santa.png'].entries()){
+    const url=new URL('./assets/ending/'+file,import.meta.url);
+    chars[i].src=url.href;
+  }
+  Promise.resolve().then(()=>getHouse(id)).then(src=>{
+    if(!src)return;
+    img.alt=name+'の挿絵';img.src=src;img.hidden=false;
+  }).catch(()=>{});
+}

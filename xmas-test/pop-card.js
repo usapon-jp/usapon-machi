@@ -1,3 +1,4 @@
+import {fillBookStrip} from './house-postcard-photo.js?v=17';
 // とびだす クリスマスカード（xmas-gift.js から使う）。
 // トレカのような 額縁つきの カード。絵は 内側の まどに おさめて、まどの中で 層を かさねる:
 //   奥 = ゲームの中の クリスマスの町（BG_LAYERS、奥から手前へ 何まいでも）
@@ -67,8 +68,10 @@ export function buildPopCard(card,{interactive=true,housePhoto=()=>''}={}){
       <div class="xc-shine"></div>
     </div>
     <div class="xc-face xc-back">
-      <div class="xc-house-photo" hidden><img alt="" draggable="false"></div>
+      <div class="xc-stamp"><img alt="" draggable="false"></div>
       <p class="xc-to">${TEXT.to}</p><p class="xc-note"></p><p class="xc-from"></p>
+      <div class="book-strip"><img class="book-strip-house" alt="" draggable="false" hidden>
+        <div class="book-strip-crew"><img alt="ピヨちゃん" draggable="false"><img alt="いちごサンタ" draggable="false"></div></div>
     </div></div>`;
   const q=s=>el.querySelector(s);
   const addLayers=(list,box,over)=>{for(const l of list){const im=document.createElement('img');im.alt='';im.draggable=false;im.src=l.src;
@@ -77,17 +80,14 @@ export function buildPopCard(card,{interactive=true,housePhoto=()=>''}={}){
   addLayers(BG_LAYERS,'.xc-bgl',1.13);addLayers(FG_LAYERS,'.xc-fgl',1.04);
   q('.xc-pop img').src=card.front;q('.xc-pop img').alt=card.name+'の カード';
   q('.xc-plate span').textContent=TEXT.village+(card.no?'　★ '+card.no+' / '+card.of:'');
+  q('.xc-stamp img').src=card.front;
   q('.xc-note').textContent=TEXT.thanks;
   q('.xc-from').textContent=TEXT.from;
   let photoTried=false;
   function showHouse(){
     if(photoTried)return;
     photoTried=true;
-    const url=housePhoto(card.id);
-    if(!url)return;
-    const frame=q('.xc-house-photo'),img=frame.querySelector('img');
-    img.alt=card.name+'の写真';img.onerror=()=>{frame.hidden=true;};
-    img.src=url;frame.hidden=false;
+    fillBookStrip(q('.book-strip'),card,housePhoto);
   }
   // ---- motion ----
   let tx=0,ty=0,x=0,y=0,drag=null,lastInput=-1e9,raf=0,t0=performance.now(),flipped=false,alive=true,fa=0;
