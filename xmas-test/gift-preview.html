@@ -10,8 +10,8 @@
 <div class="row"><button class="xg-btn" id="one">カードを 1まい 見る</button><button class="xg-btn" id="reset">もらったカードを けす</button></div>
 </div><div id="toast"></div>
 <script type="module">
-import {createXmasGift,POP_CARDS} from './xmas-gift.js?v=20';
-import {openPopCard} from './pop-card.js?v=20';
+import {createXmasGift,POP_CARDS} from './xmas-gift.js?v=21';
+import {openPopCard} from './pop-card.js?v=21';
 const toastEl=document.getElementById('toast');
 const hud={toast(m,ms=2600){toastEl.textContent=m;toastEl.style.display='block';clearTimeout(hud.t);hud.t=setTimeout(()=>toastEl.style.display='none',ms);}};
 const make=()=>createXmasGift({hud});

@@ -1,4 +1,4 @@
-import {fillBookStrip} from './house-postcard-photo.js?v=20';
+import {fillBookStrip} from './house-postcard-photo.js?v=21';
 // とびだす クリスマスカード（xmas-gift.js から使う）。
 // トレカのような 額縁つきの カード。絵は 内側の まどに おさめて、まどの中で 層を かさねる:
 //   奥 = ゲームの中の クリスマスの町（BG_LAYERS、奥から手前へ 何まいでも）

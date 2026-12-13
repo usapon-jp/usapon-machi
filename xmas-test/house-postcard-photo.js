@@ -149,5 +149,5 @@ export function fillBookStrip(frame,{id},getHouse){
   img.alt='絵本のお家';
   img.addEventListener('load',()=>{img.hidden=false;},{once:true});
   img.addEventListener('error',useFallback,{once:true});
-  img.src=new URL('./assets/postcard-houses/'+id+'.jpg',import.meta.url).href;
+  img.src=new URL('./assets/postcard-houses/'+(id==='sparrow'?'sparrow-pair':id)+'.jpg',import.meta.url).href;
 }

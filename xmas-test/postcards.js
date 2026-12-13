@@ -1,4 +1,4 @@
-import {fillBookStrip} from './house-postcard-photo.js?v=20';
+import {fillBookStrip} from './house-postcard-photo.js?v=21';
 // お礼の はがき: each Santa taken home gives Piyo a picture postcard (front = the picture on that
 // house's sign, back = a photo of the house and her short thank-you note).
 // The album gets a "クリスマスのはがき" page with one slot per Santa.
