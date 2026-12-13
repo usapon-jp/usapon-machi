@@ -579,9 +579,10 @@ async function play() {
     // In the tailor shop she is smaller, so her steps come a little quicker.
     const gait=inTailor?speed/TAILOR_PLAYER_SCALE:speed;
     bob+=speed>.4?dt*(5+gait*1.15):dt*1.5;
-    ride+=((season.height()>.07?1:0)-ride)*Math.min(1,dt*5);
+    const flightHeight=season.height(),onBroom=season.flying()||flightHeight>.07;
+    ride+=((flightHeight>.07?1:0)-ride)*Math.min(1,dt*5);
     wandArmW+=((season.wandHeld()&&!season.flying()?1:0)-wandArmW)*Math.min(1,dt*8);
-    walkPose(dt,jumpY>0?'air':speed>5.5?'run':speed>.4?'walk':'idle',bob,t,wave,ride,wandArmW);
+    walkPose(dt,onBroom?'idle':jumpY>0?'air':speed>5.5?'run':speed>.4?'walk':'idle',bob,t,wave,ride,wandArmW);
     if(ride>.5)outfit.tuck(1,true);else outfit.tuck(wandArmW>.05?WAND_ARM.tuck:0); // drape along Spine while riding so wings do not twist the cape
     outfit.ride(ride);
     outfit.wand(wandArmW*(1-ride));
@@ -589,10 +590,13 @@ async function play() {
     if(arm)arm.bone.rotation[WAVE.axis]+=wave*(WAVE.amt+Math.sin(t*9)*.12);
     // Feet are placed first with the body at rest, then the hop only lifts her (never into the paving).
     body.position.y=0;
-    p.y=groundedY(currentWalk)+jumpY+season.height();
+    p.y=groundedY(currentWalk)+jumpY+flightHeight;
     const hop=jumpY===0?Math.abs(Math.sin(bob))*Math.min(.06,speed*.01):0; // half of Halloween's: without her cape the lifted feet read as floating
     const idle=speed<.4?(1+Math.sin(t*2.4))*.015:0;
-    body.position.y=(hop+idle)*HALLOWEEN_SCALE;
+    // The broom already follows the player's flight height. Ground bob would move only Piyo.
+    // Restore it gradually as her riding pose relaxes after landing.
+    const groundBob=onBroom?0:1-ride;
+    body.position.y=(hop+idle)*HALLOWEEN_SCALE*groundBob;
   }
 
   faceTownFromGate();
