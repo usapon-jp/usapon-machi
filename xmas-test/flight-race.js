@@ -5,19 +5,24 @@ import * as T from 'three';
 import {santaModel,decorate,prizes,prizeButtons,PRIZE_TEXT} from './flight-prizes.js?v=10';
 
 export const raceText={
+  resetView:'視点をもどす',
   title:'ほうきで お城へ！',solo:'いっしょに あつめる',versus:'サンタと しょうぶ',
   levels:['やさしい','ふつう','ほんき'],start:'しゅっぱつ！',quit:'やめる',
   rules:'赤い箱は 1点、金の箱は 5点、輪は 2点。お城に 先につくと ＋10点！',
   card:'勝っても 負けても 30こで カードを 1まい',
-  how:'左のスティックで 上下左右に とぼう。右の矢印で ダッシュ、磁石で すいよせ！',
-  pc:'矢印キーで 移動　スペースで ダッシュ　M で すいよせ',
-  star:'星を ためたよ！',chain:(n,c)=>'+'+n+'　'+c+' コンボ',
+  help:'あそびかた',back:'もどる',forward:'つぎへ',done:'わかった！',
+  lessons:[
+    ['fly14','リースを くぐろう','左のスティックで 上下左右にとぶよ。','矢印キーで 上下左右にとぶよ。'],
+    ['view14','町を 見まわそう','画面の右側を なぞってみてね。\n指を２本ひらくと 近づくよ。','画面の右側を ドラッグしてね。\nホイールで 近づいたり 離れたりできるよ。'],
+    ['magic14','アイテムを つかおう','星を集めて 右の矢印でダッシュ！\n磁石ボタンで プレゼントをすいよせるよ。','星を集めて スペースでダッシュ！\nM キーで プレゼントをすいよせるよ。']
+  ],
+  ready:'星が 3つ！ 虹のダッシュ！',star:'星を ためたよ！',chain:(n,c)=>'+'+n+'　'+c+' コンボ',
   score:n=>n+' / 30',time:n=>n+' 秒',magnet:n=>'すいよせ　'+n+'秒',
   dash:'ダッシュ',pull:'すいよせ',fever:'フィーバー！',stick:'とぶ方向',photo:'記念写真',next:'結果を みる',
   goal:'お城に とうちゃく！',vs:n=>String(n),win:'ピヨちゃんの 勝ち！',lose:'いちごサンタの 勝ち！',tie:'ひきわけ！',
   cheer:['ピヨちゃん、すごーい！','もういっかい しょうぶする？','なかよく ゴール！'],
   matching:'これ、わたしと おそろいだよ！',lead:'先着 ＋10',behind:'サンタが 先着 ＋10',
-  tally:(p,s)=>'ピヨ '+p+' 点　いちごサンタ '+s+' 点',ready:'星を 3つためて 虹のダッシュ！',
+  tally:(p,s)=>'ピヨ '+p+' 点　いちごサンタ '+s+' 点',
   boost:n=>['','ダッシュ！','キラキラダッシュ！','虹のダッシュ！'][n],guide:'つぎの輪へ',wait:'いちごサンタを 待っているよ',
   preview:'この写真を 保存する？',download:'ダウンロード',retake:'撮り直す',skip:'保存せずに 戻る',
   failed:'写真を作れなかったよ。もう一度 撮ってね。',picture:'お城の前で ピヨちゃんと いちごサンタ',
@@ -28,12 +33,21 @@ export function controls(ui,start,quit,signal){
   const t=raceText,q=s=>ui.querySelector(s);
   ui.innerHTML=`<div class="flight-top"><b>${giftIcon}<output></output></b><i hidden>${santaIcon}<output></output></i><span></span><button>${t.quit}</button></div>
     <progress max="1" value="0"></progress><strong hidden></strong><div class="flight-guide" hidden>➤</div>
-    <section><h2>${t.title}</h2><div class="mode"><button>${t.solo}</button><button>${t.versus}</button></div>
+    <section><div class="flight-menu"><h2>${t.title}</h2><div class="mode"><button>${t.solo}</button><button>${t.versus}</button></div>
     <div class="levels" hidden>${t.levels.map(s=>'<button>'+s+'</button>').join('')}</div>
-    <p class="summary"></p><p>${t.how}<small>${t.pc}</small></p><b>${t.card}</b>
+    <p class="summary"></p><b>${t.card}</b>
+    <button class="flight-help"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>${t.help}</button>
     <button class="xg-btn main" disabled>${t.start}</button>
-    <details><summary>${t.prize}　·　${PRIZE_TEXT.wins(prizes.wins)}</summary><p>${PRIZE_TEXT.note}</p><div class="prize-row"></div></details></section>
-    <div class="piloting" hidden><div class="steer" aria-label="${t.stick}"><i class="chev u"></i><i class="chev d"></i><i class="chev l"></i><i class="chev r"></i><div class="stick-knob"></div></div>
+    <details><summary>${t.prize}　·　${PRIZE_TEXT.wins(prizes.wins)}</summary><p>${PRIZE_TEXT.note}</p><div class="prize-row"></div></details></div>
+    <div class="flight-lessons" hidden>
+      <div class="lesson-top"><span class="lesson-count"></span><button class="lesson-close" aria-label="${t.close}">×</button></div>
+      <div aria-live="polite"><h2></h2>
+        <div class="lesson-art"><img alt=""><div aria-hidden="true" class="lesson-gesture"></div></div>
+        <p class="lesson-touch"></p><p class="lesson-desktop"></p>
+      </div>
+      <div class="lesson-nav"><button class="lesson-prev">${t.back}</button><button class="lesson-next xg-btn">${t.forward}</button></div>
+    </div></section>
+    <div class="piloting" hidden><button class="flight-reset" hidden><svg class="mk-ic" aria-hidden="true"><use href="#mk-camera"/></svg>${t.resetView}</button><div class="steer" aria-label="${t.stick}"><i class="chev u"></i><i class="chev d"></i><i class="chev l"></i><i class="chev r"></i><div class="stick-knob"></div></div>
     <button class="tb magic pull" aria-label="${t.pull}">${magnetIcon}<small></small></button>
     <button class="tb magic dash" aria-label="${t.dash}"><svg class="mk-ic" aria-hidden="true"><use href="#mk-dash"/></svg><small></small></button></div>
     <footer></footer><div class="finish" hidden><h2></h2><p></p><div class="photo-count">${giftIcon}<output></output></div><b></b><button class="xg-btn photo">${t.photo}</button><button class="xg-btn main">${t.next}</button></div>`;
@@ -41,12 +55,36 @@ export function controls(ui,start,quit,signal){
   q('.finish').insertAdjacentHTML('afterbegin','<canvas class="fireworks" aria-hidden="true"></canvas>');
   let mode=-1,level=1,active=false,stickId=null;
   const ctl={sx:0,sy:0,stars:1,magnets:1,dash:0,magnet:0,power:0,keys:new Set()};
+  const book=q('.flight-lessons'),menu=q('.flight-menu'),open=q('.flight-help');
+  let page=0;
+  function lesson(i){
+    const [image,title,touch,desktop]=t.lessons[i];
+    page=i;
+    book.dataset.page=i;
+    q('.flight-lessons img').src='./assets/flight/'+image+'.webp';
+    q('.flight-lessons h2').textContent=title;
+    q('.lesson-count').textContent=(i+1)+' / '+t.lessons.length;
+    q('.lesson-touch').textContent=touch;
+    q('.lesson-desktop').textContent=desktop;
+    q('.lesson-prev').disabled=i===0;
+    q('.lesson-next').textContent=i===t.lessons.length-1?t.done:t.forward;
+    q('section').scrollTop=0;
+  }
+  function closeBook(){
+    book.hidden=true;menu.hidden=false;open.focus();
+  }
+  open.onclick=()=>{
+    menu.hidden=true;book.hidden=false;lesson(0);q('.lesson-next').focus();
+  };
+  q('.lesson-close').onclick=closeBook;
+  q('.lesson-next').onclick=()=>page===t.lessons.length-1?closeBook():lesson(page+1);
+  q('.lesson-prev').onclick=()=>{if(page>0)lesson(page-1);};
   const choose=m=>{
     mode=m;
     q('.levels').hidden=m<0;
     ui.querySelectorAll('.mode button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===Number(m>=0))));
     ui.querySelectorAll('.levels button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===level)));
-    q('.summary').textContent=m<0?t.ready:t.rules;
+    q('.summary').textContent=m<0?'':t.rules;
   };
   const buttons=ui.querySelectorAll('.mode button');
   buttons[0].onclick=()=>choose(-1);buttons[1].onclick=()=>choose(level);
@@ -65,6 +103,49 @@ export function controls(ui,start,quit,signal){
     window.WinterAudio?.sfx?.('broom');
   };
   const listen=(el,name,fn)=>el.addEventListener(name,fn,{signal,capture:true});
+  // Only fingers starting on the right-hand scenery belong to the camera.
+  // Pointer capture keeps the stick and action buttons independent.
+  const fingers=new Map(),reset=q('.flight-reset');
+  const view=ctl.view={yaw:0,pitch:0,distance:0,min:-.3,max:1.12};
+  const span=()=>{
+    const [a,b]=fingers.values();
+    return b?Math.hypot(a.x-b.x,a.y-b.y):0;
+  };
+  const rightSide=e=>active&&e.clientX>=innerWidth/2&&!e.target.closest('button,.steer,.flight-top');
+  const adjustDistance=delta=>{
+    view.distance=T.MathUtils.clamp(view.distance+delta,-2.3,4);
+    reset.hidden=false;
+  };
+  listen(ui,'pointerdown',e=>{
+    if(!rightSide(e)||e.button!==0||fingers.size>=2)return;
+    ui.setPointerCapture(e.pointerId);
+    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  });
+  listen(ui,'pointermove',e=>{
+    const p=fingers.get(e.pointerId);
+    if(!p||!active)return;
+    if(e.pointerType==='mouse'&&!e.buttons){fingers.delete(e.pointerId);return;}
+    const before=span(),dx=e.clientX-p.x,dy=e.clientY-p.y;
+    p.x=e.clientX;p.y=e.clientY;
+    if(fingers.size===2){adjustDistance((before-span())*.03);return;}
+    if(!dx&&!dy)return;
+    view.yaw+=dx*.0068;
+    view.pitch=T.MathUtils.clamp(view.pitch+dy*.0052,view.min,view.max);
+    reset.hidden=false;
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])
+    listen(ui,type,e=>fingers.delete(e.pointerId));
+  listen(window,'blur',()=>fingers.clear());
+  listen(document,'visibilitychange',()=>fingers.clear());
+  listen(ui,'wheel',e=>{
+    if(!rightSide(e))return;
+    e.preventDefault();adjustDistance(e.deltaY*.008);
+  });
+  reset.onclick=()=>{
+    fingers.clear();
+    view.yaw=view.pitch=view.distance=0;
+    reset.hidden=true;
+  };
   for(const type of ['dash','pull']){
     const b=q('.'+type);
     listen(b,'pointerdown',e=>{e.preventDefault();use(type);});
@@ -84,6 +165,10 @@ export function controls(ui,start,quit,signal){
   for(const n of ['pointercancel','pointerup','lostpointercapture'])listen(pad,n,e=>{if(e.pointerId===stickId)clear();});
   listen(window,'keydown',e=>{
     if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyC'].includes(e.code)){e.stopImmediatePropagation();return;}
+    if(!book.hidden){
+      if(e.key==='Escape'){e.stopImmediatePropagation();closeBook();}
+      return;
+    }
     if(e.key==='Escape'&&!q('.finish').hidden)return;
     if(e.key==='Enter'&&!active&&q('.finish').hidden&&!e.target.closest?.('button,summary')){q('section .main').click();return;}
     if(e.key==='Escape'){quit();return;}
@@ -95,7 +180,7 @@ export function controls(ui,start,quit,signal){
   });
   listen(window,'keyup',e=>ctl.keys.delete(e.code));
   listen(window,'blur',()=>{clear();ctl.keys.clear();});
-  ctl.stop=()=>{active=false;clear();q('.piloting').hidden=true;};
+  ctl.stop=()=>{active=false;fingers.clear();clear();q('.piloting').hidden=true;};
   ctl.draw=()=>{
     for(const [type,n,time] of [['dash',ctl.stars,ctl.dash],['pull',ctl.magnets,ctl.magnet]]){
       const b=q('.'+type);b.disabled=!!time||!n;

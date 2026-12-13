@@ -225,3 +225,42 @@
 .race-photo button,.race-photo a{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font:bold clamp(13px,3.6vw,15px) system-ui;min-height:44px;padding:7px 15px;border-radius:25px;color:#7b3d42;background:#fff2d7;border:1px solid #e0b883;text-decoration:none}
 .race-photo a{background:#b73750;color:white;border-color:#a82342}
 .race-photo .skip{border:0;background:none;font-size:13px}
+
+.flight-ui .flight-reset{position:absolute;top:calc(var(--top) + 65px);right:max(12px,env(safe-area-inset-right));display:flex;align-items:center;gap:3px;min-height:44px;background:#382739de;color:#ffefc7;border:1px solid #ffe3ab;border-radius:24px;padding:4px 11px;font:bold 12px system-ui}
+.flight-reset svg.mk-ic{width:23px;height:23px}
+.flight-ui .flight-menu b{margin-top:12px}
+.flight-ui .summary:empty{display:none}
+.flight-ui .flight-help,.flight-ui .lesson-prev,.flight-ui .lesson-close{background:#fffaf4;border:1px solid #dfbc8d;color:#823948;font:bold 15px system-ui;border-radius:24px;min-height:44px}
+.flight-ui .flight-help{display:flex;align-items:center;justify-content:center;gap:7px;margin:12px auto 0;width:86%}
+.flight-help svg{width:22px;fill:#ffedbc;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.flight-ui .lesson-top,.flight-ui .lesson-nav{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.flight-ui .lesson-top{margin:-8px -6px 0 0}
+.flight-ui .lesson-count{color:#9f4356;background:#ffe8d3;border-radius:20px;padding:3px 15px;font-size:14px}
+.flight-ui .lesson-close{width:44px;font-size:23px;background:none;border:none}
+.flight-ui .lesson-art{position:relative;width:min(100%,72vh);margin:auto}
+.lesson-art img{display:block;width:100%;aspect-ratio:2;border-radius:16px}
+.flight-ui .flight-lessons p{font-size:clamp(12px,3.5vw,15px);min-height:3.2em;text-wrap:balance}
+.flight-ui .lesson-touch{display:none}
+@media(pointer:coarse){.flight-ui .lesson-touch{display:block}.flight-ui .lesson-desktop{display:none}}
+.flight-ui .lesson-nav button{flex:1;min-height:44px;font-size:16px;margin:0;padding:8px}
+.flight-ui .lesson-prev:disabled{visibility:hidden}
+.flight-lessons:not([data-page="2"]) .lesson-gesture{position:absolute;bottom:18%;width:34px;height:34px;border:2px solid white;border-radius:50%;background:#fff6dd66;box-shadow:0 0 0 7px #40213466;display:grid;place-items:center;color:white;font:900 24px/1 system-ui}
+.flight-lessons[data-page="0"] .lesson-gesture{left:12%}
+.flight-lessons[data-page="1"] .lesson-gesture{right:13%}
+[data-page="1"] .lesson-gesture:before{content:'↔'}
+[data-page="0"] .lesson-gesture:before{content:'↕'}
+@media(prefers-reduced-motion:no-preference){
+  [data-page="0"] .lesson-gesture{animation:flight-slide 1.7s ease-in-out infinite alternate;--shift:0,-24px}
+  [data-page="1"] .lesson-gesture{animation:flight-slide 1.7s ease-in-out infinite alternate;--shift:-38px,0}
+}
+@keyframes flight-slide{to{transform:translate(var(--shift))}}
+@media(max-height:540px) and (orientation:landscape){
+ .flight-ui section:has(.flight-lessons:not([hidden])){top:50%;width:min(90%,630px);max-height:98%;padding:8px 14px}
+ .flight-ui .lesson-top{height:44px}
+ .flight-ui .lesson-art{float:left;width:44%;margin-right:10px}
+ .flight-ui .flight-lessons h2{font-size:18px;margin:-33px 44px 12px;pointer-events:none}
+ .flight-ui .lesson-nav{margin-top:4px}
+ .flight-ui .flight-lessons p{font-size:12px;min-height:0}
+}
+.flight-ui .lesson-next{background:linear-gradient(#ffe9a8,#ffc95e);color:#563a43;border-color:#f4bc59;box-shadow:0 3px 0 #c98a2e}
+@media(max-width:345px){.flight-ui .flight-reset{font-size:11px;padding:4px 7px;right:7px}}

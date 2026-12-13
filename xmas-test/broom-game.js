@@ -2,7 +2,7 @@ import {flightFlow,sparkField} from './flight-flow.js?v=12';
 import {treasures} from './flight-treasures.js?v=13';
 import {fireworks} from './flight-art.js?v=13';
 import {prizes,decorate,trailFor,victory,PRIZE_TEXT} from './flight-prizes.js?v=10';
-import {controls,racer,night,raceText as text} from './flight-race.js?v=13';
+import {controls,racer,night,raceText as text} from './flight-race.js?v=14';
 import * as T from 'three';
 import {tree,castle,riverZ,waterY} from './layout.js';
 
@@ -41,13 +41,27 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
       // Keep the rival and its pickup windows on the same scaled clock.
       const pace=calm?1:1.7,limit=Math.ceil(60/pace);
       let zoom=0,roll=0,speed=1;
+      const resetSmall=n=>Math.abs(n)<.0001;
+      const upAxis=new T.Vector3(0,1,0);
+      let yaw=0,tilt=0,pull=0;
       function follow(dt,center,dir,right,portrait){
         const low=smooth(.03,.12,u)*(1-smooth(.19,.32,u));
         const high=smooth(.31,.56,u)*(1-smooth(.70,.92,u));
         const above=smooth(.54,.71,u)*(1-smooth(.72,.86,u));
         const rise=smooth(.11,.20,u)*(1-smooth(.22,.32,u));
-        const pitch=calm?.39:.33-.31*low-.16*rise+.29*high+.66*above;
-        const distance=(portrait?10.3:7.25)+(calm?0:high*2.4+above*2.7-low*.9);
+        const autoPitch=calm?.39:.33-.31*low-.16*rise+.29*high+.66*above;
+        const view=ctl.view;
+        view.min=Math.min(.04,autoPitch)-autoPitch;
+        view.max=1.45-autoPitch;
+        const blend=calm?1:1-Math.exp(-dt*18);
+        yaw+=Math.atan2(Math.sin(view.yaw-yaw),Math.cos(view.yaw-yaw))*blend;
+        tilt+=(view.pitch-tilt)*blend;
+        pull+=(view.distance-pull)*blend;
+        if(resetSmall(Math.sin(yaw/2)))yaw=0;
+        if(resetSmall(tilt))tilt=0;
+        if(resetSmall(pull))pull=0;
+        const pitch=clamp(autoPitch+tilt,Math.min(.04,autoPitch),1.45);
+        const distance=pull+(portrait?10.3:7.25)+(calm?0:high*2.4+above*2.7-low*.9);
         const ahead=path.getPointAt(Math.min(1,u+.047)).sub(path.getPointAt(Math.max(0,u-.025)));
         ahead.y=0;ahead.normalize();
         const turn=ahead.dot(right);
@@ -55,10 +69,15 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
         // the rider, so a sharp curve cannot fling them outside a narrow screen.
         const drift=calm?0:Math.sin((u-.30)*Math.PI*4)*high*.42;
         const heading=dir.clone().lerp(ahead,.69).addScaledVector(right,drift).normalize();
+        heading.applyAxisAngle(upAxis,-yaw);
         const anchor=center.clone().addScaledVector(right,-x*.38);
         anchor.y-=y*.36;
         camera.position.copy(anchor).addScaledVector(heading,-distance*Math.cos(pitch));
         camera.position.y+=distance*Math.sin(pitch);
+        if(yaw||tilt||pull){
+          const eye=camera.position;
+          eye.y=Math.max(eye.y,walkHeight(eye.x,eye.z)+.8);
+        }
         const target=anchor.clone().addScaledVector(heading,1.8*Math.sin(pitch));
         target.y+=distance*(portrait?.145:.158)*Math.cos(pitch);
         // Look up into the climb before Piyo reaches it.
@@ -124,7 +143,7 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
         if(kind==='ring'&&combo%5===0)fever=5;
         const n=kind==='ring'?2:kind==='gold'?5:kind==='gift'?(fever?5:1):0;
         score+=n;flash=.8;
-        q('strong').textContent=kind==='star'?text.star:kind==='magnet'?text.pull+' +1':kind==='ring'?text.chain(n,combo):'+'+n;
+        q('strong').textContent=kind==='star'?(ctl.stars===3?text.ready:text.star):kind==='magnet'?text.pull+' +1':kind==='ring'?text.chain(n,combo):'+'+n;
         sound(kind==='ring'?'sparkle':kind==='star'?'fanfare':'ping'+(score%14));
         if(kind==='ring'&&!calm){
           // Leave an expanding arc of sparks as the wreath passes the rider.
