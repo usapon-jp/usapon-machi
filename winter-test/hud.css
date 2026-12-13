@@ -284,16 +284,3 @@ body.cammode .magic-button,.magic-button[hidden],.santa-meeting-open .magic-butt
     bottom: max(16px, calc(env(safe-area-inset-bottom) + 12px));
   }
 }
-
-/* Outdoor camera controls stay by the minimap, away from the movement controls. */
-#follow-zoom{position:absolute;display:flex;gap:5px;left:calc(16px + env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 160px)}
-#follow-zoom button{min-width:52px;min-height:44px;padding:0 6px;font-size:12px;touch-action:manipulation}
-#follow-zoom[hidden]{display:none}
-#mini-toggle[hidden] + #follow-zoom{top:calc(max(12px,env(safe-area-inset-top)) + 46px)}
-@media(max-width:600px){
-  #follow-zoom{left:calc(12px + env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 136px)}
-}
-@media(max-height:480px) and (orientation:landscape){
-  #follow-zoom{left:calc(132px + env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 46px)}
-  #mini-toggle[hidden] + #follow-zoom{left:calc(16px + env(safe-area-inset-left))}
-}
