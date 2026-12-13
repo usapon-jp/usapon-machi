@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {makeFootPlant} from './foot-plant.js?v=short-steps-1';
 import { buildPlayer, buildTown } from './town.js';
 import { createHud } from './hud.js';
 import { createCameraRig } from './camera-rig.js?v=winter-camera-20261213';
@@ -145,6 +146,8 @@ async function play() {
     }
   }
   let stride=0;
+  let walkPhase=Math.PI/2, walkBlend=0, walkFeetDirty=false;
+  const walkFeet=makeFootPlant(T,player,bones);
   function walkPose(dt,mode,phase,t,wave,ride=0,wandArm=0){
     stride+=((mode==='walk'?1:mode==='run'?1.35:0)-stride)*Math.min(1,dt*10);
     const mv=stride*(1-ride),air=mode==='air',sp=Math.sin(phase),sp2=sp; // wings swing once per step pair (the step rhythm is quicker than in the Halloween village)
@@ -160,7 +163,8 @@ async function play() {
     const rx=ar*B.armX,rz=-ra*(1-wave)*w-ar*B.armZ*(1-wave),k=wandArm*(1-wave)*(1-r);
     // holding the stick: the right wing lifts forward and out, the stick sits at its tip
     poseXYZ('RightArm',rx+(WAND_ARM.pitch-rx)*k,-ar*B.armY*(1-wave),rz+(-WAND_ARM.raise-rz)*k,-ar*B.armRoll*(1-wave));
-    poseXYZ('LeftUpLeg',(air?.5:sp*.62*mv)*w+r*B.leg,0,r*B.legOut);poseXYZ('RightUpLeg',(air?-.3:-sp*.62*mv)*w+r*B.leg,0,-r*B.legOut);
+    const swing=T.MathUtils.lerp(sp*.62*mv,-Math.cos(walkPhase)*.57*mv,walkBlend);
+    poseXYZ('LeftUpLeg',(air?.5:swing)*w+r*B.leg,0,r*B.legOut);poseXYZ('RightUpLeg',(air?-.3:-swing)*w+r*B.leg,0,-r*B.legOut);
   }
   const arm=bones.RightArm?{bone:bones.RightArm.b}:null;
   let bob=0,jumpY=0,jumpV=0,wave=0,ride=0;
@@ -584,6 +588,22 @@ async function play() {
     const gait=inTailor?speed/TAILOR_PLAYER_SCALE:speed;
     bob+=speed>.4?dt*(5+gait*1.15):dt*1.5;
     const flightHeight=season.height(),onBroom=season.flying()||flightHeight>.07;
+    // Ordinary outdoor walking only; leave the broom, jump, dash and tailor's shop on the old pose.
+    const plantedWalk=walkFeet.usable&&!frozen&&!inTailor&&!onBroom&&!running&&!rig.camMode&&jumpY===0&&speed<=5.5;
+    if(plantedWalk){
+      const strength=Math.min(1,Math.max(.36,(4.6-speed)/1.8));
+      walkBlend+=(strength-walkBlend)*(1-Math.exp(-dt*12));
+      // Step by distance at low speeds, but cap the pace so a fully pushed stick doesn't look like a sprint.
+      if(speed>.4)walkPhase=(walkPhase+Math.min(step*Math.PI/.57,dt*(5+gait*1.15)*1.18))%(Math.PI*2);
+    }else walkBlend=0;
+    if(!plantedWalk||speed<=.4){
+      walkFeet.reset();
+      if(speed<=.4)walkPhase=Math.PI/2;
+    }
+    if(walkFeetDirty){
+      for(const name of ['LeftFoot','RightFoot']){const foot=bones[name];if(foot)foot.b.quaternion.copy(foot.q);}
+      walkFeetDirty=false;
+    }
     ride+=((flightHeight>.07?1:0)-ride)*Math.min(1,dt*5);
     wandArmW+=((season.wandHeld()&&!season.flying()?1:0)-wandArmW)*Math.min(1,dt*8);
     walkPose(dt,onBroom?'idle':jumpY>0?'air':speed>5.5?'run':speed>.4?'walk':'idle',bob,t,wave,ride,wandArmW);
@@ -594,7 +614,12 @@ async function play() {
     if(arm)arm.bone.rotation[WAVE.axis]+=wave*(WAVE.amt+Math.sin(t*9)*.12);
     // Feet are placed first with the body at rest, then the hop only lifts her (never into the paving).
     body.position.y=0;
-    const ground=groundedY(currentWalk);
+    let ground=groundedY(currentWalk);
+    if(plantedWalk&&speed>.4){
+      p.y=ground;
+      walkFeetDirty=walkFeet.apply(walkPhase,walkBlend*Math.min(1,speed/.65));
+      if(walkFeetDirty)ground=groundedY(currentWalk);
+    }
     if(flightGround===null||!onBroom)flightGround=ground;
     else{
       // Smooth terrain steps in flight, with less lag near the ground so landing still meets it.
@@ -608,7 +633,7 @@ async function play() {
     // The broom already follows the player's flight height. Ground bob would move only Piyo.
     // Restore it gradually as her riding pose relaxes after landing.
     const groundBob=onBroom?0:1-ride;
-    body.position.y=(hop+idle)*HALLOWEEN_SCALE*groundBob;
+    body.position.y=(hop*(1-.74*walkBlend)+idle)*HALLOWEEN_SCALE*groundBob;
   }
 
   faceTownFromGate();
