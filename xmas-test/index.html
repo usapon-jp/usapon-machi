@@ -23,13 +23,13 @@
 <link rel="stylesheet" href="./wardrobe.css">
 <link rel="stylesheet" href="./missions.css">
 <link rel="stylesheet" href="./ending-book.css">
-<link rel="stylesheet" href="./xmas-gift.css?v=14">
+<link rel="stylesheet" href="./xmas-gift.css?v=15">
 <!-- Test build always stays in the Christmas village. -->
 <script>
 // Test build: with ?movies the progress lives only in memory, so watching scenes never changes the real save.
 const testParams=new URLSearchParams(location.search);
-if(testParams.has('movies')||testParams.has('broomgame'))try{
-  // In the direct flight preview, persist only the two test rewards.
+if(testParams.has('trial')||testParams.has('movies')||testParams.has('broomgame'))try{
+  // In flight previews, persist only test prizes, cards and the best score.
   const store=window.localStorage;
   const persist=k=>!testParams.has('movies')&&['usapon-winter-race-test','usapon-winter-popcards-test','usapon-winter-broomgame-best-test'].includes(k);
   const m=new Map();
@@ -239,11 +239,11 @@ if(testParams.has('movies')||testParams.has('broomgame'))try{
 </main>
 <script src="./christmas-music.js"></script>
 <script src="./winter-audio.js"></script>
-<script src="./season-album-store.js"></script>
+<script src="./season-album-store.js?v=15"></script>
 <script src="./santa-guide.js"></script>
 <script src="./season-tools.js"></script>
 <script src="./winter-coins.js"></script>
-<script type="module" src="./game.js?v=14"></script>
+<script type="module" src="./game.js?v=15"></script>
 <script>
 (()=>{
   // Two taps so a stray tap does not erase the progress. Photos stay.

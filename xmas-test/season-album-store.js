@@ -4,7 +4,7 @@
   function connect(name){
     return new Promise(resolve=>{
       try{
-        const request=indexedDB.open(name,1);
+        const request=indexedDB.open(new URLSearchParams(location.search).has('trial')?name+'-xmas-test':name,1);
         request.onupgradeneeded=()=>{
           for(const name of ['meta','full'])request.result.createObjectStore(name,{keyPath:'id'});
         };

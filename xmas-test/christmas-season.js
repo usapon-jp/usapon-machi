@@ -1,3 +1,4 @@
+import {installTrialEntry} from './trial-entry.js?v=15';
 import {prizes,decorate,trailFor,useStandard} from './flight-prizes.js?v=10';
 import {createBroomGame} from './broom-game.js?v=14';
 import * as T from 'three';
@@ -412,7 +413,9 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     return courseBroom;
   }});
   const xmas=createXmasGift({hud,course});
-  if(new URLSearchParams(location.search).has('broomgame'))setTimeout(playGift,1500);
+  const previewParams=new URLSearchParams(location.search);
+  installTrialEntry(hud,playGift);
+  if(previewParams.has('broomgame')&&!previewParams.has('trial'))setTimeout(playGift,1500);
   const giftWaiting=()=>giftDayOpen()&&seasons.owns('ending-seen')&&!inviteWaiting();
   const waitingAny=()=>inviteWaiting()||giftWaiting();
   const giftTalk=window.SantaGuide.encounter(T,camera,guide,GIFT_TEXT.speaker,GIFT_TEXT.talk,{
