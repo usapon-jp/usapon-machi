@@ -70,19 +70,19 @@ export const raceText={
   prize:'ごほうび',close:'とじる',loadError:'いちごサンタを 読み込めません。もう一度 開いてね。'
 };
 
-export function controls(ui,start,quit,signal){
+export function controls(ui,start,quit,signal,scenic=false){
   const t=raceText,q=s=>ui.querySelector(s);
   ui.innerHTML=`<div class="flight-top"><b>${giftIcon}<output></output></b><i hidden>${santaIcon}<output></output></i><span></span><button>${t.quit}</button></div>
     <progress max="1" value="0"></progress><strong hidden></strong><div class="flight-guide" hidden>➤</div>
     <section><div class="flight-menu">
-    <p class="flight-kicker">${t.title}</p><h2>${t.pickMode}</h2>
+    <p class="flight-kicker">${t.title}${scenic?' · 景色を楽しむ試作':''}</p><h2>${t.pickMode}</h2>
     <div class="mode"><button>${giftIcon}<span>${t.solo}</span></button><button>${santaIcon}<span>${t.versus}</span></button></div>
     <div class="levels" hidden>${t.levels.map(s=>'<button>'+s+'</button>').join('')}</div>
     <p class="summary"></p>
     <button class="xg-btn main" disabled>${t.start}</button>
     <div class="flight-links">
       <button class="flight-help"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>${t.help}</button>
-      <button class="flight-rewards">${giftIcon}${t.rewardGuide}</button>
+      <button class="flight-rewards" ${scenic?'hidden':''}>${giftIcon}${t.rewardGuide}</button>
     </div>
     <details class="flight-owned" ${prizes.wins?'':'hidden'}><summary>${t.ownedRewards}　·　${PRIZE_TEXT.wins(prizes.wins)}</summary><div class="prize-row"></div></details></div>
     <div class="flight-lessons" hidden>
@@ -300,7 +300,7 @@ export function racer(frame,items,offsets,world){
   place();return ai;
 }
 
-export function night(scene,world){
+export function night(scene,world,scenic=false){
   const restore=[],oldFog=scene.fog;
   scene.fog=new T.Fog(0x534477,23,111);
   for(const o of scene.children){
@@ -313,6 +313,14 @@ export function night(scene,world){
       o.color.setHex(o.isHemisphereLight?0x97a7ef:0xd4ccff);o.intensity*=.52;
     }
   }
+  const windows=new Map();
+  if(scenic)scene.traverse(o=>{
+    const m=o.material;
+    if(m?.name==='house-window-glass'&&!windows.has(m)){
+      const before=m.color.clone();
+      windows.set(m,before);restore.push(()=>m.color.copy(before));
+    }
+  });
   const light=new T.PointLight(0xffdd99,28,10);world.add(light);
   const data=[];
   for(let i=0;i<1100;i++){
@@ -332,5 +340,11 @@ export function night(scene,world){
   }
   const lights=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(bulbs,3)).setAttribute('color',new T.Float32BufferAttribute(colors,3)),new T.PointsMaterial({size:.16,vertexColors:true,fog:false}));
   world.add(lights);
-  return {light,dispose(){lights.geometry.dispose();lights.material.dispose();scene.fog=oldFog;restore.forEach(fn=>fn());points.geometry.dispose();points.material.dispose();}};
+  return {
+    light,
+    windowGlow(weight){
+      for(const [m,c] of windows)m.color.setRGB(c.r*(1+.12*weight),c.g*(1+.05*weight),c.b*(1-.05*weight));
+    },
+    dispose(){lights.geometry.dispose();lights.material.dispose();scene.fog=oldFog;restore.forEach(fn=>fn());points.geometry.dispose();points.material.dispose();}
+  };
 }

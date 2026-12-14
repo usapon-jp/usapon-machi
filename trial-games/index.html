@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja" hidden>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#282549">
+<title>ゲームのおためし｜うさぽん村</title>
+<script src="./access.js"></script>
+<style>
+*{box-sizing:border-box}
+html[hidden]{display:none}
+body{margin:0;min-height:100svh;display:grid;place-items:center;
+  padding:max(20px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));
+  color:#fff2df;background:radial-gradient(ellipse at top,#484166,#23233e 76%);font:16px/1.6 system-ui,sans-serif}
+main{width:min(100%,410px);padding:26px 20px 14px;background:#262541;border:1px solid #ffdfa85c;
+  border-radius:28px;box-shadow:0 14px 50px #19172c86;text-align:center}
+.eyebrow{margin:0;color:#e9c98d;font-size:.75rem;letter-spacing:.16em}
+h1{font-size:1.6rem;margin:4px 0 8px}
+p{margin:0 0 18px;color:#e4d6e8;font-size:.875rem}
+nav{display:grid;gap:10px}
+.choice{display:grid;grid-template-columns:42px 1fr 14px;gap:11px;align-items:center;text-align:left;
+  min-height:76px;padding:10px 12px;background:#fbe8d3;border-radius:16px;color:#432c40;text-decoration:none}
+.choice:last-child{background:#e6e5f7}
+.icon{display:grid;place-items:center;min-height:42px;background:#ffffff6e;border-radius:13px;line-height:1;font-size:23px}
+strong,small{display:block}
+small{font-size:.75rem;color:#664e65}
+.chev{font-size:1.2rem}
+.choice:hover{filter:brightness(1.05)}
+a:focus-visible{outline:3px solid #ffcf83;outline-offset:3px}
+.note{margin:14px 0 0;color:#d8c9e2;font-size:.75rem}
+.back{display:inline-grid;place-items:center;min-height:44px;padding:0 12px;
+  color:#fff2df;font-size:.875rem;text-underline-offset:.26em}
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">✦ うさぽん村 ✦</p>
+  <h1>ゲームのおためし</h1>
+  <p>どっちで あそぶ？</p>
+  <nav aria-label="おためしゲーム">
+    <a class="choice" href="./star.html"><span class="icon" aria-hidden="true">✦</span><span><strong>星のオルゴール</strong><small>星をつないで、夜の村にあかりを</small></span><span class="chev" aria-hidden="true">›</span></a>
+    <a class="choice" href="../xmas-test/?trial&amp;flight-view=scenic"><span class="icon" aria-hidden="true">🧹</span><span><strong>ほうきコース</strong><small>ピヨちゃんと冬の夜空をひとっとび</small></span><span class="chev" aria-hidden="true">›</span></a>
+  </nav>
+  <p class="note">村の記録やごほうびには 影響しないよ</p>
+  <a href="../" class="back" data-trial-exit>← 村にもどる</a>
+</main>
+</body>
+</html>

@@ -29,10 +29,24 @@
 <script>
 // Test build: with ?movies the progress lives only in memory, so watching scenes never changes the real save.
 const testParams=new URLSearchParams(location.search);
-if(testParams.has('trial')||testParams.has('movies')||testParams.has('broomgame'))try{
+const scenicFlight=testParams.get('flight-view')==='scenic';
+const isFriendsFlightAllowed=()=>{
+  try{return sessionStorage.getItem('usapon-friends-trial-v1')==='yes';}catch{return false;}
+};
+if(scenicFlight){
+  const check=()=>{
+    if(!isFriendsFlightAllowed()){
+      document.documentElement.hidden=true;
+      location.replace('../');
+    }
+  };
+  check();
+  addEventListener('pageshow',check);
+}
+if(scenicFlight||testParams.has('trial')||testParams.has('movies')||testParams.has('broomgame'))try{
   // In flight previews, persist only test prizes, cards and the best score.
   const store=window.localStorage;
-  const persist=k=>!testParams.has('movies')&&['usapon-winter-race-test','usapon-winter-popcards-test','usapon-winter-broomgame-best-test'].includes(k);
+  const persist=k=>!scenicFlight&&!testParams.has('movies')&&['usapon-winter-race-test','usapon-winter-popcards-test','usapon-winter-broomgame-best-test'].includes(k);
   const m=new Map();
   Object.defineProperty(window,'localStorage',{configurable:true,value:{
     getItem:k=>persist(k)?store.getItem(k):m.get(k)??null,
@@ -240,11 +254,11 @@ if(testParams.has('trial')||testParams.has('movies')||testParams.has('broomgame'
 </main>
 <script src="./christmas-music.js"></script>
 <script src="./winter-audio.js"></script>
-<script src="./season-album-store.js?v=15"></script>
+<script src="./season-album-store.js?v=friends-trial-1"></script>
 <script src="./santa-guide.js"></script>
 <script src="./season-tools.js"></script>
 <script src="./winter-coins.js"></script>
-<script type="module" src="./game.js?v=23"></script>
+<script type="module" src="./game.js?v=scenic-stars1"></script>
 <script>
 (()=>{
   // Two taps so a stray tap does not erase the progress. Photos stay.

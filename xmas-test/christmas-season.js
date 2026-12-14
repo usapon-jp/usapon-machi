@@ -1,6 +1,6 @@
 import {installTrialEntry} from '../winter-invite.js?v=18';
 import {prizes,decorate,trailFor,useStandard} from './flight-prizes.js?v=10';
-import {createBroomGame} from './broom-game.js?v=23';
+import {createBroomGame} from './broom-game.js?v=scenic-stars1';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {installChristmasBroom} from './christmas-broom.js';
@@ -10,7 +10,7 @@ import {createLights} from './lights.js';
 import {tree} from './layout.js';
 import {createTreeCelebration} from './tree-celebration.js';
 import {createEndingBook} from './ending-book.js';
-import {createXmasGift,addTreePresents,giftDayOpen,GIFT_TEXT} from './xmas-gift.js?v=23';
+import {createXmasGift,addTreePresents,giftDayOpen,GIFT_TEXT} from './xmas-gift.js?v=scenic-ab1';
 
 const seasons=window.VillageSeasons;
 installChristmasBroom(seasons);
@@ -403,26 +403,30 @@ export function createChristmasSeason({postcardPhoto,scene,camera,player,walkHei
     last:INVITE.button,clear:sceneClear,pair:()=>player.position,facePair:yaw=>{player.rotation.y=yaw(player.rotation.y);}});
   // From 12/25 0:00 (JST): after the picture book she waits by the tree again with the presents that came,
   // and asks Piyo to gather the ones scattered in the sky on the broom (xmas-gift.js). She stays for races after the collection is complete.
+  const previewParams=new URLSearchParams(location.search),scenic=previewParams.get('flight-view')==='scenic';
   let courseBroom;
   const walkingTrail=trailFor(scene);
-  const course=createBroomGame({scene,camera,player,walkHeight,broom:()=>{
+  const course=createBroomGame({scene,camera,player,walkHeight,scenic,broom:()=>{
     if(!courseBroom){
       courseBroom=seasons.whiteBroom(T);
       courseBroom.position.y=RIDE_BROOM.y;courseBroom.rotation.x=RIDE_BROOM.pitch;
     }
     return courseBroom;
   }});
-  const xmas=createXmasGift({hud,course,housePhoto:postcardPhoto});
-  const previewParams=new URLSearchParams(location.search);
+  const xmas=createXmasGift({hud,course,housePhoto:postcardPhoto,scenic});
   const fromTown=previewParams.has('trial')&&previewParams.get('from')==='town';
   let invited=false;
   if(fromTown){
     try{invited=sessionStorage.getItem('usapon-flight-invite-18')==='yes';}
     catch{invited=document.referrer.startsWith(new URL('../',location.href).href);}
   }
-  installTrialEntry(()=>{hud.closeModal('mMenu');playGift();});
-  if(invited)requestAnimationFrame(()=>playGift());
-  else if(previewParams.has('broomgame')&&!previewParams.has('trial'))setTimeout(playGift,1500);
+  if(scenic){
+    if(isFriendsFlightAllowed())requestAnimationFrame(()=>playGift());
+  }else{
+    installTrialEntry(()=>{hud.closeModal('mMenu');playGift();});
+    if(invited)requestAnimationFrame(()=>playGift());
+    else if(previewParams.has('broomgame')&&!previewParams.has('trial'))setTimeout(playGift,1500);
+  }
   const giftWaiting=()=>giftDayOpen()&&seasons.owns('ending-seen')&&!inviteWaiting();
   const waitingAny=()=>inviteWaiting()||giftWaiting();
   const giftTalk=window.SantaGuide.encounter(T,camera,guide,GIFT_TEXT.speaker,GIFT_TEXT.talk,{
@@ -436,7 +440,11 @@ export function createChristmasSeason({postcardPhoto,scene,camera,player,walkHei
     held.forEach(o=>o.visible=false);
     xmas.play(()=>{
       held.forEach(o=>o.visible=true);giftActive=false;
-      if(invited){
+      if(scenic){
+        const chooser=new URL('../trial-games/',location.href);
+        if(document.referrer&&new URL(document.referrer).pathname===chooser.pathname&&history.length>1)history.back();
+        else location.replace(chooser.href);
+      }else if(invited){
         const town=new URL('../',location.href);
         if(document.referrer&&new URL(document.referrer).pathname===town.pathname&&history.length>1)history.back();
         else location.replace(town.href);

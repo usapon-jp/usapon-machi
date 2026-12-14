@@ -5,7 +5,7 @@ import * as T from 'three';
 export function flightFlow(world,frame,length,calm){
   const group=new T.Group();
   world.add(group);
-  const uniforms={travel:{value:0},push:{value:0},wind:{value:0},aspect:{value:1}};
+  const uniforms={travel:{value:0},push:{value:0},wind:{value:0},aspect:{value:1},scenery:{value:0}};
   function surface(pos,uv,index,vertexShader,fragmentShader){
     const geo=new T.BufferGeometry();
     geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
@@ -37,7 +37,7 @@ export function flightFlow(world,frame,length,calm){
       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
     }`,`
     varying vec2 track;
-    uniform float travel,push;
+    uniform float travel,push,scenery;
     void main(){
       float d=track.y-travel;
       float fade=smoothstep(-9.,-4.,d)*(1.-smoothstep(10.,23.,d));
@@ -58,7 +58,7 @@ export function flightFlow(world,frame,length,calm){
       float stripe=1.-smoothstep(.025,.105,abs(x-3.24));
       float tip=smoothstep(.42,.94,dash)*(1.-smoothstep(.94,1.,dash));
       c+=ice*stripe*tip*(.52+.3*push);
-      gl_FragColor=vec4(c,fade);
+      gl_FragColor=vec4(c,fade*(1.-.67*scenery));
     }`);
   // Peripheral snow passes in perspective. Keep the centre clear for aiming.
   if(!calm){
@@ -94,12 +94,13 @@ export function flightFlow(world,frame,length,calm){
     snow.renderOrder=10;
   }
   return {
-    update(u,push,aspect,running){
+    update(u,push,aspect,running,scenery=0){
       group.visible=running;
       uniforms.travel.value=u*length;
       uniforms.wind.value=u*length*.185;
       uniforms.push.value=push;
       uniforms.aspect.value=aspect;
+      uniforms.scenery.value=scenery;
     },
     hide(){group.visible=false;},
     dispose(){for(const obj of group.children){obj.geometry.dispose();obj.material.dispose();}}

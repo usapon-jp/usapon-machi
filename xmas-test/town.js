@@ -434,7 +434,7 @@ function buildHouses(scene,batch,winter,tex,G,M) {
     plaster:matte(0xffffff,{map:tex.plaster,side:T.DoubleSide}),
     timber:matte(0xffffff,{map:tex.wood}),
     roofTrim:matte(0x76523c,{map:tex.wood}),
-    glass:new T.MeshBasicMaterial({map:tex.glass}),
+    glass:new T.MeshBasicMaterial({name:'house-window-glass',map:tex.glass}),
     roofs:[matte(0xffffff,{map:tex.tile,side:T.DoubleSide}),matte(0xd59a99,{map:tex.tile,side:T.DoubleSide}),matte(0xad878e,{map:tex.tile,side:T.DoubleSide})]
   };
   const random=rng(120);

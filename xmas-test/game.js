@@ -1,6 +1,6 @@
 import {prizeButtons} from './flight-prizes.js?v=10';
 import * as T from 'three';
-import { buildPlayer, buildTown } from './town.js';
+import { buildPlayer, buildTown } from './town.js?v=scenic-ab1';
 import { createHud } from './hud.js?v=10';
 import { createCameraRig } from './camera-rig.js';
 import { createAlbum } from './album.js';
@@ -9,7 +9,7 @@ import { createPhoto } from './photo.js';
 import { createCamEffects } from './cam-effects.js';
 import {createSantaOutfit} from './piyo-santa-outfit.js?v=10';
 import {createWardrobeUI} from './wardrobe-ui.js';
-import {createChristmasSeason} from './christmas-season.js?v=23';
+import {createChristmasSeason} from './christmas-season.js?v=scenic-stars1';
 import {createBookHouseIllustrations} from './house-postcard-photo.js?v=17';
 import {createIconTutorial} from './icon-tutorial.js';
 import {createMissions} from './missions.js';

@@ -59,7 +59,7 @@ export const POP_CARDS=[
 ];
 POP_CARDS.forEach((c,i)=>{c.no=i+1;c.of=POP_CARDS.length;});
 
-export function createXmasGift({hud,course,housePhoto=()=>''}){
+export function createXmasGift({hud,course,housePhoto=()=>'',scenic=false}){
   const preview=params.has('popcards');
   let got={};
   if(preview)POP_CARDS.forEach((c,i)=>{got[c.id]=Date.now()-i*36e5;});
@@ -73,8 +73,8 @@ export function createXmasGift({hud,course,housePhoto=()=>''}){
   // ---- result ----
   function overlay(cls){const r=document.createElement('div');r.className='modal on xg-root '+cls;document.body.append(r);return r;}
   function showResult({score,bestCombo,match},done,again){
-    const newBest=score>best;if(newBest){best=score;try{localStorage.setItem(BEST_KEY,String(best));}catch{}}
-    const clear=score>=CLEAR_AT,full=remaining()===0;
+    const newBest=!scenic&&score>best;if(newBest){best=score;try{localStorage.setItem(BEST_KEY,String(best));}catch{}}
+    const clear=!scenic&&score>=CLEAR_AT,full=remaining()===0;
     const r=overlay('xg-result'+(clear?' clear':''));
     r.innerHTML=`<div class="xg-burst"></div><div class="xg-sheet">
       <p class="xg-cap">${GIFT_TEXT.resultTitle}</p>
@@ -84,7 +84,8 @@ export function createXmasGift({hud,course,housePhoto=()=>''}){
       <div class="xg-row"></div></div>`;
     const b=r.querySelector('.xg-score b');
     const sub=r.querySelector('.xg-sub');
-    sub.textContent=`${GIFT_TEXT.combo} ${bestCombo}　${GIFT_TEXT.best} ${best}${GIFT_TEXT.unit}${newBest&&score>0?' ★NEW':''}`;
+    sub.textContent=scenic?'景色の試作です。点数やカードは保存されません。':
+      `${GIFT_TEXT.combo} ${bestCombo}　${GIFT_TEXT.best} ${best}${GIFT_TEXT.unit}${newBest&&score>0?' ★NEW':''}`;
     if(match){
       const recap=document.createElement('p');recap.className='race-recap';recap.textContent=match;
       sub.after(recap);
@@ -98,7 +99,8 @@ export function createXmasGift({hud,course,housePhoto=()=>''}){
       if(n!==lastN){b.textContent=n;if(n%3===0)window.WinterAudio?.sfx?.('ping'+(n%14));lastN=n;}
       if(k<1)requestAnimationFrame(roll);
       else{
-        r.querySelector('.xg-rank').textContent=full?GIFT_TEXT.allDone:clear?GIFT_TEXT.rank(score):GIFT_TEXT.needMore;
+        r.querySelector('.xg-rank').textContent=scenic?'お城に とうちゃく！':
+          full?GIFT_TEXT.allDone:clear?GIFT_TEXT.rank(score):GIFT_TEXT.needMore;
         r.classList.add('shown');window.WinterAudio?.sfx?.(clear?'letter':'talk');
         if(clear&&!full)btn(GIFT_TEXT.choose,'main',()=>{r.remove();pick(done,again);}).focus();
         else{btn(GIFT_TEXT.retry,'main',()=>{r.remove();again();});}

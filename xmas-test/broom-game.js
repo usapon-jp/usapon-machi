@@ -1,18 +1,20 @@
-import {flightFlow,sparkField} from './flight-flow.js?v=12';
+import {flightFlow,sparkField} from './flight-flow.js?v=scenic-ab1';
 import {treasures} from './flight-treasures.js?v=13';
 import {fireworks} from './flight-art.js?v=13';
 import {prizes,decorate,trailFor,victory,PRIZE_TEXT} from './flight-prizes.js?v=10';
-import {controls,racer,night,raceText as text} from './flight-race.js?v=23';
+import {controls,racer,night,raceText as text} from './flight-race.js?v=scenic-ab1';
 import * as T from 'three';
 import {tree,castle,riverZ,waterY} from './layout.js';
 
 const clamp=T.MathUtils.clamp;
 const offsets=[[0,0],[-1,1],[-2,2],[1,1],[2,-1],[0,-2],[-2,-1],[-2,2],[0,1],[2,2],[2,-1],[0,-2],[-2,0],[1,2],[0,0]];
 const sound=name=>window.WinterAudio?.sfx?.(name);
+// The first overlook after the river climb. Reserve this gap for looking at the lit village.
+const scenicFrom=.315,scenicUntil=.410;
 
 // Follow the town's terraces, then approach the castle from the south.
 // Offsets are in the moving plane perpendicular to the course.
-export function createBroomGame({scene,camera,player,walkHeight,broom}){
+export function createBroomGame({scene,camera,player,walkHeight,broom,scenic=false}){
   let advance=null,snap=null,landed=false;
   function play(){
     if(advance)return Promise.resolve(null);
@@ -95,16 +97,18 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
       ride.visible=true;
       scene.add(world);player.add(ride);
       const flow=flightFlow(world,frame,length,calm);
-      const sky=night(scene,world),trail=trailFor(world);
+      const sky=night(scene,world,scenic),trail=trailFor(world);
       const art=treasures();
       const items=[],rings=[],sparks=sparkField(world);
-      function add(u,x,y,kind){
+      function add(u,x,y,kind,scenicStar=false){
+        if(scenic&&!scenicStar&&u>=scenicFrom&&u<scenicUntil)return;
         const {p,right,dir}=frame(u),g=new T.Group();
+        if(scenicStar)g.name='scenic-dash-star';
         g.position.copy(p).addScaledVector(right,x);g.position.y+=y;
         g.lookAt(g.position.clone().sub(dir));world.add(g);
         const figure=art.create(kind);
         g.add(figure);
-        const item={g,u,x,y,kind,figure};items.push(item);
+        const item={g,u,x,y,kind,figure,scenicStar};items.push(item);
         if(kind==='ring'){
           item.facing=g.quaternion.clone();
           rings.push(item);
@@ -117,14 +121,19 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
         add(u+.018,x*.65,y*.65,'gift');
         add(u+.026,x>0?-2.6:2.6,-y,i%3?'gift':'gold');
       });
+      // The straight line picks this charge up without steering. Place it below
+      // the rider's eye line and leave dash timing to the existing button.
+      if(scenic)add(.350,.16,-.64,'star',true);
       const ui=document.createElement('div');
       ui.className='flight-ui';
       document.body.append(ui);document.body.classList.add('gift-flight');
       const q=s=>ui.querySelector(s),events=new AbortController();
       let running=false,elapsed=0,u=0,x=0,y=0,tx=0,ty=0,bank=0,level=-1;
       let score=0,combo=0,bestCombo=0,boost=0,flash=0,fever=0,arrival=0,result=null,party=0;
-      const ctl=controls(ui,m=>{level=m;running=true;sound('broom');},()=>finish(null),events.signal);
-      const guide=q('.flight-guide'),ai=racer(frame,items,offsets,world);
+      const ctl=controls(ui,m=>{level=m;running=true;sound('broom');},()=>finish(null),events.signal,scenic);
+      const guide=q('.flight-guide'),ai=racer(frame,scenic?items.filter(item=>!item.scenicStar):items,offsets,world);
+      const viewWeight=()=>scenic?smooth(scenicFrom,scenicFrom+.018,u)*
+        (1-smooth(scenicUntil-.019,scenicUntil,u)):0;
       ai.loaded.then(()=>{if(!events.signal.aborted)q('section .main').disabled=false;})
         .catch(()=>{q('.summary').textContent=text.loadError;});
       function finish(result){
@@ -176,7 +185,8 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
           const keys=ctl.keys;
           const vx=ctl.sx+keys.has('ArrowRight')-keys.has('ArrowLeft');
           const vy=ctl.sy+keys.has('ArrowUp')-keys.has('ArrowDown');
-          tx=clamp(tx+dt*vx*5.8,-3,3);ty=clamp(ty+dt*vy*5.8,-2.6,2.6);
+          const sideLimit=3+.9*viewWeight();
+          tx=clamp(tx+dt*vx*5.8,-sideLimit,sideLimit);ty=clamp(ty+dt*vy*5.8,-2.6,2.6);
           const target=rings.find(o=>!o.done);
           if(target&&target.u-u<.021&&Math.hypot(tx-target.x,ty-target.y)<1.26&&!vx&&!vy){
             tx+=(target.x-tx)*Math.min(1,dt*3.4);ty+=(target.y-ty)*Math.min(1,dt*3.4);
@@ -199,13 +209,19 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
           }
         }
         const viewPitch=follow(dt,center,dir,right,portrait);
-        flow.update(u,zoom,camera.aspect,running);
+        const scenery=running&&scenic&&u>=scenicFrom&&u<scenicUntil,weight=viewWeight();
+        if(scenic)ui.toggleAttribute('data-scenic-window',scenery);
+        flow.update(u,zoom,camera.aspect,running,weight);
+        if(scenic)sky.windowGlow(weight);
         for(const item of items){
           const {g,kind}=item;if(item.done)continue;
           const delta=(item.u-u)*length;
-          g.visible=delta<=29;
+          g.visible=item.scenicStar?scenery&&delta<=11&&delta>=-3:
+            delta<=29&&!(scenic&&(scenery||(u<scenicUntil&&item.u>=scenicUntil)));
           if(!g.visible)continue;
-          g.scale.setScalar(clamp((29-delta)/5,0,1));
+          const wake=scenic&&u>=scenicUntil?smooth(scenicUntil,scenicUntil+.016,u):1;
+          g.scale.setScalar(item.scenicStar?.86*clamp((11-delta)/2,0,1):
+            wake*clamp((29-delta)/5,0,1));
           if(kind!=='ring'){
             g.lookAt(camera.position);
             const phase=elapsed*2.8+item.u*47;
@@ -240,10 +256,10 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
           guide.textContent=ok?'✓':'➤';
           guide.style.transform='translateX(-50%) rotate('+(ok?0:Math.atan2(-dy,dx))+'rad)';
         }
-        q('progress').value=u;q('.flight-top b output').textContent=text.score(score);
+        q('progress').value=u;q('.flight-top b output').textContent=scenic?score+' 点':text.score(score);
         q('.flight-top i output').textContent=text.vs(ai.score);
         q('span').textContent=text.time(Math.max(0,Math.ceil(limit-elapsed)));
-        q('strong').hidden=flash<=0;
+        q('strong').hidden=flash<=0||scenery;
         ctl.draw();
         const status=[fever?text.fever:'',ctl.dash?text.boost(ctl.power):'',ctl.magnet?text.magnet(Math.ceil(ctl.magnet)):''].filter(Boolean);
         q('footer').textContent=status.join('　');
@@ -260,13 +276,13 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
         const first=!ai.at||arrival<ai.at,pts=score+(first?10:0),other=ai.score+(first?0:10);
         const outcome=pts>other?0:pts<other?1:2;
         const win=level>=0&&outcome===0;
-        const award=win?victory(level===2):null;
+        const award=win&&!scenic?victory(level===2):null;
         const line=level<0?text.goal:[text.win,text.lose,text.tie][outcome];
         const tally=level<0?'':text.tally(pts,other)+'　'+(first?text.lead:text.behind);
         result.match=level<0?'':line+'\n'+tally;
         q('.finish h2').textContent=line;
         q('.finish p').textContent=tally;
-        q('.photo-count output').textContent=text.score(score);
+        q('.photo-count output').textContent=scenic?score+' 点':text.score(score);
         q('.finish b').textContent=award?.earned.length?
           (award.earned.includes('hat')?text.matching+'\n':'')+award.earned.map(k=>PRIZE_TEXT[k]).join(' ＋ '):
           level<0?text.cheer[2]:text.cheer[outcome];
@@ -302,7 +318,7 @@ export function createBroomGame({scene,camera,player,walkHeight,broom}){
           };
         };
         q('.finish .main').onclick=()=>finish(result);
-        sparks.hide();flow.hide();items.forEach(o=>o.g.visible=false);
+        sparks.hide();flow.hide();if(scenic)sky.windowGlow(0);items.forEach(o=>o.g.visible=false);
         ride.visible=false;ai.actor.children[0].visible=false;
         celebrate(0);
       }

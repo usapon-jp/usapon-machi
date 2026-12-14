@@ -272,3 +272,23 @@ window.WinterScenery = (() => {
 
   return { isVillage, dressVillage, dressProps };
 })();
+
+// The usual village URL may bring Halloween-only saves here. Offer the same
+// invitation inside this settings sheet, without changing that routing.
+(() => {
+  if(!document.getElementById('mHelp'))return;
+  const base=document.currentScript.src;
+  const sheet=document.querySelector('#helpSheet');
+  const close=document.getElementById('btnHelpClose');
+  if(!sheet||!close)return;
+  const entry=document.createElement('div');
+  entry.id='friends-word-entry';
+  close.parentElement.before(entry);
+  const css=document.createElement('link');
+  css.rel='stylesheet';css.href=new URL('../winter-invite.css?v=18',base).href;
+  document.head.append(css);
+  import(new URL('../winter-invite.js?v=friends-trial-1',base).href)
+    .then(({installTrialEntry})=>installTrialEntry(null,false,
+      {friends:true,menuId:'mHelp',container:'#friends-word-entry'}))
+    .catch(()=>entry.remove());
+})();

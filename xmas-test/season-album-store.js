@@ -2,6 +2,8 @@
   const databases={halloween:'usapon-machi-album',christmas:'usapon-winter-album'};
   const tabs=[['all','すべて'],['halloween','ハロウィン'],['christmas','クリスマス'],['fav','★ お気に入り']];
   function connect(name){
+    // The family flight preview has no photo album, even on a shared device.
+    if(new URLSearchParams(location.search).get('flight-view')==='scenic')return Promise.resolve(null);
     return new Promise(resolve=>{
       try{
         const request=indexedDB.open(new URLSearchParams(location.search).has('trial')?name+'-xmas-test':name,1);
