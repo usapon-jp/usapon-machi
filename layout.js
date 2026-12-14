@@ -328,7 +328,7 @@ export function inHouse(x,z,h,r=0) {
   const dx=x-h.x,dz=z-h.z,s=Math.sin(h.yaw),c=Math.cos(h.yaw);
   return Math.abs(dx*c-dz*s)<h.w/2+r && Math.abs(dx*s+dz*c)<h.d/2+r;
 }
-export function canWalk(x,z,r=.29) {
+export function canWalk(x,z,r=.29,fromX,fromZ) {
   if (x<bounds.west+r || x>bounds.east-r || z<bounds.north+r || z>bounds.south-r) return false;
   if (z>-42.3 && z<-39.7 && Math.abs(x)>2.05-r) return false;
   if (z>bridge.a && z<bridge.b && !onBridge(x,z,r) && onBridge(x,z,-r-.28)) return false;
@@ -338,7 +338,10 @@ export function canWalk(x,z,r=.29) {
   if(inHouse(x,z,teaBay,r)||inHouse(x,z,giftDisplay,r))return false;
   if(inHouse(x,z,teaStall,r))return false;
   if(benches.some(h=>inHouse(x,z,{...h,w:1.72,d:.56},r)))return false;
-  if(easels.some(e=>e.shown&&inHouse(x,z,e,r)))return false; // only once its sign is up (christmas-pictures.js)
+  // A story sign can appear underneath Piyo. She can move out of that
+  // already-overlapping sign in any direction, but cannot enter it again.
+  if(easels.some(e=>e.shown&&inHouse(x,z,e,r)&&
+    (fromX===undefined||!inHouse(fromX,fromZ,e,r))))return false;
   if(Math.abs(z-hillGate.z)<hillGate.depth/2+r && Math.abs(x-hillGate.x)<hillGate.width/2+r &&
     Math.abs(x-hillGate.x)>hillGate.halfOpening-r)return false;
   if(squaredDistanceToPath(x,z,squareBank)<(.22+r)**2 || squaredDistanceToPath(x,z,terraceRail)<(.22+r)**2 || builtTerraceWalls.some(line=>{

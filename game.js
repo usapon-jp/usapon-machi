@@ -2,6 +2,7 @@ import * as T from 'three';
 import {makeFootPlant} from './foot-plant.js?v=short-steps-1';
 import { buildPlayer, buildTown } from './town.js';
 import { createHud } from './hud.js';
+import { moveOnGround } from './ground-movement.js';
 import { createCameraRig } from './camera-rig.js?v=winter-camera-20261213';
 import { createAlbum } from './album.js';
 import { createPostcards } from './postcards.js';
@@ -557,14 +558,17 @@ async function play() {
     const easing=Math.min(1,dt*(horizontal.lengthSq()>0?7:9));
     velocity.x+=(stride*(horizontal.x*c+horizontal.y*s)-velocity.x)*easing;
     velocity.y+=(stride*(horizontal.x*s-horizontal.y*c)-velocity.y)*easing;
-    const x=p.x+velocity.x*dt, z=p.z+velocity.y*dt;
-    // High on the broom she passes over roofs and the river; only the edge of the town stops her.
-    const free=inTailor?tailor.canMove:(x,z)=>season.overRoofs()?x>bounds.west+1&&x<bounds.east-1&&z>bounds.north+1&&z<bounds.south-1:canWalk(x,z);
-    if(free(x,z)){p.x=x;p.z=z;}
-    else {
-      if(free(x,p.z))p.x=x;
-      if(free(p.x,z))p.z=z;
-    }
+    const dx=velocity.x*dt,dz=velocity.y*dt;
+    // Keep the existing room and high-broom limits; only the outdoor ground rules need a slide.
+    if(inTailor||season.overRoofs()){
+      const x=p.x+dx,z=p.z+dz;
+      const free=inTailor?tailor.canMove:(x,z)=>x>bounds.west+1&&x<bounds.east-1&&z>bounds.north+1&&z<bounds.south-1;
+      if(free(x,z)){p.x=x;p.z=z;}
+      else {
+        if(free(x,p.z))p.x=x;
+        if(free(p.x,z))p.z=z;
+      }
+    }else moveOnGround(p,dx,dz);
     const step=Math.hypot(p.x-lastX,p.z-lastZ);
     // jump: a small hop on top of the walking height (no new ground rules)
     // On the broom: jump = up, down = down (as in the Halloween village).
