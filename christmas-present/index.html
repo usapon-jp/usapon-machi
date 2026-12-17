@@ -80,12 +80,12 @@ a:focus-visible{outline:3px solid #ffce83;outline-offset:2px}
     </a>
   </nav>
   <p class="note">村の記録や ごほうびは そのままだよ</p>
-  <p class="soon" id="soon" hidden>プレゼントは 12月25日 0時に ひらくよ。<br>もうすこし まっててね。</p>
+  <p class="soon" id="soon" hidden>お手紙を ぜんぶ とどけると ひらくよ。<br>村で いちごサンタが まってるよ。</p>
   <script>
-  // Opens at 2026-12-25 00:00 JST (by the device clock). Before that, only a "soon" note shows.
-  (()=>{const open=Date.UTC(2026,11,24,15),wait=open-Date.now();if(wait<=0)return;
-   document.querySelector('nav').hidden=true;document.querySelector('.note').hidden=true;document.getElementById('soon').hidden=false;
-   if(wait<864e5)setTimeout(()=>location.reload(),wait+1500);})();
+  // Opens for players who finished the letters and the picture book on this device.
+  (()=>{const done=k=>{try{return localStorage.getItem('usapon-village-'+k+'-v1')==='true'}catch(e){return false}};
+   if(done('ending-seen')||done('tree-grown'))return;
+   document.querySelector('nav').hidden=true;document.querySelector('.note').hidden=true;document.getElementById('soon').hidden=false;})();
   </script>
 
   <a class="leave" href="../">← うさぽん村へもどる</a>
