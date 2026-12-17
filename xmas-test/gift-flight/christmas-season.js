@@ -403,17 +403,18 @@ export function createChristmasSeason({postcardPhoto,scene,camera,player,walkHei
     last:INVITE.button,clear:sceneClear,pair:()=>player.position,facePair:yaw=>{player.rotation.y=yaw(player.rotation.y);}});
   // From 12/25 0:00 (JST): after the picture book she waits by the tree again with the presents that came,
   // and asks Piyo to gather the ones scattered in the sky on the broom (xmas-gift.js). She stays for races after the collection is complete.
-  const scenic=true; // Same gentle scenery flight as the invited preview, on its own entry.
+  const scenic=true; // Preserve the course independently of prize eligibility.
+  const rewards=true;
   let courseBroom;
   const walkingTrail=trailFor(scene);
-  const course=createBroomGame({scene,camera,player,walkHeight,scenic,broom:()=>{
+  const course=createBroomGame({scene,camera,player,walkHeight,scenic,rewards,openGallery:(trigger,close)=>xmas.gallery({onClose:()=>{close();trigger.focus();}}),broom:()=>{
     if(!courseBroom){
       courseBroom=seasons.whiteBroom(T);
       courseBroom.position.y=RIDE_BROOM.y;courseBroom.rotation.x=RIDE_BROOM.pitch;
     }
     return courseBroom;
   }});
-  const xmas=createXmasGift({hud,course,housePhoto:postcardPhoto,scenic});
+  const xmas=createXmasGift({hud,course,housePhoto:postcardPhoto,rewards});
   requestAnimationFrame(()=>playGift());
   const giftWaiting=()=>giftDayOpen()&&seasons.owns('ending-seen')&&!inviteWaiting();
   const waitingAny=()=>inviteWaiting()||giftWaiting();

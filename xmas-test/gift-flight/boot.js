@@ -1,13 +1,25 @@
-// This entry has no access to the village's saves or album. If an environment
-// refuses the isolated store, do not load any of the shared village scripts.
-const memory = new Map();
+// The adapter exposes just the three release prize keys to native storage.
+import {REWARD_KEYS} from './reward-keys.js';
+
+const persistent = new Set(Object.values(REWARD_KEYS)), memory = new Map();
+let native;
+try { native = window.localStorage; } catch {}
 const store = {
-  getItem(key){ return memory.get(String(key)) ?? null; },
-  setItem(key, value){ memory.set(String(key), String(value)); },
-  removeItem(key){ memory.delete(String(key)); },
-  clear(){ memory.clear(); },
-  key(index){ return Array.from(memory.keys())[index] ?? null; },
-  get length(){ return memory.size; }
+  getItem(key) {
+    key = String(key);
+    return persistent.has(key) ? native?.getItem(key) ?? null : memory.get(key) ?? null;
+  },
+  setItem(key, value) {
+    key = String(key); value = String(value);
+    if (persistent.has(key)) {
+      if (!native) throw new Error('Prize storage unavailable');
+      native.setItem(key, value);
+    } else memory.set(key, value);
+  },
+  removeItem(key) { memory.delete(String(key)); },
+  clear() { memory.clear(); },
+  key(index) { return Array.from(memory.keys())[index] ?? null; },
+  get length() { return memory.size; }
 };
 const album = {
   create:() => ({

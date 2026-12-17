@@ -9,7 +9,7 @@ export const raceText={
   resetView:'視点をもどす',
   title:'ほうきで お城へ！',solo:'いっしょに あつめる',versus:'サンタと しょうぶ',
   levels:['やさしい','ふつう','ほんき'],start:'しゅっぱつ！',quit:'プレゼントへ',
-  rules:'赤い箱は 1点、金の箱は 5点、輪は 2点。お城に 先につくと ＋10点！',
+  rules:'赤い箱は 1点、金の箱は 5点、輪は 2点。お城に 先につくと 勝ち！',
   card:'勝っても 負けても 30点で カードを 1まい',
   help:'あそびかた',rewardGuide:'ごほうび',ownedRewards:'もっているごほうび',pickMode:'どれであそぶ？',back:'もどる',forward:'つぎへ',done:'わかった！',
   lessons:[
@@ -63,17 +63,16 @@ export const raceText={
   dash:'ダッシュ',pull:'すいよせ',fever:'フィーバー！',stick:'とぶ方向',photo:'記念写真',next:'結果を みる',
   goal:'お城に とうちゃく！',vs:n=>String(n),win:'ピヨちゃんの 勝ち！',lose:'いちごサンタの 勝ち！',tie:'ひきわけ！',
   cheer:['ピヨちゃん、すごーい！','もういっかい しょうぶする？','なかよく ゴール！'],
-  matching:'「ほんき」で勝ったごほうびだよ！',lead:'先着 ＋10',behind:'サンタが 先着 ＋10',
+  matching:'「ほんき」で勝ったごほうびだよ！',lead:'ピヨちゃんが 先に ゴール',behind:'サンタが 先に ゴール',even:'',
   tally:(p,s)=>'ピヨ '+p+' 点　いちごサンタ '+s+' 点',
   boost:n=>['','ダッシュ！','キラキラダッシュ！','虹のダッシュ！'][n],guide:'つぎの輪へ',wait:'いちごサンタを 待っているよ',
-  preview:'この写真を 保存する？',download:'ダウンロード',retake:'撮り直す',skip:'保存せずに 戻る',
+  gallery:'とびだす カード',preview:'この写真を 保存する？',download:'ダウンロード',retake:'撮り直す',skip:'保存せずに 戻る',
   failed:'写真を作れなかったよ。もう一度 撮ってね。',picture:'お城の前で ピヨちゃんと いちごサンタ',
   prize:'ごほうび',close:'とじる',loadError:'いちごサンタを 読み込めません。もう一度 開いてね。'
 };
 
-export function controls(ui,start,quit,signal,scenic=false){
-  // In this release the score is just for fun, not the village's prize system.
-  const t={...raceText,lessons:raceText.lessons.filter(([id])=>!scenic||!['card','wins','hat'].includes(id))},q=s=>ui.querySelector(s);
+export function controls(ui,start,quit,signal,{rewards=false,openGallery}={}){
+  const t={...raceText,lessons:raceText.lessons.filter(([id])=>rewards||!['card','wins','hat'].includes(id))},q=s=>ui.querySelector(s);
   ui.innerHTML=`<div class="flight-top"><b>${giftIcon}<output></output></b><i hidden>${santaIcon}<output></output></i><span></span><button>${t.quit}</button></div>
     <progress max="1" value="0"></progress><strong hidden></strong><div class="flight-guide" hidden>➤</div>
     <section><div class="flight-menu">
@@ -84,7 +83,8 @@ export function controls(ui,start,quit,signal,scenic=false){
     <button class="xg-btn main" disabled>${t.start}</button>
     <div class="flight-links">
       <button class="flight-help"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>${t.help}</button>
-      <button class="flight-rewards" ${scenic?'hidden':''}>${giftIcon}${t.rewardGuide}</button>
+      <button class="flight-rewards" ${rewards?'':'hidden'}>${giftIcon}${t.rewardGuide}</button>
+      <button class="flight-gallery" ${rewards?'':'hidden'}>${t.gallery}</button>
     </div>
     <details class="flight-owned" ${prizes.wins?'':'hidden'}><summary>${t.ownedRewards}　·　${PRIZE_TEXT.wins(prizes.wins)}</summary><div class="prize-row"></div></details></div>
     <div class="flight-lessons" hidden>
@@ -98,7 +98,7 @@ export function controls(ui,start,quit,signal,scenic=false){
     <div class="piloting" hidden><button class="flight-reset" hidden><svg class="mk-ic" aria-hidden="true"><use href="#mk-camera"/></svg>${t.resetView}</button><div class="steer" aria-label="${t.stick}"><i class="chev u"></i><i class="chev d"></i><i class="chev l"></i><i class="chev r"></i><div class="stick-knob"></div></div>
     <button class="tb magic pull" aria-label="${t.pull}">${magnetIcon}<small></small></button>
     <button class="tb magic dash" aria-label="${t.dash}"><svg class="mk-ic" aria-hidden="true"><use href="#mk-dash"/></svg><small></small></button></div>
-    <footer></footer><div class="finish" hidden><h2></h2><p></p><div class="photo-count">${giftIcon}<output></output></div><b></b><button class="xg-btn photo">${t.photo}</button><button class="xg-btn main">${t.next}</button></div>`;
+    <footer></footer><div class="finish" hidden><h2></h2><p></p><div class="photo-count">${giftIcon}<output></output></div><b></b><div class="flight-finish-actions"><button class="xg-btn photo">${t.photo}</button><button class="xg-btn main">${t.next}</button><button class="xg-btn flight-gallery" ${rewards?'':'hidden'}>${t.gallery}</button></div></div>`;
   prizeButtons(q('.prize-row'));
   q('.finish').insertAdjacentHTML('afterbegin','<canvas class="fireworks" aria-hidden="true"></canvas>');
   let mode=-1,level=1,active=false,stickId=null;
@@ -145,6 +145,10 @@ export function controls(ui,start,quit,signal,scenic=false){
   open.onclick=()=>openBook(open,0);
   const reward=q('.flight-rewards');
   reward.onclick=()=>openBook(reward,t.lessons.findIndex(([id])=>id==='card'));
+  for(const button of ui.querySelectorAll('.flight-gallery'))button.onclick=()=>{
+    if(!openGallery)return;
+    ui.classList.add('gallery-active');openGallery(button,()=>ui.classList.remove('gallery-active'));
+  };
   q('.lesson-close').onclick=closeBook;
   q('.lesson-next').onclick=()=>page===t.lessons.length-1?closeBook():lesson(page+1);
   q('.lesson-prev').onclick=()=>lesson(page-1);
@@ -233,6 +237,13 @@ export function controls(ui,start,quit,signal,scenic=false){
   listen(pad,'pointermove',steer);
   for(const n of ['pointercancel','pointerup','lostpointercapture'])listen(pad,n,e=>{if(e.pointerId===stickId)clear();});
   listen(window,'keydown',e=>{
+    if(ui.classList.contains('gallery-active')){
+      if(e.key==='Escape'&&!document.querySelector('.xc-view')){
+        e.preventDefault();e.stopImmediatePropagation();
+        document.querySelector('.xg-gallery .gallery-close')?.click();
+      }
+      return;
+    }
     if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyC'].includes(e.code)){e.stopImmediatePropagation();return;}
     if(!book.hidden){
       if(e.key==='Escape'){e.stopImmediatePropagation();closeBook();}

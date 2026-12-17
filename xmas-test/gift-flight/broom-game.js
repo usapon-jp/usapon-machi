@@ -2,7 +2,7 @@
 import {flightFlow,sparkField} from '../flight-flow.js?v=scenic-ab1';
 import {treasures} from '../flight-treasures.js?v=13';
 import {fireworks} from '../flight-art.js?v=13';
-import {prizes,decorate,trailFor,victory,PRIZE_TEXT} from '../flight-prizes.js?v=10';
+import {prizes,decorate,trailFor,victory,showAwardCards,PRIZE_TEXT} from '../flight-prizes.js?v=10';
 import {controls,racer,night,raceText as text} from './flight-race.js';
 import * as T from 'three';
 import {tree,castle,riverZ,waterY} from '../layout.js';
@@ -15,7 +15,7 @@ const scenicFrom=.315,scenicUntil=.410;
 
 // Follow the town's terraces, then approach the castle from the south.
 // Offsets are in the moving plane perpendicular to the course.
-export function createBroomGame({scene,camera,player,walkHeight,broom,scenic=false}){
+export function createBroomGame({scene,camera,player,walkHeight,broom,scenic=false,rewards=false,openGallery}){
   let advance=null,snap=null,landed=false;
   function play(){
     if(advance)return Promise.resolve(null);
@@ -131,7 +131,7 @@ export function createBroomGame({scene,camera,player,walkHeight,broom,scenic=fal
       const q=s=>ui.querySelector(s),events=new AbortController();
       let running=false,elapsed=0,u=0,x=0,y=0,tx=0,ty=0,bank=0,level=-1;
       let score=0,combo=0,bestCombo=0,boost=0,flash=0,fever=0,arrival=0,result=null,party=0;
-      const ctl=controls(ui,m=>{level=m;running=true;sound('broom');},()=>finish(null),events.signal,scenic);
+      const ctl=controls(ui,m=>{level=m;running=true;sound('broom');},()=>finish(null),events.signal,{rewards,openGallery});
       const guide=q('.flight-guide'),ai=racer(frame,scenic?items.filter(item=>!item.scenicStar):items,offsets,world);
       const viewWeight=()=>scenic?smooth(scenicFrom,scenicFrom+.018,u)*
         (1-smooth(scenicUntil-.019,scenicUntil,u)):0;
@@ -274,12 +274,12 @@ export function createBroomGame({scene,camera,player,walkHeight,broom,scenic=fal
       function endRace(){
         landed=true;result={score,bestCombo};ctl.stop();sound('fanfare');
         ui.classList.add('arrived');q('.finish').hidden=false;
-        const first=!ai.at||arrival<ai.at,pts=score+(first?10:0),other=ai.score+(first?0:10);
-        const outcome=pts>other?0:pts<other?1:2;
-        const win=level>=0&&outcome===0;
-        const award=win&&!scenic?victory(level===2):null;
+        const first=u===1&&(!ai.at||arrival<ai.at);
+        const outcome=first?0:ai.at&&(u!==1||arrival>ai.at)?1:2;
+        const win=level>=0&&first;
+        const award=win&&rewards?victory(level===2):null;
         const line=level<0?text.goal:[text.win,text.lose,text.tie][outcome];
-        const tally=level<0?'':text.tally(pts,other)+'　'+(first?text.lead:text.behind);
+        const tally=level<0?'':text.tally(score,ai.score)+'　'+[text.lead,text.behind,text.even][outcome];
         result.match=level<0?'':line+'\n'+tally;
         q('.finish h2').textContent=line;
         q('.finish p').textContent=tally;
@@ -287,6 +287,7 @@ export function createBroomGame({scene,camera,player,walkHeight,broom,scenic=fal
         q('.finish b').textContent=award?.earned.length?
           (award.earned.includes('hat')?text.matching+'\n':'')+award.earned.map(k=>PRIZE_TEXT[k]).join(' ＋ '):
           level<0?text.cheer[2]:text.cheer[outcome];
+        if(award?.earned.length)void showAwardCards(award.earned,events.signal,award.saved);
         if(award&&!award.saved)q('.finish b').textContent+='\n'+PRIZE_TEXT.saveError;
         q('.photo').onclick=()=>{
           const button=q('.photo');

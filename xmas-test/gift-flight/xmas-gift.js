@@ -1,15 +1,7 @@
-// Christmas Present release adapter; village, friends trial, flight physics, and shared assets remain unchanged.
-// 12/25 0:00（日本時間）からの クリスマスの しめくくり。
-// ツリーの下に プレゼントが とどき、ひかる いちごサンタが「お空に ちらばった プレゼントを あつめよう」と さそう。
-// ほうきミニゲーム（broom-game.js）で 30こ以上 あつめると、看板の絵の「とびだす カード」（pop-card.js）を
-// すきなのを 1まい もらえる。10まい ぜんぶ そろうまで 何回でも あそべる。メニューの「とびだす カード」で いつでも 見られる。
-// 保存: localStorage usapon-winter-popcards-v1 = {cardId: もらった時刻}、usapon-winter-broomgame-best = さいこう記録。
-// テスト: ?xmas で 日付に関係なく 12/25 の町に、?xmas&broomgame で すぐミニゲーム、?popcards で カードを ぜんぶ見る（保存しない）。
 import {openPopCard} from '../pop-card.js?v=22';
+import {REWARD_KEYS} from './reward-keys.js';
 
-// xmas-test: own keys so trying it here never gives cards in the real game, and the 12/25 scene is open now.
-const KEY='usapon-winter-popcards-test',BEST_KEY='usapon-winter-broomgame-best-test';
-const OPEN_AT=Date.UTC(2026,11,24,15,0,0); // 2026-12-25 00:00 JST
+const {cards:KEY,best:BEST_KEY}=REWARD_KEYS;
 const CLEAR_AT=30;
 const params=new URLSearchParams(location.search);
 export const giftDayOpen=()=>params.get('xmas')!=='0';
@@ -29,6 +21,9 @@ export const GIFT_TEXT={
   rank:s=>s>=70?'サンタさんも びっくり！':s>=45?'すごーい！ プレゼント名人！':s>=CLEAR_AT?'やったね！ いっぱい あつまった！':'あと すこし！',
   needMore:`${CLEAR_AT}点 あつめると カードが もらえるよ`,
   pick:'すきな カードを 1まい えらんでね',
+  cancelPick:'えらばずに もどる',
+  saveError:'この端末に 記録を 保存できませんでした',
+  cardSaveError:'カードを 保存できなかったよ。もう一度 ためすか、もどってね。',
   owned:'もってる',
   choose:'カードを えらぶ',
   retry:'もう一回やる',
@@ -38,7 +33,7 @@ export const GIFT_TEXT={
   galleryTitle:'とびだす カード',
   galleryLead:'さわって うごかしたり、うらがえして お手紙を よんでみてね',
   galleryPlay:'ほうきで あそぶ',
-  galleryLocked:'12月25日に いちごサンタから もらえるよ',
+  galleryLocked:'30点 あつめると、すきな カードを 1まい えらべるよ。',
   toast:'カードは メニューの「とびだす カード」で いつでも 見られるよ',
   menuName:'とびだす カード',
   menuSub:(n,t)=>`あつめた カード ${n}/${t}まい`
@@ -60,13 +55,22 @@ export const POP_CARDS=[
 ];
 POP_CARDS.forEach((c,i)=>{c.no=i+1;c.of=POP_CARDS.length;});
 
-export function createXmasGift({hud,course,housePhoto=()=>'',scenic=false}){
-  const preview=params.has('popcards');
-  let got={};
-  if(preview)POP_CARDS.forEach((c,i)=>{got[c.id]=Date.now()-i*36e5;});
-  else{try{got=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch{got={};}}
-  const save=()=>{if(preview)return true;try{localStorage.setItem(KEY,JSON.stringify(got));return true;}catch{return false;}};
-  let best=0;try{best=+localStorage.getItem(BEST_KEY)||0;}catch{}
+export function createXmasGift({hud,course,housePhoto=()=>'',rewards=false}){
+  function readCards(){
+    try{
+      const value=JSON.parse(localStorage.getItem(KEY));
+      return Object.fromEntries(POP_CARDS.filter(({id})=>Number.isSafeInteger(value?.[id])&&value[id]>0)
+        .map(({id})=>[id,value[id]]));
+    }catch{return {};}
+  }
+  let got=readCards();
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(got));return true;}catch{return false;}};
+  function bestRecord(){
+    try{
+      const value=Number(localStorage.getItem(BEST_KEY));
+      return Number.isSafeInteger(value)&&value>=0?value:0;
+    }catch{return 0;}
+  }
   const count=()=>POP_CARDS.filter(c=>got[c.id]).length;
   const remaining=()=>POP_CARDS.length-count();
   let busy=false;
@@ -74,8 +78,12 @@ export function createXmasGift({hud,course,housePhoto=()=>'',scenic=false}){
   // ---- result ----
   function overlay(cls){const r=document.createElement('div');r.className='modal on xg-root '+cls;document.body.append(r);return r;}
   function showResult({score,bestCombo,match},done,again){
-    const newBest=!scenic&&score>best;if(newBest){best=score;try{localStorage.setItem(BEST_KEY,String(best));}catch{}}
-    const clear=!scenic&&score>=CLEAR_AT,full=remaining()===0;
+    got=readCards();
+    let best=bestRecord();
+    const newBest=rewards&&score>best;
+    let bestSaved=true;
+    if(newBest){best=score;try{localStorage.setItem(BEST_KEY,String(best));}catch{bestSaved=false;}}
+    const clear=rewards&&score>=CLEAR_AT,full=remaining()===0;
     const r=overlay('xg-result'+(clear?' clear':''));
     r.innerHTML=`<div class="xg-burst"></div><div class="xg-sheet">
       <p class="xg-cap">${GIFT_TEXT.resultTitle}</p>
@@ -85,8 +93,9 @@ export function createXmasGift({hud,course,housePhoto=()=>'',scenic=false}){
       <div class="xg-row"></div></div>`;
     const b=r.querySelector('.xg-score b');
     const sub=r.querySelector('.xg-sub');
-    sub.textContent=scenic?'このコースの点数は 村の記録には残らないよ。':
-      `${GIFT_TEXT.combo} ${bestCombo}　${GIFT_TEXT.best} ${best}${GIFT_TEXT.unit}${newBest&&score>0?' ★NEW':''}`;
+    sub.textContent=rewards?
+      `${GIFT_TEXT.combo} ${bestCombo}　${GIFT_TEXT.best} ${best}${GIFT_TEXT.unit}${newBest&&bestSaved?' ★NEW':''}`:'';
+    if(!bestSaved)sub.textContent+='　'+GIFT_TEXT.saveError;
     if(match){
       const recap=document.createElement('p');recap.className='race-recap';recap.textContent=match;
       sub.after(recap);
@@ -100,29 +109,43 @@ export function createXmasGift({hud,course,housePhoto=()=>'',scenic=false}){
       if(n!==lastN){b.textContent=n;if(n%3===0)window.WinterAudio?.sfx?.('ping'+(n%14));lastN=n;}
       if(k<1)requestAnimationFrame(roll);
       else{
-        r.querySelector('.xg-rank').textContent=scenic?'お城に とうちゃく！':
+        r.querySelector('.xg-rank').textContent=!rewards?'お城に とうちゃく！':
           full?GIFT_TEXT.allDone:clear?GIFT_TEXT.rank(score):GIFT_TEXT.needMore;
         r.classList.add('shown');window.WinterAudio?.sfx?.(clear?'letter':'talk');
         if(clear&&!full)btn(GIFT_TEXT.choose,'main',()=>{r.remove();pick(done,again);}).focus();
         else{btn(GIFT_TEXT.retry,'main',()=>{r.remove();again();});}
+        if(rewards)btn(GIFT_TEXT.galleryTitle,'',()=>{r.hidden=true;gallery({onClose:()=>{r.hidden=false;}});});
         btn(GIFT_TEXT.back,'',()=>{r.remove();done?.();});
       }
     })(t0);
   }
   // ---- choose one card ----
   function pick(done,again){
+    got=readCards();
+    if(remaining()===0){gallery({onClose:done});return;}
     const r=overlay('xg-pick');
-    r.innerHTML=`<div class="xg-sheet wide"><p class="xg-cap big">${GIFT_TEXT.pick}</p><div class="xg-grid"></div></div>`;
-    const grid=r.querySelector('.xg-grid');
+    r.innerHTML=`<div class="xg-sheet wide"><p class="xg-cap big">${GIFT_TEXT.pick}</p><p class="xg-error" role="status" hidden></p><div class="xg-grid"></div><div class="xg-row"></div></div>`;
+    const grid=r.querySelector('.xg-grid'), back=document.createElement('button');
+    back.type='button';back.className='xg-btn';
+    back.textContent=GIFT_TEXT.cancelPick;
+    back.onclick=()=>{r.remove();done?.();};
+    r.querySelector('.xg-row').append(back);
     POP_CARDS.forEach((c,i)=>{
       const e=document.createElement('button');e.type='button';e.className='xg-thumb';e.style.setProperty('--i',i);
       e.innerHTML=`<img alt="" src="${c.front}"><i></i>`;e.querySelector('i').textContent=`カード ${i+1}`;
       if(got[c.id]){e.disabled=true;e.classList.add('owned');const s=document.createElement('em');s.textContent=GIFT_TEXT.owned;e.append(s);}
       e.onclick=()=>{
         if(got[c.id]||r.classList.contains('chosen'))return;
-        got[c.id]=Date.now();
-        if(!save())hud?.toast?.('このブラウザでは カードを 保存できませんでした');
-        r.classList.add('chosen');e.classList.add('chosen');
+        const latest=readCards();
+        if(latest[c.id]){got=latest;r.remove();pick(done,again);return;}
+        got={...latest,[c.id]:Date.now()};
+        if(!save()){
+          got=latest;
+          const error=r.querySelector('.xg-error');
+          error.textContent=GIFT_TEXT.cardSaveError;error.hidden=false;
+          return;
+        }
+        r.classList.add('chosen');e.classList.add('chosen');back.disabled=true;
         window.WinterAudio?.sfx?.('fanfare');
         setTimeout(()=>{r.remove();reveal(c,done,again);},900);
       };
@@ -150,6 +173,7 @@ export function createXmasGift({hud,course,housePhoto=()=>'',scenic=false}){
   }
   // ---- gallery (menu) ----
   function gallery({canPlay=false,onPlay,onClose}={}){
+    got=readCards();
     const r=overlay('xg-gallery');
     r.innerHTML=`<div class="xg-sheet wide"><p class="xg-cap big">${GIFT_TEXT.galleryTitle} <small>${count()}/${POP_CARDS.length}</small></p>
       <p class="xg-lead"></p><div class="xg-grid"></div><div class="xg-row"></div></div>`;
@@ -164,7 +188,7 @@ export function createXmasGift({hud,course,housePhoto=()=>'',scenic=false}){
     });
     const row=r.querySelector('.xg-row');
     if(canPlay){const p=document.createElement('button');p.type='button';p.className='xg-btn main';p.textContent=GIFT_TEXT.galleryPlay;p.onclick=()=>{r.remove();onPlay?.()===false&&onClose?.();};row.append(p);}
-    const x=document.createElement('button');x.type='button';x.className='xg-btn';x.textContent='とじる';x.onclick=()=>{r.remove();onClose?.();};row.append(x);
+    const x=document.createElement('button');x.type='button';x.className='xg-btn gallery-close';x.textContent='とじる';x.onclick=()=>{r.remove();onClose?.();};row.append(x);
   }
   return {play,gallery,count,remaining,total:POP_CARDS.length,active:()=>busy||!!document.querySelector('.xg-root,.xc-view,.bg-root'),owned:id=>!!got[id]};
 }
