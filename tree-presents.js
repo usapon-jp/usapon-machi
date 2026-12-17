@@ -26,10 +26,10 @@ function invite(hud){
   modal.id='mTreePresent';modal.className='modal';
   modal.setAttribute('aria-labelledby','tree-invite-text');
   modal.innerHTML='<div class="sheet item-card">'+
-    '<button type="button" class="card-x" aria-label="とじる">×</button>'+
+    '<button type="button" tabindex="0" class="card-x" aria-label="とじる">×</button>'+
     '<img alt="" draggable="false" src="./assets/ending/strawberry-santa.png">'+
     '<p id="tree-invite-text">サンタさんから<br>プレゼントがあるよ、<br>ツリーの前に来てね</p>'+
-    '<button type="button" class="btn" autofocus>わかった！</button></div>';
+    '<button type="button" tabindex="0" class="btn" autofocus>わかった！</button></div>';
   $('game').append(modal);
   const back=document.activeElement,ok=modal.querySelector('.btn');
   function close(){
@@ -45,7 +45,7 @@ function invite(hud){
       (document.activeElement===ok?modal.querySelector('.card-x'):ok).focus();
     }
   };
-  modal.showModal?.();hud.openModal(modal.id);ok.focus({preventScroll:true});
+  hud.openModal(modal.id);modal.showModal?.();ok.focus({preventScroll:true});
 }
 
 // Fit the two names and a chalk drawing onto the same wooden easels as the
