@@ -20,7 +20,7 @@ import {createHintTrail} from './hint-trail.js';
 import {buildTailorShop, nearTailorDoor, tailorExit, tailorHouse} from './tailor-shop.js';
 import {createChristmasPictures} from './christmas-pictures.js?v=christmas-present-2';
 import {createLoginBonus} from './login-bonus.js';
-import {createTreePresents} from './tree-presents.js?v=christmas-present-3';
+import {createTreePresents} from './tree-presents.js?v=christmas-present-4';
 import {
   bounds, bridge, canWalk, castle, clamp, court, groundHeight, houses, inHouse, northFir,
   paths, riverZ, spawn, squares, tree, upperTerrace, viewpoints

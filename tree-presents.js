@@ -139,9 +139,7 @@ export function createTreePresents({scene,camera,player,walkHeight,hud,season,sa
       const model=new T.Group();model.add(body);model.name='tree-santa-'+i;
       const mixer=src?.clip?new T.AnimationMixer(body):null;
       mixer?.clipAction(src.clip).play();
-      // Piyo stops at a Santa instead of walking through it, like the signs.
-      const solid={x,z,yaw:0,w:.56,d:.5,shown:false};easels.push(solid);
-      actors.push({model,mixer,period:src?.clip?.duration||1,solid});hosts.add(model);
+      actors.push({model,mixer,period:src?.clip?.duration||1});hosts.add(model);
     }
   }
   const gap=()=>Math.hypot(player.position.x-x,player.position.z-z);
@@ -176,7 +174,6 @@ export function createTreePresents({scene,camera,player,walkHeight,hud,season,sa
   }
   return {linksVisible:()=>!links.hidden,update(dt,t){
     if((check-=dt)<=0){sync();check=.3;}
-    for(const {solid} of actors)solid.shown=false;
     const distance=gap(),available=free()&&!hud.anyModal()&&!santa.busy()&&!season.teaching()&&!season.sceneActive()&&!season.flying();
     if(popup&&enabled){
       // Let the native daily login card and mission rewards take priority.
@@ -213,19 +210,13 @@ export function createTreePresents({scene,camera,player,walkHeight,hud,season,sa
       if(greet>2.85||distance>5){settled=true;hosts.visible=false;caption.hidden=true;return;}
     }
     if(words)speak(words);else caption.hidden=true;
-    for(const [i,{model,mixer,period,solid}] of actors.entries()){
+    for(const [i,{model,mixer,period}] of actors.entries()){
       model.visible=enabled||i===0;
       if(!model.visible)continue;
       const px=x+(hint||i ? .74 : -.74);
-      // Piyo comes close: the Santa hops a little to the side (クイッ).
-      const actor=actors[i],near=Math.hypot(player.position.x-px-(actor.dodge||0),player.position.z-z)<.9;
-      const want=near?(player.position.x<px?.3:-.3):0;
-      actor.dodge=T.MathUtils.damp(actor.dodge||0,want,reduce.matches?30:9,dt);
-      const sx=px+actor.dodge;
-      solid.x=sx;solid.shown=true;
       const jump=enabled&&!reduce.matches&&greet<1.55?(t*1.43+i*.36)%1:0;
-      model.position.set(sx,walkHeight(sx,z)+Math.sin(Math.PI*jump)*.16,z);
-      model.rotation.y=Math.atan2(player.position.x-sx,player.position.z-z);
+      model.position.set(px,walkHeight(px,z)+Math.sin(Math.PI*jump)*.16,z);
+      model.rotation.y=Math.atan2(player.position.x-px,player.position.z-z);
       model.scale.setScalar(!reduce.matches&&greet>2.52?Math.max(0,(2.85-greet)/.33):1);
       mixer?.setTime(jump*period);
     }
