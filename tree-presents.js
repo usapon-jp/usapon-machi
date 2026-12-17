@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {tree,easels} from './layout.js';
-import {easel} from './christmas-pictures.js';
+import {easel} from './christmas-pictures.js?v=christmas-present-2';
 
 // Release this module with the two protected gift pages. The village's existing
 // ending/book flags unlock the signs; these notices never unlock a game or prize.
