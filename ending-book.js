@@ -48,6 +48,8 @@ const TEXT = {
     'うさぽん村の みんなに\nお手紙を とどけてくれて ありがとう！\nピヨちゃんと いちごサンタの ものがたりは\nこれからも つづくよ。',
   thanksReturn: '町にもどる',
   thanksReplay: 'もういちど みる',
+  thanksGift: 'プレゼントを あける',
+  thanksGiftNote: 'いちごサンタから プレゼントが とどいたよ',
 };
 
 // Real Usapon Village (layout.js) -> Open Pop-Up Book (140 x 112 cm) coordinate transform!
@@ -1039,6 +1041,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
   let onBookDone = null;
   let onThanksReturn = null;
   let onThanksReplay = null;
+  let onThanksGift = null;
 
   // Lazy-loaded modules & assets
   let depsPromise = null;
@@ -1092,7 +1095,7 @@ export function createEndingBook({ onStateChange = null } = {}) {
   let overlay = null, canvas = null, dotsWrap = null, dotEls = [];
   let prevBtn = null, playBtn = null, nextBtn = null, skipBtn = null;
   let loadingEl = null;
-  let thanksOverlay = null, thanksReturnBtn = null, thanksReplayBtn = null;
+  let thanksOverlay = null, thanksReturnBtn = null, thanksReplayBtn = null, thanksGiftBtn = null, thanksGiftNote = null;
 
   function notify() { onStateChange?.(); }
 
@@ -1288,8 +1291,24 @@ export function createEndingBook({ onStateChange = null } = {}) {
       fn?.();
     });
 
-    actions.append(thanksReturnBtn, thanksReplayBtn);
-    card.append(thTitle, thBody, actions);
+    thanksGiftNote = document.createElement('p');
+    thanksGiftNote.className = 'eb-thanks-gift-note';
+    thanksGiftNote.textContent = TEXT.thanksGiftNote;
+    thanksGiftNote.hidden = true;
+
+    thanksGiftBtn = document.createElement('button');
+    thanksGiftBtn.type = 'button';
+    thanksGiftBtn.className = 'eb-thanks-btn is-gift';
+    thanksGiftBtn.textContent = TEXT.thanksGift;
+    thanksGiftBtn.hidden = true;
+    thanksGiftBtn.addEventListener('click', () => {
+      const fn = onThanksGift;
+      closeThanks();
+      fn?.();
+    });
+
+    actions.append(thanksGiftBtn, thanksReturnBtn, thanksReplayBtn);
+    card.append(thTitle, thBody, thanksGiftNote, actions);
     thanksOverlay.append(flakes, card);
     document.body.append(thanksOverlay);
   }
@@ -3037,14 +3056,20 @@ export function createEndingBook({ onStateChange = null } = {}) {
     notify();
   }
 
-  function showThanks({ onReturn, onReplay } = {}) {
+  function showThanks({ onReturn, onReplay, onGift } = {}) {
     ensureDOM();
     onThanksReturn = onReturn || null;
     onThanksReplay = onReplay || null;
+    onThanksGift = onGift || null;
+    const gift = !!onThanksGift;
+    if (thanksGiftBtn) thanksGiftBtn.hidden = !gift;
+    if (thanksGiftNote) thanksGiftNote.hidden = !gift;
+    thanksReturnBtn?.classList.toggle('is-primary', !gift);
+    thanksReturnBtn?.classList.toggle('is-secondary', gift);
     thanksOpen = true;
     thanksOverlay.hidden = false;
     requestAnimationFrame(() => thanksOverlay.classList.add('is-visible'));
-    thanksReturnBtn?.focus();
+    (onThanksGift ? thanksGiftBtn : thanksReturnBtn)?.focus();
     notify();
   }
 

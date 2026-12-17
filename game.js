@@ -10,7 +10,7 @@ import { createPhoto } from './photo.js';
 import { createCamEffects } from './cam-effects.js';
 import {createSantaOutfit} from './piyo-santa-outfit.js';
 import {createWardrobeUI} from './wardrobe-ui.js';
-import {createChristmasSeason} from './christmas-season.js';
+import {createChristmasSeason,GIFT_URL} from './christmas-season.js?v=christmas-present-1';
 import {createIconTutorial} from './icon-tutorial.js';
 import {createMissions} from './missions.js';
 import {createSantaParty} from './strawberry-event.js';
@@ -321,7 +321,8 @@ async function play() {
     seeds:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z"/></svg>',
     coins:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m12 7.5 1.3 2.8 3 .3-2.3 2 .7 3-2.7-1.6-2.7 1.6.7-3-2.3-2 3-.3z"/></svg>',
     broom:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 11 13m0 0c-2.2-1-5.2.2-7 3.2L3 21l4.8-1c3-1.8 4.2-4.8 3.2-7z"/></svg>',
-    book:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 5.5c3-1 6-.5 9.5 1.5 3.5-2 6.5-2.5 9.5-1.5v13c-3-1-6-.5-9.5 1.5-3.5-2-6.5-2.5-9.5-1.5zM12 7v13"/></svg>'
+    book:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 5.5c3-1 6-.5 9.5 1.5 3.5-2 6.5-2.5 9.5-1.5v13c-3-1-6-.5-9.5 1.5-3.5-2-6.5-2.5-9.5-1.5zM12 7v13"/></svg>',
+    gift:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9h17v4h-17zM5 13h14v8H5zM12 9v12M12 9c-1.5-3.5-5.5-4.5-6-2s3.5 2 6 2c2.5 0 6.5.5 6-2s-4.5-1.5-6 2"/></svg>'
   };
   function renderMenu(){
     const {done,total}=santa.counts();
@@ -349,7 +350,9 @@ async function play() {
       {kind:'broom',owned:season.hasBroom(),name:'まほうの ほうき',sub:'お空から 城下町を さんぽ',chev:'つかいかた ›',
         action:()=>{hud.closeModal('mMenu');season.showItemCard('broom',()=>hud.openMenu('bag'));}},
       ...(season.canReplayEnding()?[{kind:'book',owned:true,name:'クリスマスの 絵本',sub:'思い出の 飛び出す絵本を もういちど 見る',chev:'ひらく ›',
-        action:()=>{hud.closeModal('mMenu');season.replayEnding();}}]:[])
+        action:()=>{hud.closeModal('mMenu');season.replayEnding();}},
+        {kind:'gift',owned:true,name:'クリスマスの プレゼント',sub:'星のオルゴール・ほうきであそぶ',chev:'あける ›',
+        action:()=>{hud.closeModal('mMenu');location.href=GIFT_URL;}}]:[])
     ];
     for(const item of items){
       const b=document.createElement('button');b.type='button';

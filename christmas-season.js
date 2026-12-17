@@ -6,7 +6,7 @@ import {createWandMagic} from './wand-magic.js';
 import {createLights} from './lights.js';
 import {tree} from './layout.js';
 import {createTreeCelebration} from './tree-celebration.js';
-import {createEndingBook} from './ending-book.js';
+import {createEndingBook} from './ending-book.js?v=christmas-present-1';
 
 const seasons=window.VillageSeasons;
 installChristmasBroom(seasons);
@@ -17,10 +17,12 @@ const M5_TEXT={
   speaker:'いちごサンタたち',
   beforeBook:['ぶじ みんなの お手紙\nかいしゅう できたよ！'],
   beforeButton:'絵本を ひらく',
-  afterBook:['クリスマスの プレゼント\nたのしみに しててね！！'],
+  afterBook:['わたしたちから クリスマスの\nプレゼントが あるよ！！'],
   afterButton:'ありがとう！',
   returnToast:'これからも ほうきで 町を とびまわってね！'
 };
+// Christmas Present (星のオルゴール・ほうきであそぶ): opens for players who finished the letters and the book.
+export const GIFT_URL='./christmas-present/';
 export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,canInteract,letterDoor,fir,busy=()=>false,seedTotal=()=>3,otherSantas=()=>[],tailorOpen=()=>{},closet=null,actionBlocked=()=>false,onUnlock,inTailor=()=>false}){
   const fromGate=new URLSearchParams(location.search).get('from')==='gate';
   if(!fromGate&&!seasons.owns('halloween-visited'))seasons.grant('started-christmas');
@@ -336,6 +338,8 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     returnSpot=null;
     if(firstTime)hud.toast(M5_TEXT.returnToast,4200);
   }
+  // Christmas Present: finishing the book (which marks the letters done) opens the present page.
+  function openGift(firstTime){finishM5(firstTime);location.href=GIFT_URL;}
   function startM5({replay=false,bookOnly=false}={}){
     if(!replay)saveStoryStart('m5');
     ending.preload();
@@ -347,6 +351,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       ending.open(()=>{
         ending.showThanks({
           onReturn:()=>finishM5(firstTime),
+          onGift:()=>openGift(firstTime),
           onReplay:()=>{ending.closeThanks();startM5({replay:true,bookOnly:true});}
         });
       });
@@ -368,6 +373,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
           onDone:()=>{
             ending.showThanks({
               onReturn:()=>finishM5(firstTime),
+              onGift:()=>openGift(firstTime),
               onReplay:()=>{ending.closeThanks();startM5({replay:true,bookOnly:true});}
             });
           }
@@ -466,6 +472,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       ending.open(()=>{
         ending.showThanks({
           onReturn:()=>finishM5(true),
+          onGift:()=>openGift(true),
           onReplay:()=>{ending.closeThanks();startM5({replay:true,bookOnly:true});}
         });
       });
