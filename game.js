@@ -5,6 +5,7 @@ import { createHud } from './hud.js';
 import { moveOnGround } from './ground-movement.js';
 import { createCameraRig } from './camera-rig.js?v=winter-camera-20261213';
 import { createAlbum } from './album.js';
+import {prizes,choosePrize,saveWarning} from './flight-prizes.js';
 import { createPostcards } from './postcards.js';
 import { createPhoto } from './photo.js';
 import { createCamEffects } from './cam-effects.js';
@@ -367,14 +368,21 @@ async function play() {
     }
 
     const broomRow=$('#menu-broom-style');broomRow.textContent='';
-    if(season.hasBroom()&&season.hasOldBroom()){
+    if(season.hasBroom()&&(season.hasOldBroom()||prizes.wins)){
       broomRow.hidden=false;
-      for(const [val,label] of [['white','赤いリボンの白いほうき'],['halloween','ハロウィンのほうき']]){
+      const choice=(label,on,select)=>{
         const b=document.createElement('button');b.type='button';b.textContent=label;
-        b.classList.toggle('on',season.broomStyle()===val);
-        b.addEventListener('click',()=>{season.setBroomStyle(val);renderMenu();});
+        if(prizes.wins)b.style.textWrap='balance';
+        b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
+        b.addEventListener('click',()=>{if(!select())hud.toast(saveWarning);renderMenu();});
         broomRow.append(b);
-      }
+      };
+      const broom=(val,label)=>choice(label,season.broomStyle()===val,()=>season.setBroomStyle(val));
+      broom('white','赤いリボンの白いほうき');
+      if(season.hasOldBroom())broom('halloween','ハロウィンのほうき');
+      if(prizes.wins>=1)broom('berry','いちごのほうき');
+      if(prizes.wins>=5)broom('gold','金色のほうき');
+      if(prizes.wins>=3)choice('星くず　'+(prizes.trail?'オン':'オフ'),prizes.trail,()=>choosePrize('trail',!prizes.trail));
     }else broomRow.hidden=true;
     const endingReplay=$('#btnEndingReplay');
     if(endingReplay)endingReplay.hidden=!season.canReplayEnding();
@@ -385,6 +393,7 @@ async function play() {
     season.replayEnding();
   });
   hud.setMenuOpen(()=>{menuButton.classList.remove('has-badge');renderMenu();});
+  addEventListener('village-prize-change',()=>{if($('#mMenu').classList.contains('on'))renderMenu();});
 
   // "?" hint button: shows current request/hint + glowing stardust road trail + map pin.
   hintButton.addEventListener('click',()=>{

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {installChristmasBroom} from './christmas-broom.js';
+import {prizes,choosePrize,decorate,trailFor} from './flight-prizes.js';
 import {canWalk,houses,front} from './layout.js';
 import {createWandMagic} from './wand-magic.js';
 import {createLights} from './lights.js';
@@ -634,7 +635,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   letterDoor.lanternColor(lit?wandColor:0xd8b26a,lit);
   const light=new T.PointLight(wandColor,lit?3:0,4);
   light.position.copy(lantern);scene.add(light);
-  let whiteBroom,oldBroom;
+  let whiteBroom,oldBroom,stardust;
   async function addOriginalBroom(){
     try{
       const response=await fetch(new URL('./assets/halloween-broom.json',import.meta.url));
@@ -783,10 +784,15 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       hud.toast(coarse?'ほうきで とんでるよ！\n▲で うえへ　▼で したへ':'ほうきで とんでるよ！\nSpace で うえへ　C で したへ　Q で おりる',4200);
     }
   };
+  // A prize temporarily overrides the normal choice. Never write berry/gold into the old save.
+  const selectedBroom=()=>prizes.style||(broomStyle==='halloween'&&oldBroom?'halloween':'white');
   function setBroomStyle(style){
-    if(style!=='white'&&style!=='halloween')return;
+    if(!hasBroom)return false;
+    if(style==='berry'||style==='gold')return choosePrize('style',style);
+    if(style!=='white'&&!(style==='halloween'&&oldBroom))return false;
+    if(prizes.style&&!choosePrize('style',''))return false;
     broomStyle=style;
-    try{localStorage.setItem(BROOM_STYLE_KEY,style);}catch{}
+    try{localStorage.setItem(BROOM_STYLE_KEY,style);return true;}catch{return false;}
   }
   // Jump and down while on the broom (game.js routes them here).
   function up(){if(flying){level=Math.min(FLY_LEVELS.length-1,level+1);if(level>=2)lessonEvent('high');}}
@@ -916,7 +922,11 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     if(whiteBroom){
       if(holdBroom){whiteBroom.position.set(.64,.84,.28);whiteBroom.rotation.set(-Math.PI/2+.25,0,-.32);whiteBroom.scale.setScalar(.72);}
       else{whiteBroom.position.set(0,RIDE_BROOM.y,0);whiteBroom.rotation.set(RIDE_BROOM.pitch,0,0);whiteBroom.scale.setScalar(1);}
-      const useHalloween=broomStyle==='halloween'&&!!oldBroom;
+      const useHalloween=selectedBroom()==='halloween';
+      decorate(whiteBroom,prizes.style);
+      const showStars=flying&&flightHeight>.07&&prizes.trail;
+      if(showStars&&!stardust)stardust=trailFor(scene);
+      stardust?.(player.position,dt,showStars);
       whiteBroom.visible=holdBroom||flightHeight>.07&&!useHalloween;
       if(oldBroom)oldBroom.visible=flightHeight>.07&&useHalloween;
     }
@@ -1006,7 +1016,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   return {RIDE_BROOM,lights,update,deliver,wandHeld:()=>magic.holding(),wandHand:magic.hand,allSantasHome,letterHome,up,down,teaching:()=>!!lesson,sceneActive:()=>scenes.active(),celebration,ending,replayEnding,canReplayEnding,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,movie,lessonCamera,
     land:()=>{flying=false;flightHeight=0;document.body.classList.remove('flying');},
     hasWand:()=>hasWand,hasSeeds:()=>hasWand&&seasons.owns('seed-told'),hasCoins:()=>seasons.owns('coins-told'),hasBroom:()=>hasBroom,
-    hasOldBroom:()=>!!oldBroom,broomStyle:()=>broomStyle,setBroomStyle,
+    hasOldBroom:()=>!!oldBroom,broomStyle:selectedBroom,setBroomStyle,
     seedsLeft:()=>Math.max(0,seedTotal()-lights.used()),seedsTotal:()=>seedTotal(),
     showItemCard:(kind,then=null)=>showCard(kind,then,false,true),
     inviteTarget:()=>inviteWaiting()&&!m5Active?{x:inviteSpot.x,z:inviteSpot.z}:null,startInvite,

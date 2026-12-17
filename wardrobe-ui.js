@@ -2,6 +2,7 @@
 // 服のデータと保存は wardrobe.js、着せるのは piyo-santa-outfit.js（outfit.wear）。
 import {LOOKS,tailorLooks,owns,ownedLooks,buy} from './wardrobe.js';
 import * as T from 'three';
+import {prizes,saveWarning} from './flight-prizes.js';
 
 const INK='stroke="#57323b" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"';
 const ICONS={
@@ -68,7 +69,13 @@ export function createWardrobeUI({hud,outfit}){
   function card({id,name,on,action,label}){
     const b=document.createElement('button');
     b.type='button';b.className='wd-card'+(on?' on':'');
-    b.innerHTML=`<img src="${cardSrc(id)}" alt=""><span class="wd-card-name"></span><span class="wd-card-tag"></span>`;
+    b.innerHTML='<img alt=""><span class="wd-card-name"></span><span class="wd-card-tag"></span>';
+    const img=b.querySelector('img');
+    if(id==='strawberry-hat'){
+      img.style.objectFit='contain';
+      img.onerror=()=>{img.style.visibility='hidden';};
+      img.src=new URL('./xmas-test/assets/prizes/strawberry-hat.webp',import.meta.url).href;
+    }else img.src=cardSrc(id);
     b.querySelector('.wd-card-name').textContent=name;
     b.querySelector('.wd-card-tag').textContent=label;
     b.addEventListener('click',action);
@@ -112,7 +119,16 @@ export function createWardrobeUI({hud,outfit}){
           }}));
       }
       if(outfit.hatPossible())grid.append(card({id:'hat',name:'サンタぼうし',on:outfit.hatOn(),
-        label:outfit.hatOn()?'かぶってる':'かぶる',action:()=>{outfit.setHat(!outfit.hatOn());fill();}}));
+        label:outfit.hatOn()?'かぶってる':'かぶる',action:()=>{if(!outfit.setHat(!outfit.hatOn()))hud.toast(saveWarning);fill();}}));
+      if(prizes.hat){
+        const possible=outfit.hatPossible(),on=possible&&outfit.berryOn();
+        const hat=card({id:'strawberry-hat',name:'いちごぼうし',on,
+          label:!possible?'ぬいでから':on?'かぶってる':'かぶる',action:async()=>{
+            hat.disabled=true;
+            if(!await outfit.setBerryHat(!on)){hud.toast('いまは きがえられなかったよ');if(mode==='closet')fill();}
+          }});
+        hat.disabled=!possible;grid.append(hat);
+      }
       grid.append(card({id:'bare',name:'ぬぐ',on:bare,label:bare?'ぬいでるよ':'ぬぐ',
         action:()=>{outfit.setBare(true);fill();}}));
       list.append(grid);
@@ -142,6 +158,7 @@ export function createWardrobeUI({hud,outfit}){
   $('#wd-x').addEventListener('click',close);
   $('#wd-close').addEventListener('click',close);
   addEventListener('winter-coins',()=>{if(mode)fill();});
+  addEventListener('village-prize-change',()=>{if(mode==='closet')fill();});
   outfit.onPick(()=>open('closet'));
   // Draw only Piyo into the preview box (after the main render). Everything else in the scene is hidden for this pass.
   function renderPreview(renderer,scene,player,dt){

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {prizes,choosePrize,strawberryHat} from './flight-prizes.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {lookById,wornId,saveWorn,isBare,saveBare,isHatOff,saveHatOff} from './wardrobe.js';
 
@@ -222,10 +223,34 @@ export function createSantaOutfit(body){
   // Nothing is worn until the hat and the clothes have both arrived (or failed), so the
   // fallback shapes never flash on screen while the GLBs are still loading.
   const ready=()=>(!!fittedHat||failed.has('hat'))&&(looks.has(active)||failed.has(active));
+  // Reuse the same bind-pose mount as the tailor's head pieces. The prize does not
+  // unequip the cape or change the saved Santa hat preference.
+  let berry=null,loadingBerry=null;
+  const berryOn=()=>prizes.wearHat&&!failed.has('berry');
+  const hatPossible=()=>bare||!!look().hat;
+  function loadBerry(){
+    if(berry)return Promise.resolve(true);
+    if(!loadingBerry)loadingBerry=strawberryHat().then(model=>{
+      berry=mountOnBone(model,'Head');
+      berry.mount.name='Piyo strawberry hat';
+      failed.delete('berry');return true;
+    }).catch(()=>{failed.add('berry');return false;})
+      .finally(()=>{loadingBerry=null;refresh();});
+    return loadingBerry;
+  }
+  async function setBerryHat(on){
+    if(!prizes.hat||!hatPossible())return false;
+    if(on&&!await loadBerry())return false;
+    return hatPossible()&&choosePrize('wearHat',on);
+  }
+  addEventListener('village-prize-change',refresh);
   function refresh(){
     const on=wearing&&ready(), current=look();
+    const showBerry=on&&hatPossible()&&berryOn();
+    if(showBerry&&!berry)void loadBerry();
+    if(berry)berry.mount.visible=showBerry;
     // The Santa hat comes with the look unless she took it off; with no clothes on it is her own choice.
-    const hatOn=on&&!hatOff&&(bare||current.hat);
+    const hatOn=on&&!showBerry&&!hatOff&&hatPossible();
     hat.visible=hatOn&&!fittedHat;
     if(fittedHat)fittedHat.visible=hatOn;
     if(hatCloth)hatCloth.color.set(current.hatTint??hatColor);
@@ -353,9 +378,10 @@ export function createSantaOutfit(body){
     refresh();
   }
   function setHat(on){
-    if(hatOff===!on)return;
+    if(on&&prizes.wearHat&&!choosePrize('wearHat',false))return false;
+    if(hatOff===!on)return true;
     hatOff=!on;saveHatOff(hatOff);
-    refresh();
+    refresh();return true;
   }
 
   // A short pop when Piyo puts the clothes on: the clothes grow out of her with a little
@@ -366,6 +392,7 @@ export function createSantaOutfit(body){
   function setPop(s,b){
     for(const {object,scale} of parts)object.scale.copy(scale).multiplyScalar(s);
     hatPop?.scale.setScalar(s);
+    berry?.pop.scale.setScalar(s);
     const current=looks.get(active);
     for(const group of current?.rigid??[])group.scale.setScalar(s);
     for(const {mesh,bind,pivot} of current?.pop??[]){
@@ -459,5 +486,5 @@ export function createSantaOutfit(body){
   loadHat();
   wear(active,{save:false});
   show(false);
-  return {show,update,wearing:()=>wearing,clothed:()=>wearing&&!bare,bare:()=>bare,setBare,hatOn:()=>!hatOff,setHat,hatPossible:()=>bare||!!look().hat,wear,wear,current:()=>active,busy:()=>pending,onPick:fn=>{pick=fn;},ride:amount=>{rideGoal=amount;},wand:amount=>{wandGoal=amount;},tuck:(amount,both=false)=>{tuckGoal=amount;if(both!==tuckBoth){tuckBoth=both;tuckDirty=true;}}};
+  return {show,update,wearing:()=>wearing,clothed:()=>wearing&&!bare,bare:()=>bare,setBare,hatOn:()=>!hatOff&&!berryOn(),setHat,hatPossible,berryOn,setBerryHat,wear,current:()=>active,busy:()=>pending,onPick:fn=>{pick=fn;},ride:amount=>{rideGoal=amount;},wand:amount=>{wandGoal=amount;},tuck:(amount,both=false)=>{tuckGoal=amount;if(both!==tuckBoth){tuckBoth=both;tuckDirty=true;}}};
 }
