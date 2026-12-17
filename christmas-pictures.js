@@ -42,7 +42,7 @@ function loadSign(){
     }).catch(error=>{console.warn('黒板の看板',error);return null;});
   return signModel;
 }
-function easel(map,tint=null){
+export function easel(map,tint=null){
   const group=new T.Group();
   const board=new T.Group();board.position.y=signLift;board.scale.setScalar(signScale);group.add(board);
   loadSign().then(model=>{

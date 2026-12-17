@@ -20,6 +20,7 @@ import {createHintTrail} from './hint-trail.js';
 import {buildTailorShop, nearTailorDoor, tailorExit, tailorHouse} from './tailor-shop.js';
 import {createChristmasPictures} from './christmas-pictures.js';
 import {createLoginBonus} from './login-bonus.js';
+import {createTreePresents} from './tree-presents.js';
 import {
   bounds, bridge, canWalk, castle, clamp, court, groundHeight, houses, inHouse, northFir,
   paths, riverZ, spawn, squares, tree, upperTerrace, viewpoints
@@ -451,6 +452,9 @@ async function play() {
 
 
   const mapButton=$('#map-button'),miniToggle=$('#mini-toggle'),mapPanel=$('#map-panel');
+  const treePresents=createTreePresents({scene,camera,player,walkHeight,hud,season,santa,
+    free:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&mapPanel.hidden,
+    quiet:(still=true)=>(!still||velocity.lengthSq()<.01)&&!postcards.announcing()&&!document.querySelector('#toast.on,#hint-box.on,#missionGet.on')});
   let showMap=true;
   try{showMap=localStorage.getItem('usapon-map-off')!=='1';}catch{}
   function mapVisibility(){
@@ -740,13 +744,14 @@ async function play() {
           z>-64?'小川のほとり':z>-76?'ツリー広場':onTerrace?'展望テラス':z>-92&&x>9.15?'商店街':
           z>court.z+5?'城へ続く小道':'城前の広場';
         nearView=inTailor||rig.camMode?null:viewpoints.find(v=>Math.hypot(v.x-x,v.z-z)<=v.radius)??null;
-        const otherAction=santa.talkVisible()||season.guideActionVisible()||!tailorButton.hidden||season.lightActionVisible();
+        const otherAction=treePresents.linksVisible()||santa.talkVisible()||season.guideActionVisible()||!tailorButton.hidden||season.lightActionVisible();
         viewButton.hidden=(!nearView||otherAction)&&!rig.eyeView;
         const caption=inTailor?'仕立て屋さん':santa.locationLabel()??nearView?.name??current;
         if(place.textContent!==caption)place.textContent=caption;
         const mapHint=hintTrail.active()?{target:hintTrail.target(),route:hintTrail.route()}:null;
         if(!inTailor&&showMap&&!rig.camMode)map(player.position,player.rotation.y,mapHint,t);
       }
+      treePresents.update(dt,t);
       iconTutorial.update(rig.camMode||rig.eyeView||inTailor||tailorTransition||hud.anyModal()||
         santa.active()||season.meeting.active()||season.teaching()||
         postcards.announcing()||document.querySelector('#toast.on,#hint-box.on,#missionGet.on'));

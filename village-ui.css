@@ -131,3 +131,43 @@ body.cammode #map-button,#game:has(#mSanta.on) #map-button,.santa-meeting-open #
   .santa-meeting p{margin:2px 0 0;font-size:14px;line-height:1.35}
   .santa-meeting button{grid-column:2;grid-row:1 / span 2;min-height:42px}
 }
+
+/* A return visit after the picture book. Shared card/easel style, no new HUD tab. */
+#mTreePresent{margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0}
+#mTreePresent::backdrop{background:transparent}
+#mTreePresent .sheet{max-width:306px;padding:19px 18px 20px;border:3px solid #f2d29f;outline:1px dashed #d8af82;outline-offset:-9px}
+#mTreePresent img{height:min(98px,24vh);width:auto;background:none;margin:0 auto;border-radius:0;filter:drop-shadow(0 4px 3px #ad674532)}
+#mTreePresent p{margin:10px auto 16px;font-size:17px;line-height:1.55;font-weight:800;color:#73374a}
+#mTreePresent .btn{font-size:15px;min-width:148px;min-height:44px;color:white;background:#b93e50;border:0;box-shadow:0 3px 0 #84293b}
+#mTreePresent .card-x{top:12px;right:12px;width:44px;height:44px}
+#mTreePresent button:focus-visible{outline-color:#7b3e51}
+#tree-call{position:absolute;left:0;top:0;z-index:4;pointer-events:none;color:#663442;
+  background:#fff6e8;border-radius:16px;border:2px solid #da9283;padding:7px 14px;box-shadow:0 3px 9px #452a3650;
+  font-weight:800;font-size:clamp(13px,3.6vw,16px);white-space:pre-line;line-height:1.45;text-align:center;max-width:90vw}
+#tree-call::after{content:"";position:absolute;width:10px;height:10px;left:50%;bottom:-7px;transform:translateX(-50%) rotate(45deg);
+  border-right:2px solid #da9283;border-bottom:2px solid #da9283;background:#fff6e8}
+#tree-games:not([hidden]){display:flex;gap:7px}
+#tree-games a{display:flex;align-items:center;justify-content:center;padding:0 clamp(9px,3vw,18px);min-height:45px;
+  font-size:clamp(12px,3.7vw,16px);font-weight:800;white-space:nowrap;text-decoration:none;color:#fff6df;
+  background:#90354b;border:2px solid #f6d498;border-radius:14px;box-shadow:0 3px 0 #7f4831,0 8px 14px #38233359}
+#tree-games a+a{background:#304860}
+#tree-games a::after{content:"›";font-size:19px;margin-left:6px}
+#tree-games a:focus-visible{outline:3px solid white;outline-offset:2px}
+/* Keep the magic dock, joystick and native talk action independently tappable. */
+@media(pointer:coarse) and (orientation:portrait) {
+  #season-actions:has(#tree-games:not([hidden])){bottom:max(174px,calc(env(safe-area-inset-bottom) + 168px))}
+}
+@media(pointer:coarse) and (orientation:portrait) and (max-width:560px) {
+  #season-actions:has(#tree-games:not([hidden])){left:max(12px,env(safe-area-inset-left));transform:none}
+  #tree-games{width:min(305px,calc(100vw - 92px))}
+  #tree-games a{padding:0 3px;flex:1}
+  #game:has(#winter-wand[aria-pressed=true]) #tree-games{width:min(305px,calc(100vw - 145px))}
+}
+@media(pointer:coarse) and (orientation:portrait) and (max-width:390px) {
+  #tree-games a::after{content:none}
+  #game:has(#winter-wand[aria-pressed=true]) #tree-games{flex-direction:column;width:148px}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-width:640px) {
+  #tree-games a{font-size:13px;padding:0 7px}
+  #tree-games a::after{content:none}
+}

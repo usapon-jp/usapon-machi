@@ -230,7 +230,7 @@ export function createTreeCelebration({scene,camera,fir,player,guide,grown,walkH
   }
 
   return {
-    active:()=>active,preload:()=>void loadCrowd(),isGrown:()=>isGrown,ensureGrown,
+    active:()=>active,santaSource:loadCrowd,preload:()=>void loadCrowd(),isGrown:()=>isGrown,ensureGrown,
     seek:t=>{time=t;}, // inspect only (game.js townTest)
     startGoalTalk({lines:talkLines,last='つぎへ',stage=false,speakerName='いちごサンタたち',onDone}){
       if(active)finish();
