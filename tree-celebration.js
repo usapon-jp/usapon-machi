@@ -79,11 +79,14 @@ export function createTreeCelebration({scene,camera,fir,player,guide,grown,walkH
   const santas=[];
   let crowdModel=null;
   function loadCrowd(){
-    crowdModel??=new GLTFLoader().loadAsync(new URL('./assets/strawberry-santa.glb',import.meta.url).href).then(({scene:model,animations})=>{
+    // A phone can drop one download now and then; try once more before giving up, and let a
+    // later caller try again rather than leave the Santas flat or missing for the whole visit.
+    const load=()=>new GLTFLoader().loadAsync(new URL('./assets/strawberry-santa.glb',import.meta.url).href);
+    crowdModel??=load().catch(()=>new Promise(r=>setTimeout(r,1500)).then(load)).then(({scene:model,animations})=>{
       const box=new T.Box3().setFromObject(model),scale=1/(box.max.y-box.min.y);
       model.scale.setScalar(scale);model.position.y=-box.min.y*scale;
       return {model,clip:T.AnimationClip.findByName(animations,'Poyon_Hop')};
-    }).catch(error=>{console.warn('いちごサンタたち',error);return null;});
+    }).catch(error=>{console.warn('いちごサンタたち',error);crowdModel=null;return null;});
     return crowdModel;
   }
   // Spread around the tree, leaving the side toward `open` (Piyo and the camera) free.

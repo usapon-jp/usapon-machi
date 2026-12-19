@@ -6,7 +6,7 @@ import {canWalk,houses,front} from './layout.js';
 import {createWandMagic} from './wand-magic.js';
 import {createLights} from './lights.js';
 import {tree} from './layout.js';
-import {createTreeCelebration} from './tree-celebration.js?v=christmas-present-2';
+import {createTreeCelebration} from './tree-celebration.js?v=christmas-present-3';
 import {createEndingBook} from './ending-book.js?v=christmas-present-1';
 
 const seasons=window.VillageSeasons;

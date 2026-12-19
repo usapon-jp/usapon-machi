@@ -11,7 +11,7 @@ import { createPhoto } from './photo.js';
 import { createCamEffects } from './cam-effects.js';
 import {createSantaOutfit} from './piyo-santa-outfit.js?v=christmas-present-2';
 import {createWardrobeUI} from './wardrobe-ui.js?v=christmas-present-2';
-import {createChristmasSeason,GIFT_URL} from './christmas-season.js?v=christmas-present-2';
+import {createChristmasSeason,GIFT_URL} from './christmas-season.js?v=christmas-present-3';
 import {createIconTutorial} from './icon-tutorial.js';
 import {createMissions} from './missions.js';
 import {createSantaParty} from './strawberry-event.js';
@@ -20,7 +20,7 @@ import {createHintTrail} from './hint-trail.js';
 import {buildTailorShop, nearTailorDoor, tailorExit, tailorHouse} from './tailor-shop.js';
 import {createChristmasPictures} from './christmas-pictures.js?v=christmas-present-2';
 import {createLoginBonus} from './login-bonus.js';
-import {createTreePresents} from './tree-presents.js?v=christmas-present-4';
+import {createTreePresents} from './tree-presents.js?v=christmas-present-5';
 import {
   bounds, bridge, canWalk, castle, clamp, court, groundHeight, houses, inHouse, northFir,
   paths, riverZ, spawn, squares, tree, upperTerrace, viewpoints
