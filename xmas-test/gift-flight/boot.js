@@ -42,7 +42,10 @@ try {
   if(window.localStorage!==store)throw new Error('Isolated game store not available');
   window.SeasonAlbumStore = album;
   for(const name of ['christmas-music.js','winter-audio.js','santa-guide.js','season-tools.js','winter-coins.js'])await loadShared(name);
-  const {startFlight}=await import('./game.js?v=4');
+  if (new URLSearchParams(location.search).get('xmas') === '1') {
+    document.querySelector('#gift-loading a')?.setAttribute('href', '../christmas-present/?xmas=1');
+  }
+  const {startFlight}=await import('./game.js?v=5');
   await startFlight();
 } catch(error) {
   console.error(error);

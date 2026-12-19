@@ -430,6 +430,7 @@ export function createChristmasSeason({postcardPhoto,scene,camera,player,walkHei
     xmas.play(()=>{
       held.forEach(o=>o.visible=true);giftActive=false;
       const chooser=new URL('../christmas-present/',location.href);
+      if(new URLSearchParams(location.search).get('xmas')==='1')chooser.searchParams.set('xmas','1');
       const source=document.referrer&&new URL(document.referrer);
       if(source&&source.origin===chooser.origin&&source.pathname===chooser.pathname&&history.length>1)history.back();
       else location.replace(chooser.href);

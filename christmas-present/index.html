@@ -82,9 +82,16 @@ a:focus-visible{outline:3px solid #ffce83;outline-offset:2px}
   <p class="note">村の記録や ごほうびは そのままだよ</p>
   <p class="soon" id="soon" hidden>お手紙を ぜんぶ とどけると ひらくよ。<br>村で いちごサンタが まってるよ。</p>
   <script>
-  // Opens for players who finished the letters and the picture book on this device.
-  (()=>{const done=k=>{try{return localStorage.getItem('usapon-village-'+k+'-v1')==='true'}catch(e){return false}};
-   if(done('ending-seen')||done('tree-grown'))return;
+  // Opens for players who finished the letters and picture book, and for everyone from 2026-12-25 00:00 JST (?xmas=1 to preview).
+  (()=>{const OPEN_AT=Date.parse('2026-12-25T00:00:00+09:00');
+   const preview=new URLSearchParams(location.search).get('xmas')==='1';
+   const done=k=>{try{return localStorage.getItem('usapon-village-'+k+'-v1')==='true'}catch(e){return false}};
+   if(preview){
+     for(const a of document.querySelectorAll('a.choice,a.leave')){
+       const u=new URL(a.getAttribute('href'),location.href);u.searchParams.set('xmas','1');a.href=u.href;
+     }
+   }
+   if(done('ending-seen')||done('tree-grown')||Date.now()>=OPEN_AT||preview)return;
    document.querySelector('nav').hidden=true;document.querySelector('.note').hidden=true;document.getElementById('soon').hidden=false;})();
   </script>
 

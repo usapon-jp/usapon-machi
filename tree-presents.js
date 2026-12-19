@@ -5,6 +5,9 @@ import {easel} from './christmas-pictures.js?v=christmas-present-2';
 // Release this module with the two protected gift pages. The village's existing
 // ending/book flags unlock the signs; these notices never unlock a game or prize.
 const KEY='usapon-xmas2026-tree-invite';
+const OPEN_AT=Date.parse('2026-12-25T00:00:00+09:00');
+const previewXmas=new URLSearchParams(location.search).get('xmas')==='1';
+const openDay=()=>previewXmas||Date.now()>=OPEN_AT;
 const choices=[
   {name:'ほうきであそぶ',path:'./xmas-test/gift-broom.html',lines:['ほうきで','あそぶ'],color:'#8c3542'},
   {name:'星のオルゴール',path:'./christmas-present/star.html',lines:['星の','オルゴール'],color:'#304860'}
@@ -19,6 +22,13 @@ const TALK={
     '「ほうきで あそぶ」は、\nピヨちゃんと 雪の村の 夜空へ',
     '「星のオルゴール」は、\n星を つないで 飛び出す絵本を ひらくよ',
     'となりの かんばんから、\nいつでも あそんでね'
+  ],
+  openLines:[
+    'メリークリスマス！\nサンタから プレゼントが あるよ',
+    '「ほうきで あそぶ」は、\nピヨちゃんと 雪の村の 夜空へ',
+    '「星のオルゴール」は、\n星を つないで 飛び出す絵本を ひらくよ',
+    'となりの かんばんから、\nいつでも あそんでね',
+    'お手紙を ぜんぶ とどけたら、\nほかにも プレゼントが あるよ！'
   ]
 };
 const $=id=>document.getElementById(id);
@@ -105,20 +115,25 @@ export function createTreePresents({scene,camera,player,walkHeight,hud,season,sa
   $('game').append(sheet);
   const sayLine=sheet.querySelector('#tree-line'),next=sheet.querySelector('#tree-next');
   sheet.querySelector('#tree-speaker').textContent=TALK.speaker;
+  let activeLines=TALK.lines;
   function show(){
-    sayLine.textContent=TALK.lines[talking];
-    next.textContent=talking===TALK.lines.length-1?TALK.last:TALK.next;
+    sayLine.textContent=activeLines[talking];
+    next.textContent=talking===activeLines.length-1?TALK.last:TALK.next;
   }
   function stopTalk(){talking=-1;hud.closeModal(sheet.id);}
   talk.onclick=()=>{
     if(talking>=0||!interactive()||santa.busy()||!eligible())return;
+    activeLines=cleared()?TALK.lines:TALK.openLines;
     remember('welcome');settled=true;talking=0;window.WinterAudio?.sfx?.('talk');
     hud.openModal(sheet.id);show();next.focus({preventScroll:true});
   };
-  next.onclick=()=>{if(++talking>=TALK.lines.length)stopTalk();else show();};
-  const eligible=()=>season.canReplayEnding();
+  next.onclick=()=>{if(++talking>=activeLines.length)stopTalk();else show();};
+  const cleared=()=>season.canReplayEnding();
+  const eligible=()=>cleared()||(openDay()&&season.canMeet());
   const atStart=seenEnding();
-  let flags=readNotice()??{},popup=atStart&&flags.popup!==true,settled=flags.welcome===true;
+  const atStartMid=!atStart&&!cleared()&&season.canMeet();
+  let flags=readNotice()??{},popup=(atStart||atStartMid)&&flags.popup!==true,settled=flags.welcome===true;
+  const inviteReady=()=>atStart||(atStartMid&&openDay());
   let enabled=eligible(),pause=0,call=0,check=0,loading=false,talking=-1;
   const boards=[],actors=[],screen=new T.Vector3(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
   function remember(field){
@@ -133,7 +148,7 @@ export function createTreePresents({scene,camera,player,walkHeight,hud,season,sa
   // invitation to returning players just because that page links out or reloads.
   function sync(){
     enabled=eligible();
-    if(!atStart&&flags.popup!==true&&seenEnding())remember('popup');
+    if(!atStart&&flags.popup!==true&&seenEnding()){remember('popup');popup=false;}
   }
   addEventListener('pagehide',sync);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)sync();});
@@ -153,7 +168,7 @@ export function createTreePresents({scene,camera,player,walkHeight,hud,season,sa
       group.rotation.y=i ? .06 : .49;group.scale.setScalar(1.1);box.add(group);
       const obstacle={x:px,z:pz,yaw:group.rotation.y,w:1.09,d:.63,shown:false};
       easels.push(obstacle);
-      const a=document.createElement('a');a.href=item.path;a.textContent=item.name;
+      const a=document.createElement('a');a.href=previewXmas?item.path+'?xmas=1':item.path;a.textContent=item.name;
       a.onclick=e=>{
         if(!interactive()||santa.busy()||!eligible()){e.preventDefault();return;}
         // A visitor going straight to a sign has also found the gift.
@@ -208,7 +223,7 @@ export function createTreePresents({scene,camera,player,walkHeight,hud,season,sa
   return {linksVisible:()=>!links.hidden,update(dt,t){
     if((check-=dt)<=0){sync();check=.3;}
     const distance=gap(),available=free()&&!hud.anyModal()&&!santa.busy()&&!season.teaching()&&!season.sceneActive()&&!season.flying();
-    if(popup&&enabled){
+    if(popup&&enabled&&inviteReady()){
       // Let the native daily login card and mission rewards take priority.
       pause=available&&quiet()?pause+dt:0;
       if(pause>=1.45){
