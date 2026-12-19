@@ -146,11 +146,18 @@ body.cammode #map-button,#game:has(#mSanta.on) #map-button,.santa-meeting-open #
   font-weight:800;font-size:clamp(13px,3.6vw,16px);white-space:pre-line;line-height:1.45;text-align:center;max-width:90vw}
 #tree-call::after{content:"";position:absolute;width:10px;height:10px;left:50%;bottom:-7px;transform:translateX(-50%) rotate(45deg);
   border-right:2px solid #da9283;border-bottom:2px solid #da9283;background:#fff6e8}
-#tree-games:not([hidden]){display:flex;flex-wrap:wrap;gap:7px}
-#tree-games a[hidden]{display:none}
-#tree-games .tree-talk{flex:1 0 100%;min-height:40px;font:inherit;font-size:clamp(12px,3.7vw,16px);font-weight:800;color:#663442;
-  background:#fff6e8;border:2px solid #da9283;border-radius:14px;box-shadow:0 3px 0 #b77c75,0 8px 14px #38233340}
-#tree-games .tree-talk:focus-visible{outline:3px solid white;outline-offset:2px}
+#tree-games:not([hidden]){display:flex;gap:7px}
+/* Talking to the two Santas at the tree: the same look as #mSanta in hud.css. */
+#mTreeTalk{background:none;align-items:flex-end;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+#game:has(#mTreeTalk.on) :is(nav,#map-panel,#joystick,#tbtns,#photoBtn,#viewpoint,#help){visibility:hidden}
+#game:has(#mTreeTalk.on) .magic-button,#game:has(#mTreeTalk.on) ~ .magic-button{display:none!important}
+#tree-speech{width:min(375px,100%);padding:11px 14px;border-radius:20px;background:#fff3e5;
+  color:#57323b;border:1px solid #dcb2a4;box-shadow:0 5px 20px #35223767;text-align:center}
+#tree-speaker{margin:0;color:#854951;font-size:12px;font-weight:800}
+#tree-line{margin:5px 0 9px;font-size:clamp(14px,3.8vw,17px);line-height:1.55;white-space:pre-line;line-break:strict}
+.tree-choices{display:flex;justify-content:center}
+#tree-next{padding-inline:17px}
+#tree-next:focus-visible{outline-color:#7b3e51}
 #tree-games a{display:flex;align-items:center;justify-content:center;padding:0 clamp(9px,3vw,18px);min-height:45px;
   font-size:clamp(12px,3.7vw,16px);font-weight:800;white-space:nowrap;text-decoration:none;color:#fff6df;
   background:#90354b;border:2px solid #f6d498;border-radius:14px;box-shadow:0 3px 0 #7f4831,0 8px 14px #38233359}
@@ -170,7 +177,6 @@ body.cammode #map-button,#game:has(#mSanta.on) #map-button,.santa-meeting-open #
 @media(pointer:coarse) and (orientation:portrait) and (max-width:390px) {
   #tree-games a::after{content:none}
   #game:has(#winter-wand[aria-pressed=true]) #tree-games{flex-direction:column;width:148px}
-  #game:has(#winter-wand[aria-pressed=true]) #tree-games .tree-talk{flex:none}
 }
 @media(pointer:coarse) and (orientation:landscape) and (max-width:640px) {
   #tree-games a{font-size:13px;padding:0 7px}

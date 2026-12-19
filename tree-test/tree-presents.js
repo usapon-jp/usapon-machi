@@ -11,7 +11,7 @@ const choices=[
 ];
 // What the two Santas say when Piyo talks to them, and their button labels.
 const TALK={
-  start:'サンタと はなす',next:'つぎへ',last:'わかった！',
+  start:'いちごサンタとはなす',speaker:'いちごサンタたち',next:'つぎへ',last:'わかった！',
   call:'こっちだよ',near:'プレゼントが あるよ！',
   lines:[
     'お手紙と 絵本、さいごまで\nとどけてくれて ありがとう！',
@@ -95,18 +95,27 @@ export function createTreePresents({scene,camera,player,walkHeight,hud,season,sa
   const caption=document.createElement('div'),links=document.createElement('div');
   caption.id='tree-call';caption.hidden=true;caption.setAttribute('role','status');$('game').append(caption);
   links.id='tree-games';links.hidden=true;$('season-actions').prepend(links);
-  // Talking to the two Santas: one line at a time in the bubble above them.
-  const talk=document.createElement('button');talk.type='button';talk.className='tree-talk';talk.textContent=TALK.start;
-  links.append(talk);
-  function stopTalk(){talking=-1;talk.textContent=TALK.start;for(const b of boards)b.a.hidden=false;}
+  // Talking to the two Santas: the same button and speech box as the other Santas in the village.
+  const talk=document.createElement('button');talk.type='button';talk.id='tree-talk';talk.hidden=true;talk.textContent=TALK.start;
+  links.after(talk);
+  const sheet=document.createElement('div');sheet.className='modal';sheet.id='mTreeTalk';
+  sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-labelledby','tree-speaker');
+  sheet.innerHTML='<div id="tree-speech"><p id="tree-speaker"></p><p id="tree-line" aria-live="polite"></p>'+
+    '<div class="tree-choices"><button class="btn" id="tree-next" type="button"></button></div></div>';
+  $('game').append(sheet);
+  const sayLine=sheet.querySelector('#tree-line'),next=sheet.querySelector('#tree-next');
+  sheet.querySelector('#tree-speaker').textContent=TALK.speaker;
+  function show(){
+    sayLine.textContent=TALK.lines[talking];
+    next.textContent=talking===TALK.lines.length-1?TALK.last:TALK.next;
+  }
+  function stopTalk(){talking=-1;hud.closeModal(sheet.id);}
   talk.onclick=()=>{
-    if(talking<0){
-      if(!interactive()||santa.busy()||!eligible())return;
-      remember('welcome');settled=true;talking=0;window.WinterAudio?.sfx?.('talk');
-      for(const b of boards)b.a.hidden=true;
-    }else if(++talking>=TALK.lines.length){stopTalk();return;}
-    talk.textContent=talking===TALK.lines.length-1?TALK.last:TALK.next;
+    if(talking>=0||!interactive()||santa.busy()||!eligible())return;
+    remember('welcome');settled=true;talking=0;window.WinterAudio?.sfx?.('talk');
+    hud.openModal(sheet.id);show();next.focus({preventScroll:true});
   };
+  next.onclick=()=>{if(++talking>=TALK.lines.length)stopTalk();else show();};
   const eligible=()=>season.canReplayEnding();
   const atStart=seenEnding();
   let flags=readNotice()??{},popup=atStart&&flags.popup!==true,settled=flags.welcome===true;
@@ -213,7 +222,8 @@ export function createTreePresents({scene,camera,player,walkHeight,hud,season,sa
       group.visible=enabled;obstacle.shown=enabled&&box.visible;
     }
     links.hidden=!(enabled&&distance<3.9&&interactive()&&!santa.busy());
-    if(talking>=0&&links.hidden)stopTalk();
+    talk.hidden=links.hidden;
+    if(talking>=0&&(!enabled||season.sceneActive()||santa.active()))stopTalk();
     const letters=!enabled&&distance<16&&season.canMeet()?santa.counts():null;
     const hint=letters&&letters.done<letters.total;
     // The two Santas stay by the tree for good once the gift is open (Fumio, 12/17).
@@ -228,7 +238,7 @@ export function createTreePresents({scene,camera,player,walkHeight,hud,season,sa
     if(seen&&hint&&distance<3.3)words='お手紙を ぜんぶ とどけると、\nプレゼントが あるよ';
     if(seen&&enabled){
       call+=dt;
-      words=talking>=0?TALK.lines[talking]:distance<3.9?TALK.near:TALK.call;
+      words=distance<3.9?TALK.near:TALK.call;
     }else call=0;
     if(words)speak(words);else caption.hidden=true;
     for(const [i,{model,mixer,period}] of actors.entries()){
