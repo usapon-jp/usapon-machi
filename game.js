@@ -10,7 +10,7 @@ import { createPostcards } from './postcards.js';
 import { createPhoto } from './photo.js';
 import { createCamEffects } from './cam-effects.js';
 import {createSantaOutfit} from './piyo-santa-outfit.js?v=christmas-present-2';
-import {createWardrobeUI} from './wardrobe-ui.js?v=christmas-present-2';
+import {createWardrobeUI} from './wardrobe-ui.js?v=christmas-present-3';
 import {createChristmasSeason,GIFT_URL} from './christmas-season.js?v=christmas-present-3';
 import {createIconTutorial} from './icon-tutorial.js';
 import {createMissions} from './missions.js';

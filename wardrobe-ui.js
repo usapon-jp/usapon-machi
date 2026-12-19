@@ -125,7 +125,8 @@ export function createWardrobeUI({hud,outfit}){
         const hat=card({id:'strawberry-hat',name:'いちごぼうし',on,
           label:!possible?'ぬいでから':on?'かぶってる':'かぶる',action:async()=>{
             hat.disabled=true;
-            if(!await outfit.setBerryHat(!on)){hud.toast('いまは きがえられなかったよ');if(mode==='closet')fill();}
+            if(!await outfit.setBerryHat(!on))hud.toast('いまは きがえられなかったよ');
+            if(mode==='closet')fill();
           }});
         hat.disabled=!possible;grid.append(hat);
       }

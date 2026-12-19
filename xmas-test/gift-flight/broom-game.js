@@ -140,7 +140,7 @@ export function createBroomGame({scene,camera,player,walkHeight,broom,scenic=fal
       function finish(result){
 
         sparks.dispose();flow.dispose();sky.dispose();trail.dispose();landed=false;snap=null;advance=null;
-        ai.actor.traverse(o=>{if(o.userData.original)o.material.dispose();});events.abort();ui.remove();document.body.classList.remove('gift-flight');
+        ai.actor.traverse(o=>{if(o.userData.original)o.material.dispose();});events.abort();ui.remove();
         player.remove(ride);scene.remove(world);
         art.dispose();
         player.position.copy(home);player.rotation.copy(rotation);

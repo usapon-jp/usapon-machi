@@ -1,6 +1,6 @@
 // Christmas Present release adapter; village, friends trial, flight physics, and shared assets remain unchanged.
 import {prizes,decorate,trailFor,useStandard} from '../flight-prizes.js?v=10';
-import {createBroomGame} from './broom-game.js?v=2';
+import {createBroomGame} from './broom-game.js?v=3';
 import * as T from 'three';
 import {GLTFLoader} from '../vendor/addons/loaders/GLTFLoader.js';
 import {installChristmasBroom} from '../christmas-broom.js';
