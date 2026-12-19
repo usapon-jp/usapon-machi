@@ -279,8 +279,9 @@ export function createBroomGame({scene,camera,player,walkHeight,broom,scenic=fal
         const win=level>=0&&first;
         const award=win&&rewards?victory(level===2):null;
         const line=level<0?text.goal:[text.win,text.lose,text.tie][outcome];
-        const tally=level<0?'':text.tally(score,ai.score)+'　'+[text.lead,text.behind,text.even][outcome];
-        result.match=level<0?'':line+'\n'+tally;
+        const order=[text.lead,text.behind,text.even][outcome];
+        const tally=level<0?'':text.tally(score,ai.score)+(order?'　'+order:'');
+        result.match=level<0?'':[line,text.tally(score,ai.score),order].filter(Boolean).join('\n');
         q('.finish h2').textContent=line;
         q('.finish p').textContent=tally;
         q('.photo-count output').textContent=scenic?score+' 点':text.score(score);

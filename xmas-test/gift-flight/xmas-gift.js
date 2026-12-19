@@ -34,7 +34,7 @@ export const GIFT_TEXT={
   galleryLead:'さわって うごかしたり、うらがえして お手紙を よんでみてね',
   galleryPlay:'ほうきで あそぶ',
   galleryLocked:'30点 あつめると、すきな カードを 1まい えらべるよ。',
-  toast:'カードは メニューの「とびだす カード」で いつでも 見られるよ',
+  albumNote:'村の「アルバム」で いつでも 見られるよ',
   menuName:'とびだす カード',
   menuSub:(n,t)=>`あつめた カード ${n}/${t}まい`
 };
@@ -97,7 +97,11 @@ export function createXmasGift({hud,course,housePhoto=()=>'',rewards=false}){
       `${GIFT_TEXT.combo} ${bestCombo}　${GIFT_TEXT.best} ${best}${GIFT_TEXT.unit}${newBest&&bestSaved?' ★NEW':''}`:'';
     if(!bestSaved)sub.textContent+='　'+GIFT_TEXT.saveError;
     if(match){
-      const recap=document.createElement('p');recap.className='race-recap';recap.textContent=match;
+      const [head,...rest]=match.split('\n');
+      const recap=document.createElement('div');recap.className='race-recap';
+      const strong=document.createElement('strong');strong.textContent=head;
+      recap.append(strong);
+      if(rest.length){const detail=document.createElement('span');detail.textContent=rest.join('\n');recap.append(detail);}
       sub.after(recap);
     }
     const row=r.querySelector('.xg-row');
@@ -115,7 +119,7 @@ export function createXmasGift({hud,course,housePhoto=()=>'',rewards=false}){
         // Play again is always offered, also next to the card choice (Fumio, 12/19).
         if(clear&&!full){btn(GIFT_TEXT.choose,'main',()=>{r.remove();pick(done,again);}).focus();btn(GIFT_TEXT.retry,'',()=>{r.remove();again();});}
         else{btn(GIFT_TEXT.retry,'main',()=>{r.remove();again();});}
-        if(rewards)btn(GIFT_TEXT.galleryTitle,'',()=>{r.hidden=true;gallery({onClose:()=>{r.hidden=false;}});});
+        if(rewards&&full)btn(GIFT_TEXT.galleryTitle,'',()=>{r.hidden=true;gallery({onClose:()=>{r.hidden=false;}});});
         btn(GIFT_TEXT.back,'',()=>{r.remove();done?.();});
       }
     })(t0);
@@ -158,8 +162,15 @@ export function createXmasGift({hud,course,housePhoto=()=>'',rewards=false}){
     const t=setTimeout(()=>flag.remove(),2600);
     const clearFlag=()=>{clearTimeout(t);flag.remove();};
     openPopCard(c,{housePhoto,fresh:true,
-      onClose:()=>{clearFlag();hud?.toast?.(GIFT_TEXT.toast,4200);done?.();},
+      onClose:()=>{clearFlag();done?.();},
       onReplay:()=>{clearFlag();again();},replayLabel:GIFT_TEXT.retry});
+    const btns=document.querySelector('.xc-view.fresh .xc-btns');
+    if(btns){
+      const note=document.createElement('p');
+      note.className='xg-album-note';
+      note.textContent=GIFT_TEXT.albumNote;
+      btns.before(note);
+    }
   }
   // Keep one town session open across replays; restore it only when the player leaves.
   function play(done){

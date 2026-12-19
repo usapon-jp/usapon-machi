@@ -10,7 +10,7 @@ import { createPhoto } from '../photo.js';
 import { createCamEffects } from '../cam-effects.js';
 import {createSantaOutfit} from '../piyo-santa-outfit.js?v=10';
 import {createWardrobeUI} from '../wardrobe-ui.js';
-import {createChristmasSeason} from './christmas-season.js?v=3';
+import {createChristmasSeason} from './christmas-season.js?v=4';
 import {createBookHouseIllustrations} from '../house-postcard-photo.js?v=17';
 import {createIconTutorial} from '../icon-tutorial.js';
 import {createMissions} from '../missions.js';
