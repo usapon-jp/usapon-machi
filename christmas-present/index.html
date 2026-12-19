@@ -81,6 +81,7 @@ a:focus-visible{outline:3px solid #ffce83;outline-offset:2px}
   </nav>
   <p class="note">村の記録や ごほうびは そのままだよ</p>
   <p class="soon" id="soon" hidden>お手紙を ぜんぶ とどけると ひらくよ。<br>村で いちごサンタが まってるよ。</p>
+  <a class="leave" href="../">← うさぽん村へもどる</a>
   <script>
   // Opens for players who finished the letters and picture book, and for everyone from 2026-12-25 00:00 JST (?xmas=1 to preview).
   (()=>{const OPEN_AT=Date.parse('2026-12-25T00:00:00+09:00');
@@ -94,8 +95,6 @@ a:focus-visible{outline:3px solid #ffce83;outline-offset:2px}
    if(done('ending-seen')||done('tree-grown')||Date.now()>=OPEN_AT||preview)return;
    document.querySelector('nav').hidden=true;document.querySelector('.note').hidden=true;document.getElementById('soon').hidden=false;})();
   </script>
-
-  <a class="leave" href="../">← うさぽん村へもどる</a>
 </main>
 </body>
 </html>
