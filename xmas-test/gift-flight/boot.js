@@ -42,7 +42,7 @@ try {
   if(window.localStorage!==store)throw new Error('Isolated game store not available');
   window.SeasonAlbumStore = album;
   for(const name of ['christmas-music.js','winter-audio.js','santa-guide.js','season-tools.js','winter-coins.js'])await loadShared(name);
-  const {startFlight}=await import('./game.js');
+  const {startFlight}=await import('./game.js?v=2');
   await startFlight();
 } catch(error) {
   console.error(error);

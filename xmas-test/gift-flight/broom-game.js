@@ -3,7 +3,7 @@ import {flightFlow,sparkField} from '../flight-flow.js?v=scenic-ab1';
 import {treasures} from '../flight-treasures.js?v=13';
 import {fireworks} from '../flight-art.js?v=13';
 import {prizes,decorate,trailFor,victory,showAwardCards,PRIZE_TEXT} from '../flight-prizes.js?v=10';
-import {controls,racer,night,raceText as text} from './flight-race.js';
+import {controls,racer,night,raceText as text} from './flight-race.js?v=2';
 import * as T from 'three';
 import {tree,castle,riverZ,waterY} from '../layout.js';
 

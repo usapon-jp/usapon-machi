@@ -112,7 +112,8 @@ export function createXmasGift({hud,course,housePhoto=()=>'',rewards=false}){
         r.querySelector('.xg-rank').textContent=!rewards?'お城に とうちゃく！':
           full?GIFT_TEXT.allDone:clear?GIFT_TEXT.rank(score):GIFT_TEXT.needMore;
         r.classList.add('shown');window.WinterAudio?.sfx?.(clear?'letter':'talk');
-        if(clear&&!full)btn(GIFT_TEXT.choose,'main',()=>{r.remove();pick(done,again);}).focus();
+        // Play again is always offered, also next to the card choice (Fumio, 12/19).
+        if(clear&&!full){btn(GIFT_TEXT.choose,'main',()=>{r.remove();pick(done,again);}).focus();btn(GIFT_TEXT.retry,'',()=>{r.remove();again();});}
         else{btn(GIFT_TEXT.retry,'main',()=>{r.remove();again();});}
         if(rewards)btn(GIFT_TEXT.galleryTitle,'',()=>{r.hidden=true;gallery({onClose:()=>{r.hidden=false;}});});
         btn(GIFT_TEXT.back,'',()=>{r.remove();done?.();});
