@@ -223,7 +223,6 @@ $('open-works').onclick=async()=>{try{await renderWorks();$('works').showModal()
 $('close-works').onclick=()=>$('works').close();
 
 /* ---- はじまり ---- */
-$('back').hidden=new URLSearchParams(location.search).get('back')!=='village';
 try{const draft=JSON.parse(localStorage.getItem(DRAFT));if(draft?.design?.layers&&draft.design.base)({workId,design}=draft);}catch{/* 新しく始める */}
 await loadPictures().catch(error=>{console.error(error);toast('絵の一部を 読みこめませんでした');});
 renderTabs();show();count();
