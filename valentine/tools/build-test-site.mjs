@@ -20,6 +20,7 @@ for(const name of await readdir(root))if(!skip.has(name))await cp(join(root,name
 // 保存の名前を お正月の テストページと 分ける
 const area=join(out,'shared/test-area.js');await writeFile(area,(await readFile(area,'utf8')).replace("'test-shogatsu:'","'test-valentine:'"));
 
+const SITE='https://usapon-jp.github.io/usapon-valentine-test/',CARD={title:'うさぽん村のバレンタイン（テスト版）',text:'3羽のピヨちゃんと あそんで、チョコを3つ あつめよう。チョコレートのお城の とびらが ひらくよ。'};
 let pages=0;
 async function walk(dir){
   for(const e of await readdir(dir,{withFileTypes:true})){
@@ -35,6 +36,13 @@ async function walk(dir){
       const before="const now='christmas'";
       if(!html.includes(before))throw new Error('季節の切りかえが みつからない');
       html=html.replace(before,"const now='valentine'");
+    }
+    // LINEなどに リンクを送ったときの 題名と画像
+    const card={'index.html':'','valentine/index.html':'valentine/'}[relative(out,path)];
+    if(card!==undefined){
+      html=html.replace(/<meta (?:property="og:|name="(?:twitter:|description"))[^>]*>\n?/g,'').replace(/<title>[^<]*<\/title>/,m=>(card?m:`<title>${CARD.title}</title>`)+
+        `<meta name="description" content="${CARD.text}"><meta property="og:type" content="website"><meta property="og:site_name" content="うさぽん"><meta property="og:title" content="${CARD.title}"><meta property="og:description" content="${CARD.text}"><meta property="og:url" content="${SITE+card}"><meta property="og:image" content="${SITE}valentine/ogp-valentine.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="お城の舞踏会ホールに ならぶ 3羽のピヨちゃん"><meta name="twitter:card" content="summary_large_image">`);
+      if(!html.includes('ogp-valentine.jpg')||html.includes('ogp-christmas'))throw new Error('リンクのカードを 変えられない: '+path);
     }
     await writeFile(path,html);pages++;
   }
