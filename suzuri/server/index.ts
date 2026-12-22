@@ -1,8 +1,8 @@
 // Supabase に置くのは このファイルだけ。中身は usapon-machi の 決まった版（コミット）から読む。
 // 直したら：コミットして push → 下の2か所の版を その番号に替えて（__COMMIT__）→ omamori-goods を置きなおす。
-import {serve,suzuriWith,dbWith} from 'https://cdn.jsdelivr.net/gh/usapon-jp/usapon-machi@__COMMIT__/suzuri/server/main.js';
+import {serve,suzuriWith,dbWith} from 'https://raw.githubusercontent.com/usapon-jp/usapon-machi/__COMMIT__/suzuri/server/main.js';
 import {Resvg,initWasm} from 'npm:@resvg/resvg-wasm@2.6.2';
-const HOME='https://cdn.jsdelivr.net/gh/usapon-jp/usapon-machi@__COMMIT__/';
+const HOME='https://raw.githubusercontent.com/usapon-jp/usapon-machi/__COMMIT__/';
 const get=async(url:string)=>{const r=await fetch(url);if(!r.ok)throw new Error(`${r.status} ${url}`);return new Uint8Array(await r.arrayBuffer());};
 const env=(name:string)=>Deno.env.get(name)??'';
 let ready:Promise<void>|null=null;

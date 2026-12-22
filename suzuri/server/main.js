@@ -1,6 +1,6 @@
 // お守りをグッズにする受付。Supabase の Edge Function（omamori-goods）で動く。README.md を先に読む。
 //   POST {design,variant} → {status:'done',url,image,price,title,rehearsal}
-//                        ／ {status:'closed'|'full'|'busy'|'invalid'|'error'}
+//                        ／ {status:'closed'|'full'|'busy'|'heavy'|'invalid'|'error'}
 // 鍵（SUZURI_API_KEY）は Supabase のひみつの場所にだけ置く。このファイルにも画面にも書かない。
 import {titleOf} from '../../omamori/parts.js';
 import {buildMaterial,PRICE} from '../goods.js';
@@ -24,7 +24,7 @@ export function serve({db,read,resvg,suzuri,salt}){
     }catch(error){console.log('invalid',error.message);return answer('invalid');}
     try{
       const day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10),title=titleOf(design);
-      const visitor=await hash(salt+day+(request.headers.get('x-forwarded-for')??'').split(',')[0].trim());
+      const visitor=await hash(salt+day+(request.headers.get('cf-connecting-ip')??request.headers.get('x-forwarded-for')??''));
       key=await hash({design,variant});
       // 受付は1つずつ。同じお守りが もうあれば、それを返す（二重に作らない）
       const ticket=await db('omamori_goods_claim',{p_hash:key,p_title:title,p_variant:variant,p_design:design,p_visitor:visitor});
@@ -42,7 +42,7 @@ export function serve({db,read,resvg,suzuri,salt}){
       console.error('goods',error.message);
       // SUZURI が はっきり断った時だけ やりなおせる。返事が来なかった時は、もう作られているかもしれないので止めておく
       if(mode&&!error.unsure)await db('omamori_goods_finish',{p_hash:key,p_mode:mode,p_status:'failed',p_note:error.message.slice(0,200)}).catch(()=>{});
-      return answer('error');
+      return answer(error.heavy?'heavy':'error');
     }
   };
 }

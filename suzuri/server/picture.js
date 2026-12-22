@@ -1,6 +1,6 @@
 // 作品 → 入稿する PNG（737×1162px）。絵は omamori/draw.js、筆は pen.js、PNG にするのは resvg。
 // resvg は webp を読めないので、スタンプは server/stamps/ の PNG（omamori/stamps/ と同じ絵）を使う。
-import {drawImage,pictures,W,H} from '../../omamori/draw.js';
+import {drawImage,pictures,sizeOf,W,H} from '../../omamori/draw.js';
 import {STAMPS} from '../../omamori/parts.js';
 import {Pen} from './pen.js';
 export const base64=bytes=>{let text='';for(let i=0;i<bytes.length;i+=32768)text+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(text);};
@@ -13,6 +13,9 @@ export async function toSvg(design,read){
     const bytes=await read(`suzuri/server/stamps/${id}.png`),[width,height]=size(bytes);
     pictures.set(id,{width,height,href:'data:image/png;base64,'+base64(bytes)});
   }));
+  // 受付が使える計算は1回2秒まで。画面いっぱいのスタンプは1つ0.1秒ほど かかるので、広さで止める
+  const area=design.layers.filter(layer=>layer.kind==='stamp').reduce((sum,layer)=>{const [w,h]=sizeOf(layer);return sum+Math.min(1,w*h*layer.scale**2/(W*H));},0);
+  if(area>7)throw Object.assign(new Error('大きなスタンプが多すぎる'),{heavy:true});
   const pen=new Pen(W,H);drawImage(pen,design);return pen.svg();
 }
 let font=null;

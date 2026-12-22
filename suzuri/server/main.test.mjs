@@ -49,6 +49,10 @@ test('断られたら やりなおせる。返事がない時は 二重に作ら
   await lost.post({design:good(),variant:9246});assert.deepEqual(statuses(lost.calls),['sent']);
   await assert.rejects(suzuriWith('')({}),/SUZURI_API_KEY/);
 });
+test('大きなスタンプだらけは 時間が足りないので断る',async()=>{
+  const d=desk(),design=good();design.layers=Array.from({length:24},()=>({kind:'stamp',id:'piyo',x:368,y:600,scale:2.6,rot:0}));
+  assert.equal((await (await d.post({design,variant:9246})).json()).status,'heavy');assert.equal(d.sent.length,0);
+});
 test('同じ見た目は同じ物になる（ひもと、余分な回転は数えない）',()=>{
   const a=good(),b=good();b.cord='shiro';b.layers[1].rot-=Math.PI*2;
   assert.deepEqual(cleanDesign(a),cleanDesign(b));
