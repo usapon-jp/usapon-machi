@@ -3,17 +3,18 @@ import {T,seeded} from './kit.js';
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')];};
 const tex=c=>{const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;};
 const heart=(x,cx,cy,s)=>{x.beginPath();x.moveTo(cx,cy+s);x.bezierCurveTo(cx-s*1.5,cy-s*.1,cx-s*.9,cy-s*1.15,cx,cy-s*.35);x.bezierCurveTo(cx+s*.9,cy-s*1.15,cx+s*1.5,cy-s*.1,cx,cy+s);x.closePath();};
-// 平面ピヨちゃん。もとは うさぽんの スタンプ絵（assets/ending/piyo.png）の形: 横長の頭・はなれた目・まるい おなか・3本ゆび
+// 平面ピヨちゃん。フミオさんの ピヨちゃん三面図（正面）を測って なぞった形: 下ぶくれの頭・小さな目とくちばし・肩から下がる手・まるい足
 // draw(部品名) が 塗りを引きうける。s=1 で 高さ 約200
 export function flatPiyo(x,cx,cy,s,draw,{heart:hold=true,ribbon=false,feet=true}={}){
-  const E=(u,v,a,b,r,n)=>{x.beginPath();x.ellipse(cx+u*s,cy+v*s,a*s,b*s,r,0,7);draw(n);};
-  if(feet)for(const k of [-1,1])for(const t of [-1,1,0])E(k*34+t*12,96+(t?0:4),9,10,t*.3,'foot');
-  x.beginPath();x.moveTo(cx-60*s,cy+2*s);x.bezierCurveTo(cx-100*s,cy+40*s,cx-98*s,cy+94*s,cx,cy+94*s);x.bezierCurveTo(cx+98*s,cy+94*s,cx+100*s,cy+40*s,cx+60*s,cy+2*s);x.closePath();draw('body');
-  x.beginPath();x.moveTo(cx-86*s,cy-34*s);x.bezierCurveTo(cx-86*s,cy-116*s,cx+86*s,cy-116*s,cx+86*s,cy-34*s);x.bezierCurveTo(cx+86*s,cy+22*s,cx-86*s,cy+22*s,cx-86*s,cy-34*s);x.closePath();draw('head');
-  for(const k of [-1,1])E(k*41,-37,7,8.5,0,'eye');E(0,-32,19,10.5,0,'beak');
-  if(hold){heart(x,cx,cy+44*s,33*s);draw('heart');}
-  for(const k of [-1,1])E(k*(hold?56:82),hold?42:34,hold?29:30,hold?15:15,hold?k*.5:k*-.75,'wing');
-  if(ribbon){for(const k of [-1,1])E(46+k*21,-96,22,13,k*.45,'ribbon');E(46,-95,8,8,0,'knot');}
+  const X=u=>cx+u*s,Y=v=>cy+v*s,E=(u,v,a,b,r,n)=>{x.beginPath();x.ellipse(X(u),Y(v),a*s,b*s,r,0,7);draw(n);};
+  const path=(n,p)=>{x.beginPath();x.moveTo(X(p[0][0]),Y(p[0][1]));for(const q of p.slice(1))x.bezierCurveTo(X(q[0]),Y(q[1]),X(q[2]),Y(q[3]),X(q[4]),Y(q[5]));x.closePath();draw(n);};
+  if(feet)for(const k of [-1,1])E(k*28.5,88,14.5,7.6,0,'foot');
+  if(!hold)for(const k of [-1,1])path('wing',[[k*34,6],[k*52,8,k*70,26,k*76,38],[k*81,50,k*68,57,k*58,50],[k*46,42,k*38,28,k*34,6]]);
+  path('body',[[-37,2],[-46,22,-57,38,-57,56],[-57,79,-32,87,0,87],[32,87,57,79,57,56],[57,38,46,22,37,2]]);
+  if(hold){heart(x,X(0),Y(48),29*s);draw('heart');for(const k of [-1,1])path('wing',[[k*43,12],[k*60,18,k*65,37,k*53,49],[k*43,58,k*24,60,k*20,51],[k*18,43,k*31,42,k*36,35],[k*41,28,k*38,18,k*43,12]]);}
+  path('head',[[-72,-27],[-68,-66,-44,-104,0,-104],[44,-104,68,-66,72,-27],[73,-5,54,9,30,9],[10,9.5,-10,9.5,-30,9],[-54,9,-73,-5,-72,-27]]);
+  for(const k of [-1,1])E(k*28.5,-35,5.3,5.9,0,'eye');E(0,-30,12.8,6.7,0,'beak');
+  if(ribbon){for(const k of [-1,1])E(36+k*17,-91,18,11,k*.45+.35,'ribbon');E(36,-90,7,7,0,'knot');}
 }
 export function glass(kind=0){
   const W=512,H=1152,[c,x]=cv(W,H),R=seeded(11+kind);
@@ -27,13 +28,13 @@ export function glass(kind=0){
   const leaf=(u,v,s,a)=>{x.save();x.translate(u,v);x.rotate(a);x.beginPath();x.moveTo(0,0);x.quadraticCurveTo(s*.6,-s*.5,s*1.3,0);x.quadraticCurveTo(s*.6,s*.5,0,0);pane('#5fae72',4);x.restore();};
   const berry=(u,v,s)=>{x.beginPath();x.moveTo(u,v+s);x.bezierCurveTo(u-s*1.2,v+s*.2,u-s,v-s*.7,u,v-s*.6);x.bezierCurveTo(u+s,v-s*.7,u+s*1.2,v+s*.2,u,v+s);pane('#ea1f42',5);x.fillStyle='#ffe19a';for(let i=0;i<9;i++){x.beginPath();x.ellipse(u+((i%3)-1)*s*.38,v+(((i/3)|0)-.8)*s*.38,3,5,0,0,7);x.fill();}leaf(u,v-s*.6,s*.6,-.5);leaf(u,v-s*.6,s*.6,-2.6);};
   // まんなかの丸
-  x.beginPath();x.arc(cx,cy,196,0,7);pane(kind%3===1?'#ffd98a':'#ffb95c',10);for(let i=0;i<16;i++){const a=i/16*Math.PI*2;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(a)*196,cy+Math.sin(a)*196);lead(3);}
+  x.beginPath();x.arc(cx,cy,196,0,7);pane(['#a884dd','#ffd98a','#ee6c92'][kind%3],10);for(let i=0;i<16;i++){const a=i/16*Math.PI*2;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(a)*196,cy+Math.sin(a)*196);lead(3);}
   if(kind%3===1){ // チョコの お城
     x.beginPath();x.rect(cx-92,cy-20,184,140);pane('#a75a34');for(const k of [-1,0,1]){const w=k?52:70,h=k?120:180;x.beginPath();x.rect(cx+k*84-w/2,cy+120-h,w,h);pane(k?'#8b4526':'#c47a4c');x.beginPath();x.moveTo(cx+k*84-w*.68,cy+120-h);x.lineTo(cx+k*84,cy+50-h);x.lineTo(cx+k*84+w*.68,cy+120-h);x.closePath();pane('#e8305c');}
     heart(x,cx,cy+66,26);pane('#ff6d92');
   }else{ // 赤いハートを だいた ひよこ
-    const c={foot:['#ff8a2a',6],body:['#ffc21f',9],head:['#ffd23f',9],eye:['#3a1408',0],beak:['#ff7a1f',5],heart:['#e3103a',8],wing:['#ffb514',7],ribbon:['#e0335f',6],knot:['#a90f33',5]};
-    flatPiyo(x,cx,cy+2,1.5,n=>{x.fillStyle=c[n][0];x.fill();if(c[n][1])lead(c[n][1]);},{ribbon:kind===2});
+    const c={foot:['#ff8a2a',6],body:['#ffcb1c',8],head:['#ffdd2e',8],eye:['#1c0d0a',0],beak:['#ff8a1c',4],heart:['#e3103a',8],wing:['#ffb514',7],ribbon:['#e0335f',6],knot:['#a90f33',5]};
+    flatPiyo(x,cx,cy+11,1.72,n=>{x.fillStyle=c[n][0];x.fill();if(c[n][1])lead(c[n][1]);},{ribbon:kind===2});
   }
   for(let i=0;i<14;i++){const a=i/14*Math.PI*2;if(i%2)rose(cx+Math.cos(a)*222,cy+Math.sin(a)*222,30,'#e5426b');else{leaf(cx+Math.cos(a)*205,cy+Math.sin(a)*205,34,a+.6);leaf(cx+Math.cos(a)*205,cy+Math.sin(a)*205,34,a-.6);}}
   berry(cx,150,58);berry(cx-110,H-190,50);berry(cx+110,H-190,50);heart(x,cx,H-170,62);pane('#f2416e',7);heart(x,cx-140,310,34);pane('#ff6d92');heart(x,cx+140,310,34);pane('#ff6d92');rose(80,H-70,42,'#e5426b');rose(W-80,H-70,42,'#e5426b');rose(cx,H-62,36,'#e5426b');
@@ -67,8 +68,8 @@ export function icing(text='',{w=1024,h=640,base='#4a2012',piyo=true,face=false,
   const line=(q,col,l)=>{q.lineCap=q.lineJoin='round';q.strokeStyle=col;q.lineWidth=l;q.stroke();};
   // ふちの しぼり
   const m=h*.07,edge=(q,f)=>{const n=Math.round((w+h)/38);for(const [ax,ay,bx,by] of [[m,m,w-m,m],[w-m,m,w-m,h-m],[w-m,h-m,m,h-m],[m,h-m,m,m]]){const k=Math.round(Math.hypot(bx-ax,by-ay)/34);for(let i=0;i<k;i++){q.beginPath();q.arc(ax+(bx-ax)*i/k,ay+(by-ay)*i/k,h*.021,0,7);q.fillStyle=f;q.fill();}}};if(!face){edge(x,'#fff1dc');edge(y,'#fff');}
-  if(piyo){const C={foot:'#ff9a45',body:'#ffcf3a',head:'#ffd955',eye:'#3a1408',beak:'#ff8a35',heart:'#e8274c',wing:'#ffc22a',ribbon:'#f27a98',knot:'#d93d62'},H={foot:'#ccc',body:'#c8c8c8',head:'#e2e2e2',eye:'#fff',beak:'#fff',heart:'#fff',wing:'#f4f4f4',ribbon:'#fff',knot:'#fff'};
-    const o=face?[w/2,h*.62,h*.0062]:[text?w*.225:w/2,h*.53,h*.0031];for(const [q,col,lc] of [[x,C,'#6a3018'],[y,H,'#777']])flatPiyo(q,...o,n=>{line(q,lc,n==='eye'?0.01:h*.012);q.fillStyle=col[n];q.fill();},{ribbon,heart:!face,feet:!face});}
+  if(piyo){const C={foot:'#ff9a45',body:'#ffd02e',head:'#ffdf45',eye:'#24100a',beak:'#ff8a35',heart:'#e8274c',wing:'#ffc22a',ribbon:'#f27a98',knot:'#d93d62'},H={foot:'#ccc',body:'#c8c8c8',head:'#e2e2e2',eye:'#fff',beak:'#fff',heart:'#fff',wing:'#f4f4f4',ribbon:'#fff',knot:'#fff'};
+    const o=face?[w/2,h*.66,h*.0056]:[text?w*.225:w/2,h*.53,h*.0031];for(const [q,col,lc] of [[x,C,'#6a3018'],[y,H,'#777']])flatPiyo(q,...o,n=>{line(q,lc,n==='eye'?0.01:h*.012);q.fillStyle=col[n];q.fill();},{ribbon,heart:!face,feet:!face});}
   if(text){const L=text.split('\n'),u=piyo?w*.675:w/2,fs=Math.min(h*.22,(piyo?w*.5:w*.84)/Math.max(...L.map(t=>t.length)));for(const [q,col] of [[x,'#fff4e2'],[y,'#fff']]){q.font=`900 ${fs}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`;q.textAlign='center';q.textBaseline='middle';q.lineJoin='round';L.forEach((t,i)=>{const v=h/2+(i-(L.length-1)/2)*fs*1.3;q.fillStyle=q.strokeStyle=col;q.lineWidth=fs*.05;q.strokeText(t,u,v);q.fillText(t,u,v);});}}
   const [e,z]=cv(w,h);z.filter=`blur(${Math.max(2,h*.006)}px)`;z.drawImage(d,0,0);const b=new T.CanvasTexture(e);b.anisotropy=4;return {map:tex(c),bump:b};
 }
