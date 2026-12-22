@@ -9,7 +9,8 @@ const HOSTS=[
   {id:'shoot',name:'シルクハットの ショコラ',wear:'silk',x:12.9,z:-79.9,action:'ショコラと しょうぶする',hint:'商店街の 入口に\nシルクハットの ショコラが いるよ',line:'ごきげんよう。チョコ水鉄砲で うでくらべは いかが？ かったら チョコを さしあげよう。',again:'うでが なるね。もう一戦 どうだい？'},
   {id:'dance',name:'うたひめ マカロン',wear:'lilac',x:14.7,z:-119.9,action:'マカロンと おどる',hint:'お城の前の 広場で\nマカロンが うたってるよ',line:'ダンスバトル、しよっ！ リズムに のれたら チョコを あげるっ♪',again:'アンコール？ いいよ、もういっかい！'}];
 const DOOR={x:castle.x,z:-123.35};
-export function createValentine({scene,camera,player,walkHeight,hud,hintTrail,showHintBanner,clearHint,free,otherAction}){
+export function createValentine({scene,camera,player,walkHeight,hud,outfit,hintTrail,showHintBanner,clearHint,free,otherAction}){
+  if((save.get().outfits??[]).length)outfit?.show(true); // お城でもらった お洋服
   const root=new T.Group();root.name='Valentine village';scene.add(root);const N=window.VillageNewYear,sfx=k=>window.WinterAudio?.sfx?.(k);
   const conf=createConfetti(scene,160),sparks=createSparks(scene,{max:160});
   /* かざり */

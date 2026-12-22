@@ -1,4 +1,5 @@
 // ③ チョコリズムダンス。曲の時計ですべてが動く（音符・カメラ・ふりつけ・照明）。れんぞくが つづくほど 派手になる。
+import {dressMe} from './outfits.js';
 import {T,createStage,makePiyo,createBlobs,createSparks,createConfetti,berryGeo,berryMat,heartGeo,mat,chocoMat,glowTex,prop,COL,clamp,lerp,smooth,damp,rnd,pick,seeded,calm,save,query,$} from './kit.js';
 import {audio,sfx,playTune,playFile} from './audio.js';
 import {icing} from './art.js';
@@ -60,7 +61,7 @@ export default async function(){
   const sparks=createSparks(scene,{max:900}),conf=createConfetti(scene,300),blobs=createBlobs(scene,{max:260,floor:()=>0});
 
   /* おどる子: ピヨ・勝負相手のマカロン・うしろの2羽 */
-  const me=await makePiyo({height:2,wear:save.get().tiara?'tiara':'bowtie'}),you=await makePiyo({height:1.8,wear:'lilac'}),b1=await makePiyo({height:1.45,wear:'ribbon'}),b2=await makePiyo({height:1.45,wear:'silk'});
+  const me=dressMe(await makePiyo({height:2}),'bowtie'),you=await makePiyo({height:1.8,wear:'lilac'}),b1=await makePiyo({height:1.45,wear:'ribbon'}),b2=await makePiyo({height:1.45,wear:'silk'});
   const team=[me,you,b1,b2],home=[[-1.35,1.6],[1.45,1.4],[-3.8,-1.5],[3.8,-1.5]];team.forEach((P,i)=>{P.root.position.set(home[i][0],0,home[i][1]);scene.add(P.root);});
   const shad=glowTex();const shs=team.map(P=>{const m=new T.Mesh(new T.PlaneGeometry(P.height*1.1,P.height*1.1),new T.MeshBasicMaterial({map:shad,color:0,transparent:true,opacity:.6,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.02;scene.add(m);return m;});
   // ふりつけ: b=拍（小数つき）。a=はずみ

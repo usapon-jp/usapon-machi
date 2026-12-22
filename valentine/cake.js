@@ -1,4 +1,5 @@
 // ① 巨大ケーキ転がり。らせんの道（とい の形）を、重さ・遠心力・ジャンプのある玉で ころがる。
+import {putOn,wearing} from './outfits.js';
 import {T,createStage,makePiyo,createBlobs,createSplats,createSparks,createConfetti,swirlGeo,berryGeo,berryMat,heartGeo,paint,mat,chocoMat,glowTex,load,COL,clamp,lerp,smooth,damp,rnd,seeded,calm,save,query,$} from './kit.js';
 import {audio,sfx,playTune} from './audio.js';
 import {topBar,versus,card,countdown,toast,result,hint,floatAt,wait} from './ui.js';
@@ -143,7 +144,7 @@ export default async function(){
     const P=await makePiyo({height:1,wear,choco:true}),ball=new T.Group();P.root.position.y=-.5;ball.add(P.root);scene.add(ball);
     return {P,ball,s:0,x:0,v:0,vx:0,h:0,vh:0,r:.62,q:new T.Quaternion(),air:0,stuck:[],flash:0,squash:0,sv:0};
   }
-  const me=await makeBall(save.get().tiara?'tiara':null),you=await makeBall('ribbon');
+  const me=await makeBall(null),you=await makeBall('ribbon');putOn(me.P,{head:wearing().head});
   const hud=topBar({title:'巨大ケーキ転がり'}),vs=versus(hud,{you:'ココ',icon:'berry'});
   let state='menu',tune=null,tx=0,score=0,rivalScore=0,goalRival=0,t=0,cam={p:new T.Vector3(),l:new T.Vector3()},hurt=0,slow=1,fly=null,combo=0,comboT=0,growth=0,starts=0;
   const o1=at(0),o2=at(0),o3=at(0),v=new T.Vector3(),q=new T.Quaternion(),dummy=new T.Object3D();

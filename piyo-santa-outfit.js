@@ -323,6 +323,11 @@ export function createSantaOutfit(body){
     const definition=lookById(key);
     if(!definition)throw new Error(`Unknown look ${key}`);
     const loaded={objects:[],pop:[],rigid:[]};
+    if(definition.build){ // その場で形を作る服（バレンタインの舞踏会）
+      let skin;avatar.traverse(o=>{if(o.isSkinnedMesh&&o.name==='piyo'||!skin&&o.isSkinnedMesh)skin=o;});
+      loaded.objects.push(...await definition.build(skin));
+      return loaded;
+    }
     for(const part of definition.parts){
       const url=new URL(`./assets/piyo-outfit/${part.file}`,import.meta.url);
       const {scene}=await loader.loadAsync(url.href);

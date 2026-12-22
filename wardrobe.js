@@ -11,8 +11,11 @@
      icon は画面の絵（cape/scarf/antlers/hood/lop、なければ cape）。hat:true なら いつものサンタ帽もかぶる。tint は布の色をぬりかえる（{材料の名前: 色}）。
    - temp:true は 仮の服（いまは なし）。 */
 
+import {LOOKS as BALL_LOOKS} from './valentine/outfit-list.js';
 const OWNED_KEY='usapon-winter-wardrobe-v1';
-const WEAR_KEY='usapon-winter-cape';
+// バレンタインの村では 着ている服の記録を 分ける（クリスマス・お正月の服は そのまま）
+const VALENTINE=window.VillageNewYear?.season==='valentine', SAVE=VALENTINE?'usapon-valentine-village-':'usapon-winter-';
+const WEAR_KEY=SAVE+'cape';
 
 export const LOOKS=[
   {id:'santa',name:'サンタケープ',hat:true,swatch:'#c52636',parts:[{file:'santa-cape-wing-follow.glb'}]},
@@ -39,6 +42,9 @@ if(NEW_YEAR)LOOKS.push(
     parts:[{file:'newyear/hachimaki.glb',mount:'head'}]},
   {id:'ny-ume',name:'うめの かみかざり',newyear:true,hat:false,icon:'antlers',swatch:'#ee8fa2',
     parts:[{file:'newyear/ume.glb',mount:'head'}]});
+// バレンタインの 舞踏会のお洋服（valentine/outfits.js）。お城で 踊りの勝負に かつと もらえる
+if(VALENTINE)LOOKS.push(...BALL_LOOKS.map(({id,name,colors})=>({id:'vt-'+id,name,ball:id,hat:false,swatch:'#'+colors[0].toString(16).padStart(6,'0'),card:`./valentine/assets/wear/${id}.jpg`,
+  build:async mesh=>{const {buildClothes,buildHead}=await import('./valentine/outfits.js');return [...buildClothes(mesh,id),...buildHead(mesh,id)];}})));
 export const lookById=id=>LOOKS.find(look=>look.id===id);
 export const tailorLooks=()=>LOOKS.filter(look=>look.price!==undefined);
 
@@ -49,6 +55,7 @@ function bought(){
 export function owns(id){
   const look=lookById(id);
   if(!look)return false;
+  if(look.ball){try{return !!JSON.parse(localStorage.getItem('usapon-valentine-v1')).outfits?.includes(look.ball);}catch{return false;}}
   if(look.newyear)return NEW_YEAR.read('outfits-v1',[]).includes(id);
   if(look.price===undefined)return seasonOwns('santa-outfit'); // サンタ・トナカイは「ぽんっ！」でもらう
   return bought().includes(id);
@@ -60,13 +67,15 @@ export function wornId(){
   if(NEW_YEAR)return id&&owns(id)?id:ownedLooks()[0]?.id??'santa';
   return id&&lookById(id)&&(id==='santa'||id==='reindeer'||owns(id))?id:'santa';
 }
-export function saveWorn(id){try{localStorage.setItem(WEAR_KEY,id);}catch{}}
+export function saveWorn(id){try{localStorage.setItem(WEAR_KEY,id);}catch{}ballWear(lookById(id)?.ball);}
+// バレンタイン: 村で きがえたら、お城と ミニゲームでも おなじ服にする
+function ballWear(id){if(!VALENTINE||id===undefined)return;try{const s=JSON.parse(localStorage.getItem('usapon-valentine-v1'))??{};s.wear={clothes:id,head:id};localStorage.setItem('usapon-valentine-v1',JSON.stringify(s));}catch{}}
 // ぬぐ・ぼうしを とる（どちらも usapon-winter- で始まるので「はじめからやり直す」で消える。前の保存データはそのまま使える）
-const BARE_KEY='usapon-winter-bare', HAT_OFF_KEY='usapon-winter-hat-off';
+const BARE_KEY=SAVE+'bare', HAT_OFF_KEY=SAVE+'hat-off';
 const flag=key=>{try{return localStorage.getItem(key)==='1';}catch{return false;}};
 const setFlag=(key,on)=>{try{if(on)localStorage.setItem(key,'1');else localStorage.removeItem(key);}catch{}};
 export const isBare=()=>flag(BARE_KEY);          // 服を ぜんぶ ぬいでいる（ケープ・マフラー・フード など）
-export const saveBare=on=>setFlag(BARE_KEY,on);
+export const saveBare=on=>{setFlag(BARE_KEY,on);if(on)ballWear(null);};
 export const isHatOff=()=>flag(HAT_OFF_KEY);     // サンタぼうしを とっている
 export const saveHatOff=on=>setFlag(HAT_OFF_KEY,on);
 

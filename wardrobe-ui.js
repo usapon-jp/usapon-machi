@@ -15,7 +15,7 @@ const ICONS={
 ICONS.hat=c=>`<path fill="${c}" ${INK} d="M5 16.5c.4-6 2.8-11 7.6-12.4 2.6 3 3.6 7.4 3.4 12.4Z"/><path fill="#fff6e8" ${INK} d="M3.5 16.5h17v3.6h-17Z"/><circle cx="13.5" cy="4.4" r="2" fill="#fff6e8" ${INK}/>`;
 ICONS.bare=()=>`<path fill="none" stroke="#8d6d74" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="2.4 2.6" d="M8 4.5h8l4.5 13.3c-2.4 1.6-5.1 2.1-8.5 2.1s-6.1-.5-8.5-2.1L8 4.5Z"/>`;
 const lookIcon=look=>`<svg viewBox="0 0 24 24" aria-hidden="true">${(ICONS[look.icon]??ICONS.cape)(look.swatch)}</svg>`;
-const cardSrc=id=>`./assets/piyo-outfit/cards/${id}.jpg`;
+const cardSrc=id=>LOOKS.find(look=>look.id===id)?.card??`./assets/piyo-outfit/cards/${id}.jpg`;
 const coinIcon='<i class="wd-coin" aria-hidden="true"></i>';
 
 export function createWardrobeUI({hud,outfit}){

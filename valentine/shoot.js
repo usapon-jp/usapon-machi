@@ -1,4 +1,5 @@
 // ② チョコ水鉄砲。指でねらって 撃ちつづける。チョコの粒は 本当に とんで、当たったところから とろっと広がる。
+import {dressMe} from './outfits.js';
 import {T,createStage,makePiyo,createBlobs,createSplats,createSparks,createConfetti,swirlGeo,berryGeo,berryMat,heartGeo,merge,tint,paint,mat,chocoMat,chocoate,glowTex,load,prop,bow,COL,clamp,lerp,smooth,damp,rnd,pick,seeded,calm,save,query} from './kit.js';
 import {sfx,playTune} from './audio.js';
 import {topBar,versus,card,countdown,toast,result,hint,floatAt,wait} from './ui.js';
@@ -72,7 +73,7 @@ export default async function(){
   const gun=(color)=>{const g=new T.Group(),m=mat(color,.25),w=mat(0xfff0dc,.35),c=chocoMat();
     const tank=new T.Mesh(new T.CapsuleGeometry(.2,.34,8,18),new T.MeshPhysicalMaterial({color:0x7a3a1e,roughness:.06,clearcoat:1,transparent:true,opacity:.93}));tank.rotation.x=Math.PI/2;tank.position.set(0,.23,-.04);const b=new T.Mesh(new T.CapsuleGeometry(.12,.55,6,16),m);b.rotation.x=Math.PI/2;b.position.z=.12;
     const n=new T.Mesh(new T.CylinderGeometry(.065,.11,.28,16),w);n.rotation.x=Math.PI/2;n.position.z=.58;const r=new T.Mesh(new T.TorusGeometry(.1,.035,8,20),mat(COL.gold,.2,{metalness:.7}));r.position.z=.72;const h=new T.Mesh(heartGeo(.13,.5),mat(COL.berry,.2));h.position.set(.13,.02,.05);h.rotation.y=Math.PI/2;const gr=new T.Mesh(new T.CapsuleGeometry(.07,.17,5,10),m);gr.position.set(0,-.17,-.1);gr.rotation.x=.3;g.add(tank,b,n,r,h,gr);return g;};
-  const me=await makePiyo({height:1.75,wear:save.get().tiara?'tiara':null}),you=await makePiyo({height:1.75,wear:'silk'});
+  const me=dressMe(await makePiyo({height:1.75})),you=await makePiyo({height:1.75,wear:'silk'});
   const slots=()=>stage.portrait?[-.75,1.35]:[-1.7,2.7];const guns=[gun(COL.pink),gun(0x8a5bc0)];
   [me,you].forEach((P,i)=>{P.root.position.set(slots()[i],0,4.7);P.root.rotation.y=Math.PI;scene.add(P.root);scene.add(guns[i]);});
   stage.onsize=()=>[me,you].forEach((P,i)=>P.root.position.x=slots()[i]);
