@@ -3,7 +3,7 @@
 # 1目もり = 見本画の 100px。y が上、z が前。うさぎの足もとが y=0。
 import sys,math,os
 import numpy as np, bpy, openvdb
-from mathutils import Vector
+from mathutils import Vector,Matrix
 OUT=sys.argv[sys.argv.index('--')+1];os.makedirs(OUT,exist_ok=True)
 STONE=np.array([.60,.605,.60]);RED=(.60,.022,.026);GOLD=(.66,.40,.06);DARK=(.022,.022,.026);LINE=(.13,.13,.135)
 
@@ -142,6 +142,16 @@ def granite(n=256):
     g=.92+.012*grain(9)+.022*grain(2.0);g=np.where(grain(2.4)>2.3,g*.74,g);g=np.where(grain(2.4)<-2.3,g*1.08,g);g[:10,:10]=.92
     im=bpy.data.images.new('granite',n,n);im.pixels.foreach_set(np.dstack([np.clip(g,0,1)]*3+[np.ones((n,n))]).astype(np.float32).ravel());im.file_format='PNG';im.pack();return im
 
+def polished(n=128):
+    # 目: みがいた黒い石。上のほうが ぼんやり にぶく光り、ふちは くぼみの影（点の ハイライトは 描かない）
+    y,x=np.mgrid[0:n,0:n]/(n-1)*2-1;r=np.random.default_rng(5);k=np.fft.fftfreq(n);f=np.hypot(*np.meshgrid(k,k))
+    def grain(size):
+        a=np.fft.ifft2(np.fft.fft2(r.normal(size=(n,n)))*np.exp(-(f*size)**2)).real;return a/a.std()
+    g=.135+.045*y+.34*np.exp(-((x/.62)**2+((y-.40)/.44)**2)**1.15)
+    g*=1+.045*grain(1.6)+.05*grain(5);g=np.where(grain(2.2)>2.5,g*1.22,g)
+    g*=1-.72*np.clip((np.hypot(x,y+.05)-.80)/.18,0,1)
+    im=bpy.data.images.new('polished',n,n);im.pixels.foreach_set(np.dstack([g,g,g*1.05,np.ones((n,n))]).clip(0,1).astype(np.float32).ravel());im.file_format='PNG';im.pack();return im
+
 WANT=os.environ.get('ONLY','').split(',') # 片方だけ・見る向きだけ 作る時
 for mouth,name in ((0,'komausagi-un'),(1,'komausagi-a')):
     if WANT[0] not in ('',name[10:]):continue
@@ -149,17 +159,19 @@ for mouth,name in ((0,'komausagi-un'),(1,'komausagi-a')):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     MAT=bpy.data.materials.new('komausagi');MAT.use_nodes=True
     nt=MAT.node_tree;bs=next(n for n in nt.nodes if n.type=='BSDF_PRINCIPLED');at=nt.nodes.new('ShaderNodeVertexColor');at.layer_name='Color';tx=nt.nodes.new('ShaderNodeTexImage');tx.image=granite();nt.links.new(tx.outputs[0],bs.inputs['Base Color']);bs.inputs['Roughness'].default_value=.75
+    EYE=bpy.data.materials.new('eye');EYE.use_nodes=True;en=EYE.node_tree;eb=next(n for n in en.nodes if n.type=='BSDF_PRINCIPLED');et=en.nodes.new('ShaderNodeTexImage');et.image=polished();en.links.new(et.outputs[0],eb.inputs['Base Color']);eb.inputs['Roughness'].default_value=.45
     f=lambda p:stone(p,mouth)
     print('PROFILE',name,[(y,round(float(surface(face,0,y)),2)) for y in (4.9,4.6,4.4,4.2,4.0,3.8,3.6)])
     parts=[mesh('stone',f,(-2.9,.2,-3.0),(2.9,8.4,3.0),.036,10000,STONE),
         mesh('bib',bib,(-1.7,1.8,0),(1.7,3.7,2.5),.045,900,RED),mesh('collar',collar,(-2.1,3.0,-1.9),(2.1,3.9,1.9),.05,700,RED)]
     for s in (-1,1):
         # 目: 顔の丸みに そわせて はめこむ
-        x,y=s*1.02,5.10;ez=surface(f,x,y);e=.05;n=np.array([(surface(f,x-e,y)-surface(f,x+e,y))/(2*e),(surface(f,x,y-e)-surface(f,x,y+e))/(2*e),1.]);n[:2]*=.55;n/=np.linalg.norm(n)
-        eye=solid('primitive_uv_sphere_add','eye',(0,0,0),(.195,.235,.12),DARK,segments=20,ring_count=12)
+        x,y=s*.95,5.07;ez=surface(f,x,y);e=.05;n=np.array([(surface(f,x-e,y)-surface(f,x+e,y))/(2*e),(surface(f,x,y-e)-surface(f,x,y+e))/(2*e),1.]);n[:2]*=.55;n/=np.linalg.norm(n)
+        eye=solid('primitive_uv_sphere_add','eye',(0,0,0),(.188,.226,.13),(.92,.92,.92),segments=24,ring_count=14)
+        for l in eye.data.loops:v=eye.data.vertices[l.vertex_index].co;eye.data.uv_layers.active.data[l.index].uv=(v.x/.188*.49+.5,v.z/.226*.49+.5)
+        eye.data.materials.clear();eye.data.materials.append(EYE)
+        eye.data.transform(Matrix.Rotation(-s*.30,4,'Y')) # たまご形の 上を すこし内がわへ
         eye.rotation_euler=(-math.asin(n[1]),0,math.atan2(n[0],n[2]));eye.location=(x+n[0]*.045,-(ez+n[2]*.045),y+n[1]*.045);parts.append(eye)
-        glint=solid('primitive_uv_sphere_add','glint',(0,0,0),(.042,.042,.022),(.42,.42,.43),segments=10,ring_count=6)
-        glint.rotation_euler=eye.rotation_euler;glint.location=eye.location+eye.rotation_euler.to_matrix()@Vector((-.055,-.106,.095));parts.append(glint)
         for u in (-.15,.13):parts.append(tube('toe',[(s*(1.76+u)*FAT[0],NECK+(1.30+.055*k-NECK)*FAT[1]) for k in range(4)],.017,LINE,f))
         for u in (-.10,.10):parts.append(tube('finger',[(s*(1.17+u*.60)*FAT[0],NECK+(1.72+.06*k-NECK)*FAT[1]) for k in range(4)],.018,LINE,f))
     for l in MOUTH_LINES:parts.append(tube('line',l,.021,(.075,.075,.08),f,.012))
