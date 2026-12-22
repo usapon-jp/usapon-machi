@@ -233,25 +233,10 @@ function buildTorii(){
   return g;
 }
 
-function guardian(k,x,z,turn){
-  const s=Math.sin(turn),c=Math.cos(turn),at=(u,v)=>[x+u*c+v*s,z-u*s+v*c];
-  k.box(STONE,x,.24,z,.74,.48,.74,{ry:turn});k.box(PALE,x,.53,z,.84,.11,.84,{ry:turn});
-  const body=0xcfc7bd;
-  k.ball(body,x,.90,z,.27,.33,.26);
-  const [hx,hz]=at(0,.07);k.ball(body,hx,1.33,hz,.25,.225,.225);
-  for(const u of [-1,1]){
-    const [ex,ez]=at(u*.10,.02);k.ball(body,ex,1.68,ez,.068,.215,.05,{ry:turn,rz:-u*.12});
-    const [ix,iz]=at(u*.10,.063);k.ball(0xe0b3ae,ix,1.67,iz,.036,.15,.02,{ry:turn,rz:-u*.12});
-    const [yx,yz]=at(u*.095,.275);k.ball(INK,yx,1.36,yz,.024,.030,.016);
-    const [cx,cz]=at(u*.155,.235);k.ball(0xe6a49c,cx,1.295,cz,.036,.022,.018);
-    const [px,pz]=at(u*.13,.22);k.ball(body,px,.665,pz,.095,.08,.13,{ry:turn});
-  }
-  const [nx,nz]=at(0,.292);k.ball(0xb0767a,nx,1.315,nz,.021,.016,.014);
-  // 赤い まえかけ
-  const [bx,bz]=at(0,.085);
-  k.add(new T.CylinderGeometry(.215,.315,.30,18,1,true,-Math.PI*.42,Math.PI*.84),0xd13b39,bx,1.02,bz-.0,{ry:turn});
-  k.add(new T.TorusGeometry(.205,.03,8,22),0xf4e2b8,x,1.155,z,{rx:Math.PI/2});
-  const [gx,gz]=at(0,.295);k.ball(GOLD,gx,1.12,gz,.045);
+// 狛うさぎの 石の台。うさぎは props/komausagi-*.glb（tools/komausagi/build.py）
+const GUARDIANS=[['komausagi-a',2.05,-.22],['komausagi-un',-2.05,.22]];
+function guardianBase(k,x,turn){
+  k.box(STONE,x,.17,2.35,.96,.46,.90,{ry:turn});k.box(PALE,x,.43,2.35,1.08,.08,1.02,{ry:turn});
 }
 
 function buildShrine(){
@@ -323,7 +308,7 @@ function buildShrine(){
   for(let i=0;i<7;i++)k.box(0xb58352,-.45+i*.15,.95,1.38,.055,.05,.50);
   for(const side of [-1,1]){k.box(0x6f452a,side*.56,.66,1.38,.08,.52,.56);}
   // 石のうさぎ（こまうさぎ）
-  guardian(k,-2.05,2.35,.30);guardian(k,2.05,2.35,-.30);
+  for(const [,x,turn] of GUARDIANS)guardianBase(k,x,turn);
   // 石だんの はしの 雪
   for(let i=0;i<9;i++)for(const side of [-1,1])k.ball(SNOW,side*(2.36+.06*Math.sin(i*4)),.42,-1.6+i*.38,.20,.07+.02*(i%3),.24);
   group.add(k.build());
@@ -424,6 +409,8 @@ export function buildNewYearVillage({scene,walkHeight}){
         x:stall.x+u*Math.cos(stall.yaw)+.36*Math.sin(stall.yaw),z:stall.z-u*Math.sin(stall.yaw)+.36*Math.cos(stall.yaw),y:stall.y+1.0,height,yaw:stall.yaw})),
       ...gates.map(p=>put('kadomatsu',{...p,height:1.45,yaw:facing})),
       put('kagamimochi',{...shrinePoint(-.96,1.16),y:group.position.y+.54,height:.62,yaw:facing}),
+      // 右が 口をあけた「阿」、左が 口をとじた「吽」
+      ...GUARDIANS.map(([name,x,turn])=>put(name,{...shrinePoint(x,2.35),y:group.position.y+.46,height:1.52,yaw:facing+turn})),
       // うさぽんの絵の だるまうさぎ
       put('daruma-kotobuki',{...shrinePoint(1.02,1.16),y:group.position.y+.54,height:.62,yaw:facing-.15}),
       put('daruma-fuku',{...shrinePoint(-2.3,3.35),height:.86,yaw:facing+.22}).then(racer),
@@ -435,6 +422,7 @@ export function buildNewYearVillage({scene,walkHeight}){
       put('usagi-kite',{x:9.6,z:-69.6,y:ground(9.6,-69.6)+5.4,height:2.1,lean:-.25}).then(o=>{placed.kite=o;})
     ];
     for(const [i,p] of gates.entries())solid('kadomatsu'+i,p.x,p.z,0,.5,.5);
+    for(const [name,x,turn] of GUARDIANS){const p=shrinePoint(x,2.35);solid(name,p.x,p.z,facing+turn,1.05,1);}
     for(const side of [-1,1]){const p=shrinePoint(side*2.3,3.35);solid('daruma'+side,p.x,p.z,facing,.7,.6);}
     for(const [i,x] of [-2.45,2.45].entries())solid('gate'+i,x,-44.7,0,.6,.6);
     await Promise.allSettled(tasks);
