@@ -29,18 +29,18 @@ def torso(p):
     return join(ell(p,(0,1.46,-.14),(2.38,1.72,1.94)),ell(p,(0,2.80,-.10),(1.76,1.52,1.46)),.6)
 # 顔の線（正面から見た場所）。鼻の Y、上くちびるの まん中、にっこりの口
 U=np.linspace(0,1,8)
-MOUTH_LINES=[[(s*.19*u,4.74+.13*u) for u in U] for s in (-1,1)]+[[(0,4.74-.20*u) for u in U[::2]]]+[[(s*.60*u,4.54-.135*math.sin(u*math.pi*.86)+.02*u) for u in U] for s in (-1,1)]
-def gape(p):return np.maximum(ell(p,(0,4.40,1.96),(.315,.40,.42)),p[...,1]-4.53+.30*np.abs(p[...,0]))
+MOUTH_LINES=[[(s*.155*u,4.74+.11*u) for u in U] for s in (-1,1)]+[[(0,4.74-.17*u) for u in U[::2]]]+[[(s*.37*u,4.57-.095*math.sin(u*math.pi*.86)+.02*u) for u in U] for s in (-1,1)]
+def gape(p):return np.maximum(ell(p,(0,4.45,1.96),(.235,.285,.40)),p[...,1]-4.55+.30*np.abs(p[...,0]))
 def face(p):
     d=join(ell(p,(0,5.27,.10),(1.86,1.60,1.86)),ell(p,(0,4.38,.0),(1.92,1.07,1.66)),.55)
     # ふっくらした ほっぺ
-    for s in (-1,1):d=join(d,ell(p,(s*1.10,4.36,.16),(.99,.80,1.16)),.45)
-    # 下あごの お肉。口をあけた子は、下くちびるが 上くちびると ならぶくらい 前へ
-    d=join(d,ell(p,(0,3.98,1.38),(1.02,.52,.58)),.42)
-    if MOUTH:d=join(d,ell(p,(0,4.08,1.44),(.62,.36,.46)),.40)
+    for s in (-1,1):d=join(d,ell(p,(s*1.10,4.36,.16),(.99,.82,1.16)),.60)
+    # あごは ほっぺと ひとつづきの 丸い面。首ひもまで すき間なく つづき、下へ いくほど 後ろへ
+    d=join(d,ell(p,(0,3.98,.12),(1.74,.70,1.50)),.50)
+    d=join(d,ell(p,(0,4.22,1.00),(1.25,.60,.80)),.60)
     # 鼻と口は ひとつの なだらかな ふくらみ
     d=join(d,ell(p,(0,4.68,1.66),(.74,.42,.54)),.32)
-    for s in (-1,1):d=join(d,ell(p,(s*.27,4.63,1.96),(.38,.21,.29)),.24)
+    for s in (-1,1):d=join(d,ell(p,(s*.21,4.64,1.96),(.32,.20,.29)),.24)
     return join(d,ell(p,(0,4.89,2.09),(.19,.115,.17)),.12)
 def surface(f,x,y):
     z=np.linspace(3,.2,1401);return z[np.argmax(f(np.stack([np.full(1401,x),np.full(1401,y),z],-1))<0)]
@@ -55,7 +55,7 @@ def line(p):
     out[m]=d;return out
 def head(p,mouth):
     d=face(p)
-    if mouth:d=cut(d,gape(p),.07)
+    if mouth:d=cut(d,gape(p),.035)
     d=cut(d,line(p)-.045,.075)
     for s in (-1,1):
         # 耳は すこし後ろへ たおれて、くぼみは ななめ前の外がわ
@@ -81,9 +81,9 @@ def bib(p):
     side=np.abs(x)-1.30+.05*(y-2.3);low=2.06+.10*x*x-y
     return np.maximum(np.maximum(np.maximum(shell,side),low),np.maximum(y-3.45,.3-z))
 def collar(p):
-    x,y,z=p[...,0],p[...,1]-3.47+.12*p[...,2],p[...,2]-.02
+    x,y,z=p[...,0],p[...,1]-3.45+.12*p[...,2],p[...,2]-.02
     a=np.arctan2(z/1.50,x/1.74);e=np.stack([1.74*np.cos(a),1.50*np.sin(a)],-1)
-    return np.sqrt((x-e[...,0])**2+(z-e[...,1])**2+(y*.72)**2)-.135
+    return np.sqrt((x-e[...,0])**2+(z-e[...,1])**2+(y*.72)**2)-.115
 
 def mesh(name,f,lo,hi,h,faces,color):
     lo,hi=np.array(lo),np.array(hi);n=np.ceil((hi-lo)/h).astype(int)
@@ -111,7 +111,7 @@ def paint(o,color,f=None):
         ao=np.ones(len(p))
         for h,w in ((.12,.34),(.30,.40),(.65,.26)):ao-=w*np.clip(1-f(p+n*h)/h,0,1)
         c*=np.clip(ao,.35,1)[:,None]
-        if o.name.startswith('stone') and MOUTH:c*=(1-.72/(1+np.exp((gape(p)-.022)/.009)))[:,None]
+        if o.name.startswith('stone') and MOUTH:c*=(1-.72/(1+np.exp((gape(p)-.012)/.006)))[:,None]
         if o.name.startswith('stone'):c*=(1-.60*np.exp(-(line(p)/.050)**2))[:,None]
     a=o.data.color_attributes.new('Color','FLOAT_COLOR','POINT');a.data.foreach_set('color',np.c_[np.clip(c,0,1),np.ones(len(p))].astype(np.float32).ravel())
     # 石のつぶは 小さな絵を 6方向から はる。石ではない所は 無地の角（.92）を ひろう
@@ -162,7 +162,7 @@ for mouth,name in ((0,'komausagi-un'),(1,'komausagi-a')):
         glint.rotation_euler=eye.rotation_euler;glint.location=eye.location+eye.rotation_euler.to_matrix()@Vector((-.055,-.106,.095));parts.append(glint)
         for u in (-.15,.13):parts.append(tube('toe',[(s*(1.76+u)*FAT[0],NECK+(1.30+.055*k-NECK)*FAT[1]) for k in range(4)],.017,LINE,f))
         for u in (-.10,.10):parts.append(tube('finger',[(s*(1.17+u*.60)*FAT[0],NECK+(1.72+.06*k-NECK)*FAT[1]) for k in range(4)],.018,LINE,f))
-    for l in MOUTH_LINES:parts.append(tube('line',l,.024,(.075,.075,.08),f,.012))
+    for l in MOUTH_LINES:parts.append(tube('line',l,.021,(.075,.075,.08),f,.012))
     z=np.linspace(3,.2,561);bz=z[np.argmax(torso(squash(np.stack([np.full(561,0.),np.full(561,2.77),z],-1)))*.95<.17)]+.15
     parts+=[solid('primitive_uv_sphere_add','bell',(0,2.77,bz),(.33,.33,.33),GOLD,segments=18,ring_count=12),
         solid('primitive_torus_add','band',(0,2.82,bz),(1,1,1),(.86,.60,.16),major_radius=.33,minor_radius=.035,major_segments=20,minor_segments=6),
