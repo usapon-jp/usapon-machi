@@ -28,7 +28,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
   const fromGate=new URLSearchParams(location.search).get('from')==='gate';
   if(!fromGate&&!seasons.owns('halloween-visited'))seasons.grant('started-christmas');
   let storyResume=null;
-  try{storyResume=JSON.parse(localStorage.getItem(STORY_RESUME_KEY));}catch{}
+  if(!window.VillageNewYear)try{storyResume=JSON.parse(localStorage.getItem(STORY_RESUME_KEY));}catch{}
   function saveStoryStart(movie){
     const {x,z}=player.position;
     try{localStorage.setItem(STORY_RESUME_KEY,JSON.stringify({movie,x,z,yaw:player.rotation.y}));}catch{}
@@ -570,7 +570,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
       guideReady=true;
     }).catch(error=>{guideReady=true;console.warn('北門のいちごサンタ',error);});
   }
-  if(storyResume||!guideDone||!hasBroom||!seasons.owns('tree-grown')||!seasons.owns('coins-told')||inviteWaiting())ensureGuideLoaded();
+  if(!window.VillageNewYear&&(storyResume||!guideDone||!hasBroom||!seasons.owns('tree-grown')||!seasons.owns('coins-told')||inviteWaiting()))ensureGuideLoaded();
   else guideReady=true;
 
   // While Piyo practises, the Santa hops after her and keeps watching, beside her as the camera sees it

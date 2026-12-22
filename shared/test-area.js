@@ -26,7 +26,6 @@ function separate(name){
   });
   Object.defineProperty(window,name,{configurable:true,value:view});
 }
-// 本物の Proxy の対象が持つ関数（getItem など）は ownKeys に出さない決まりのため、対象は拡張可能な ふつうの物のまま使う
 separate('localStorage');separate('sessionStorage');
 
 if(window.IDBFactory){
@@ -47,6 +46,8 @@ addEventListener('storage',event=>{
     Object.defineProperty(copy,k,{value:v});
   dispatchEvent(copy);
 },true);
+// サービスワーカーと そのキャッシュは 本番と まざるので、テスト版では登録しない
+if('serviceWorker' in navigator)navigator.serviceWorker.register=()=>Promise.reject(new Error('test area'));
 window.USAPON_TEST_AREA=MARK;
 
 addEventListener('DOMContentLoaded',()=>{

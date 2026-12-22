@@ -227,7 +227,8 @@ export function createSantaOutfit(body){
   // unequip the cape or change the saved Santa hat preference.
   let berry=null,loadingBerry=null;
   const berryOn=()=>prizes.wearHat&&!failed.has('berry');
-  const hatPossible=()=>bare||!!look().hat;
+  // お正月の村には、サンタぼうしを まだ もらっていない人も くる
+  const hatPossible=()=>(bare||!!look().hat)&&(!window.VillageNewYear||window.VillageSeasons.owns('santa-outfit'));
   function loadBerry(){
     if(berry)return Promise.resolve(true);
     if(!loadingBerry)loadingBerry=strawberryHat().then(model=>{

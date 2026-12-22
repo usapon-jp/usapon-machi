@@ -29,6 +29,16 @@ export const LOOKS=[
   {id:'tailor-lop-hood',name:'たれみみフード',price:14,hat:false,icon:'lop',swatch:'#ecd3b8',
     parts:[{file:'tailor/lop-hood.glb',mount:'head'}]}
 ];
+// お正月の 大吉の ごほうび（shogatsu/）。お正月の村でだけ ならぶ
+const NEW_YEAR=window.VillageNewYear;
+if(NEW_YEAR)LOOKS.push(
+  {id:'ny-haregi',name:'はれぎケープ',newyear:true,hat:false,swatch:'#c8343f',parts:[{file:'newyear/haregi-cape.glb'}]},
+  {id:'ny-shimenawa',name:'しめなわの くびかざり',newyear:true,hat:false,icon:'scarf',swatch:'#dcbf78',
+    parts:[{file:'newyear/shimenawa.glb',mount:'neck'}]},
+  {id:'ny-hachimaki',name:'こうはく はちまき',newyear:true,hat:false,icon:'antlers',swatch:'#d8343c',
+    parts:[{file:'newyear/hachimaki.glb',mount:'head'}]},
+  {id:'ny-ume',name:'うめの かみかざり',newyear:true,hat:false,icon:'antlers',swatch:'#ee8fa2',
+    parts:[{file:'newyear/ume.glb',mount:'head'}]});
 export const lookById=id=>LOOKS.find(look=>look.id===id);
 export const tailorLooks=()=>LOOKS.filter(look=>look.price!==undefined);
 
@@ -39,6 +49,7 @@ function bought(){
 export function owns(id){
   const look=lookById(id);
   if(!look)return false;
+  if(look.newyear)return NEW_YEAR.read('outfits-v1',[]).includes(id);
   if(look.price===undefined)return seasonOwns('santa-outfit'); // サンタ・トナカイは「ぽんっ！」でもらう
   return bought().includes(id);
 }
@@ -46,6 +57,7 @@ export const ownedLooks=()=>LOOKS.filter(look=>owns(look.id));
 export function wornId(){
   let id=null;
   try{id=localStorage.getItem(WEAR_KEY);}catch{}
+  if(NEW_YEAR)return id&&owns(id)?id:ownedLooks()[0]?.id??'santa';
   return id&&lookById(id)&&(id==='santa'||id==='reindeer'||owns(id))?id:'santa';
 }
 export function saveWorn(id){try{localStorage.setItem(WEAR_KEY,id);}catch{}}

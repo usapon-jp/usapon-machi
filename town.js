@@ -16,6 +16,8 @@ import {
 } from './layout.js';
 
 const TAU = Math.PI * 2;
+// お正月の村（shogatsu/）では クリスマスの リースや ツリーの飾りを 出さない
+const NEW_YEAR = document.documentElement.dataset.season==='newyear';
 function rng(seed) {
   let value = seed;
   return () => ((value = (Math.imul(1664525, value) + 1013904223) >>> 0) / 4294967296);
@@ -995,7 +997,19 @@ function buildHouses(scene,batch,winter,tex,G,M) {
         }
       }
     }
-    if(hero&&style!=='mill'&&h.id!=='shelter'){
+    if(NEW_YEAR&&hero&&style!=='mill'&&h.id!=='shelter'){
+      // しめかざり: わらの輪・紙・だいだい・紅白の ひも
+      const wy=doorY(.70),wz=doorFace+.107,size=Math.min(.58,doorWidth*.60);
+      add(wreathRing,M.plain,0xd9bb79,0,wy,wz,size,size,.62,0,0,0,true);
+      for(const side of [-1,1]){
+        add(G.box,M.plain,0xfffbf2,side*size*.15,wy-size*.50,wz+.04,size*.16,size*.34,.02,0,0,side*.16,true);
+        add(G.box,M.plain,0xd9bb79,side*size*.30,wy-size*.46,wz+.02,size*.09,size*.36,.04,0,0,side*.34,true);
+        add(G.ball,M.plain,0xcf3b3f,side*size*.20,wy+size*.36,wz+.06,size*.36,size*.20,.09,0,0,side*.34,true);
+      }
+      add(G.ball,M.plain,0xf09a35,0,wy-size*.31,wz+.07,size*.30,size*.28,.13,0,0,0,true);
+      add(G.ball,M.plain,0x4f8246,0,wy-size*.15,wz+.09,size*.13,size*.07,.06,0,0,.4,true);
+    }
+    if(hero&&style!=='mill'&&h.id!=='shelter'&&!NEW_YEAR){
       const wy=doorY(.69),wz=doorFace+.107,knotZ=wz+.04;
       const size=Math.min(.62,doorWidth*.64);
       add(wreathRing,M.plain,0x4b7450,0,wy,wz,size,size,.58,0,0,0,true);
@@ -1232,6 +1246,7 @@ function bridgeModel(scene,batch,tex,G,M,winter,addSurface) {
 
     // Seasonal greenery is hung on both outer faces, leaving the walkway clear.
     const garlandX=railX+side*.271, crown=bridgeHeight(mid);
+    if(!NEW_YEAR){
     for(let k=0;k<22;k++){
       const t=k/21,z=mix(mid-2.87,mid+2.87,t), dip=Math.sin(t*Math.PI);
       const y=bridgeHeight(z)+.53-.21*dip;
@@ -1247,6 +1262,7 @@ function bridgeModel(scene,batch,tex,G,M,winter,addSurface) {
     for(const k of [-1,1]){
       batch.add(G.ball,M.plain,0xaf4849,garlandX+side*.19,crown+.43,mid+k*.135,.15,.13,.30,0,0,k*.21,true);
       batch.add(G.ball,M.plain,0x983b43,garlandX+side*.152,crown+.30,mid+k*.062,.103,.28,.11,0,0,k*.58,true);
+    }
     }
 
     // Tumbled stones and winter foliage tie the masonry into the banks.
@@ -1417,6 +1433,18 @@ function leaves(scene,batch,winter,G,M,props) {
   const {x,z,height,sink}=tree,soilY=treeSoilHeight(),y=soilY-sink,width=height*.935;
   plazaTreeBase.y=y;
   batch.add(props.fir.geometry,props.fir.material,0xf3fff6,x,y,z,width,height,width,.36);
+  if(NEW_YEAR){
+    // もちばな: 紅白の おもちの玉を 枝さきに
+    for(let layer=0;layer<9;layer++){
+      const count=26-layer*2,level=.20+layer*.082,r=width*(.292-.277*level);
+      for(let i=0;i<count;i++){
+        const a=i*TAU/count+layer*1.31,radius=r*(.94+.09*Math.sin(a*5+layer)),size=.15+.05*(i%3===0);
+        batch.add(G.ball,M.plain,[0xfffaf2,0xf0a0a8,0xfffaf2,0xd9545c][(i+layer)%4],x+Math.cos(a)*radius,
+          y+height*level+.17*Math.sin(a*3+layer),z+Math.sin(a)*radius,size,size*.94,size,0,0,0,true);
+      }
+    }
+    return;
+  }
   for(let j=0;j<5;j++){
     const yy=y+height*(.26+j*.126),r=width*(.230-j*.031);
     for(let i=0;i<10;i++){
