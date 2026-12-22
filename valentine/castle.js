@@ -265,8 +265,8 @@ export default async function(){
     drops.update(dt);sparks.update(dt);conf.update(dt);
   });
   rooms.hall.visible=true;p0();function p0(){me.root.position.set(0,0,FZ+3.6);me.root.rotation.y=Math.PI;yaw=Math.PI;mode='door';modeT=-1e3;camSnap=true;}
-  // 舞踏会の曲: ワルツの候補（C）を くりかえし。なければ その場で合成した ワルツ
-  async function ballMusic(){audio.wake();try{const list=await fetch('./songs/songs.json').then(r=>r.json()),c=list.find(x=>x.id==='C1')??list.find(x=>x.id[0]==='C');const f=await playFile('./songs/'+c.file);const go=()=>{tune=f.play(.1);tune.loop=setTimeout(go,(f.duration-.6)*1000);};go();}catch{tune=playTune('waltz');}}
+  // 舞踏会の曲: お城で使う曲（songs.json の use が castle の 1曲目）を くりかえし。なければ その場で合成した ワルツ
+  async function ballMusic(){audio.wake();try{const list=await fetch('./songs/songs.json').then(r=>r.json()),c=list.find(x=>x.use==='castle');const f=await playFile('./songs/'+c.file);const go=()=>{tune=f.play(.1);tune.loop=setTimeout(go,(f.duration-.6)*1000);};go();}catch{tune=playTune('waltz');}}
   async function begin(){modeT=0;ballMusic();sfx('door');await wait(2300);conf.pop(V3(0,6,12),120,{speed:9,up:9,size:.16});sfx('win');await wait(3500);mode='walk';busy=false;yaw=Math.PI;camSnap=false;if(!save.get().sawHall){save.set({sawHall:true});await talk('舞踏会の おじさまピヨ','ようこそ、チョコレートのお城へ！ 今夜は ごゆっくり。');}hint('ゆびで なぞって あるく・えは タップ');}
   window.V={duel,challenge,closet,pairs,gift,stage,me,enter,packing,openChest,dance,begin,gallery,rooms,get mode(){return mode;},go(x,y,z,ry){mode='walk';busy=false;me.root.position.set(x,y,z);yaw=ry;me.root.rotation.y=ry;camSnap=true;doors[0].rotation.y=doors[1].rotation.y=0;}};
   const start=el('div','sheet intro on',`<h1>お城の とびらが ひらくよ</h1><p>今夜は チョコレートの舞踏会。<br>招待状を もって、さあ どうぞ！</p><button class="big">とびらを あける</button>`);if(!query.has('auto')){root.append(start);start.querySelector('button').onclick=()=>{start.remove();begin();};}

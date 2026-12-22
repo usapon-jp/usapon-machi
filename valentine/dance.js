@@ -12,7 +12,7 @@ function demoChart(bpm=150){const b=60/bpm,notes=[],R=seeded(5),bars=32;let last
   return {title:'チョコ・チョコ・しょうたいじょう（仮の曲）',bpm,offset:0,beats:4,length:bars*4*b+1,notes,sections:[[0,.3],[8*4*b,.6],[16*4*b,.45],[20*4*b,1]]};}
 
 export default async function(){
-  const songs=await fetch('./songs/songs.json').then(r=>r.ok?r.json():[]).catch(()=>[]);
+  const songs=await fetch('./songs/songs.json').then(r=>r.ok?r.json():[]).then(l=>l.filter(s=>s.use==='dance')).catch(()=>[]);
   const stage=createStage({fov:50,sky:[0x12081f,0x2b1038,0x4a1a3a],exposure:1.1,far:420}),{scene,camera,renderer}=stage;scene.environmentIntensity=.3;scene.fog=new T.Fog(0x2a0f33,26,80);
   const U={beat:{value:0},energy:{value:.2},t:{value:0},hype:{value:0},hue:{value:0}};
   scene.add(new T.HemisphereLight(0xffc6e0,0x40183a,.75));const front=new T.SpotLight(0xffeedd,190,40,.6,.6,1.6);front.position.set(0,11,13);front.target.position.set(0,1,0);scene.add(front,front.target);

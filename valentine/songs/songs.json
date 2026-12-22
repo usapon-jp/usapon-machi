@@ -1,38 +1,65 @@
 [
  {
-  "id": "A1",
-  "name": "A イケイケ 1",
-  "file": "A1.mp3",
-  "chart": "A1.json"
+  "id": "A5",
+  "name": "A5 アニメ声 1",
+  "use": "dance",
+  "file": "A5.mp3",
+  "chart": "A5.json"
  },
  {
-  "id": "A2",
-  "name": "A イケイケ 2",
-  "file": "A2.mp3",
-  "chart": "A2.json"
+  "id": "A6",
+  "name": "A6 アニメ声 2",
+  "use": "dance",
+  "file": "A6.mp3",
+  "chart": "A6.json"
+ },
+ {
+  "id": "A7",
+  "name": "A7 もっと甘い声 1",
+  "use": "dance",
+  "file": "A7.mp3",
+  "chart": "A7.json"
+ },
+ {
+  "id": "A8",
+  "name": "A8 もっと甘い声 2",
+  "use": "dance",
+  "file": "A8.mp3",
+  "chart": "A8.json"
+ },
+ {
+  "id": "A3",
+  "name": "A3 近い声 1",
+  "use": "dance",
+  "file": "A3.mp3",
+  "chart": "A3.json"
+ },
+ {
+  "id": "A4",
+  "name": "A4 近い声 2",
+  "use": "dance",
+  "file": "A4.mp3",
+  "chart": "A4.json"
  },
  {
   "id": "B1",
-  "name": "B キュート 1",
+  "name": "B1 ぴよぴよ",
+  "use": "dance",
   "file": "B1.mp3",
   "chart": "B1.json"
  },
  {
-  "id": "B2",
-  "name": "B キュート 2",
-  "file": "B2.mp3",
-  "chart": "B2.json"
+  "id": "C4",
+  "name": "C4 ワルツ",
+  "use": "castle",
+  "file": "C4.mp3",
+  "chart": "C4.json"
  },
  {
-  "id": "C1",
-  "name": "C ワルツ 1",
-  "file": "C1.mp3",
-  "chart": "C1.json"
- },
- {
-  "id": "C2",
-  "name": "C ワルツ 2",
-  "file": "C2.mp3",
-  "chart": "C2.json"
+  "id": "C3",
+  "name": "C3 ワルツ 2",
+  "use": "castle",
+  "file": "C3.mp3",
+  "chart": "C3.json"
  }
 ]
