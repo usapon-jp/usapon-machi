@@ -193,6 +193,7 @@ async function play() {
     if(now-treeGrowAt>1000){treeGrowAt=now;treeGrow=window.VillageSeasons?.owns?.('tree-grown')?1.2:1;}
     const grow=treeGrow,foot=groundHeight(tree.x,tree.z);
     const h=y-foot-tree.planterHeight,top=(tree.height-tree.sink)*grow;
+    if(NEW_YEAR)return y>foot-.2&&h<7.8&&Math.hypot(x-tree.x,z-tree.z)<(h<0?tree.radius+.28:1.7); // 大門松は つつ形
     if(y<foot-.2||h>top)return false;
     const r=h<0?tree.radius+.28:Math.max(.35,(tree.radius+.45)*grow*(1-h/top));
     return Math.hypot(x-tree.x,z-tree.z)<r;
@@ -771,7 +772,7 @@ async function play() {
         const onTerrace=Math.hypot((x-upperTerrace.x)/upperTerrace.rx,(z-upperTerrace.z)/upperTerrace.rz)<1;
         const uphill=shrineHill?Math.hypot(x-shrineHill.x,z-shrineHill.z):1e3;
         const current=uphill<8?'うさぽん神社':uphill<21?'神社への 石段':z>-49?'北門':z>-54?'川辺の店並み':z>=bridge.a&&Math.abs(x-bridge.x)<2.35?'石のアーチ橋':
-          z>-64?'小川のほとり':z>-76?'ツリー広場':onTerrace?'展望テラス':z>-92&&x>9.15?'商店街':
+          z>-64?'小川のほとり':z>-76?NEW_YEAR?'門松の広場':'ツリー広場':onTerrace?'展望テラス':z>-92&&x>9.15?'商店街':
           z>court.z+5?'城へ続く小道':'城前の広場';
         nearView=inTailor||rig.camMode?null:viewpoints.find(v=>Math.hypot(v.x-x,v.z-z)<=v.radius)??null;
         const otherAction=treePresents?.linksVisible()||newYear?.actionVisible()||lookBack?.actionVisible()||santa.talkVisible()||season.guideActionVisible()||!tailorButton.hidden||season.lightActionVisible();
@@ -865,7 +866,7 @@ function makeMap(){
   label('商店街',24,-81);
   b.beginPath();b.arc(...out(tree.x,tree.z),tree.radius*scale,0,Math.PI*2);
   b.fillStyle='#507154';b.fill();
-  label('ツリー広場',-7,-65.1);label('北門',-8,-40);
+  label(NEW_YEAR?'門松の広場':'ツリー広場',-7,-65.1);label('北門',-8,-40);
   label('N ↑',bounds.west+2,castle.z);
   for(const v of viewpoints){
     b.beginPath();

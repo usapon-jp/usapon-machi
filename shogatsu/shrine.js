@@ -44,7 +44,7 @@ export function kit(){
     parts.forEach(g=>g.dispose());
     return mesh;
   }
-  return {add,box,post,ball,build};
+  return {add,box,post,ball,build,size:()=>parts.length};
 }
 // 角を すこし丸くした箱
 function softBox(b=.035){
@@ -75,7 +75,7 @@ function roofSheet(half,profile,thick,flare=.16,steps=14){
   const flat=g.toNonIndexed();flat.computeVertexNormals();return flat;
 }
 // よった縄: 3本のひもが まん中で太く まわる
-function twistedRope(from,to,sag,r0,r1,turns=9){
+export function twistedRope(from,to,sag,r0,r1,turns=9){
   const out=[];
   const a=new T.Vector3(...from),b=new T.Vector3(...to);
   for(let s=0;s<3;s++){
@@ -97,7 +97,7 @@ function twistedRope(from,to,sag,r0,r1,turns=9){
 }
 const sheet=(points,holes)=>{const s=new T.Shape();points.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));return new T.ExtrudeGeometry(s,{depth:.012,bevelEnabled:false});};
 // 紙垂（しで）
-const SHIDE=sheet([[-.05,0],[.05,0],[.05,-.12],[.12,-.12],[.12,-.26],[.19,-.26],[.19,-.42],[.07,-.42],[.07,-.28],[0,-.28],[0,-.14],[-.05,-.14]]);
+export const SHIDE=sheet([[-.05,0],[.05,0],[.05,-.12],[.12,-.12],[.12,-.26],[.19,-.26],[.19,-.42],[.07,-.42],[.07,-.28],[0,-.28],[0,-.14],[-.05,-.14]]);
 const TASSEL=new T.ConeGeometry(.07,.34,9,1,true);
 
 export function board(text,w,h,{vertical=false,back='#5a3423',ink='#f5d485'}={}){

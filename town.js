@@ -1434,19 +1434,9 @@ function leaves(scene,batch,winter,G,M,props) {
 
   const {x,z,height,sink}=tree,soilY=treeSoilHeight(),y=soilY-sink,width=height*.935;
   plazaTreeBase.y=y;
+  // お正月は もみの木のかわりに 大門松（shogatsu/street.js）
+  if(NEW_YEAR)return;
   batch.add(props.fir.geometry,props.fir.material,0xf3fff6,x,y,z,width,height,width,.36);
-  if(NEW_YEAR){
-    // もちばな: 紅白の おもちの玉を 枝さきに
-    for(let layer=0;layer<9;layer++){
-      const count=26-layer*2,level=.20+layer*.082,r=width*(.292-.277*level);
-      for(let i=0;i<count;i++){
-        const a=i*TAU/count+layer*1.31,radius=r*(.94+.09*Math.sin(a*5+layer)),size=.15+.05*(i%3===0);
-        batch.add(G.ball,M.plain,[0xfffaf2,0xf0a0a8,0xfffaf2,0xd9545c][(i+layer)%4],x+Math.cos(a)*radius,
-          y+height*level+.17*Math.sin(a*3+layer),z+Math.sin(a)*radius,size,size*.94,size,0,0,0,true);
-      }
-    }
-    return;
-  }
   for(let j=0;j<5;j++){
     const yy=y+height*(.26+j*.126),r=width*(.230-j*.031);
     for(let i=0;i<10;i++){

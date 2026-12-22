@@ -118,7 +118,8 @@ export function createLights({scene}){
       }
     }});
   });
-  spots.push({id:'plaza-tree',name:'広場の大きなツリー',x:tree.x,z:tree.z,reach:tree.radius+2.6,cost:3,build(group){
+  // お正月の広場は 大門松なので、ツリーの光は つけない
+  if(document.documentElement.dataset.season!=='newyear')spots.push({id:'plaza-tree',name:'広場の大きなツリー',x:tree.x,z:tree.z,reach:tree.radius+2.6,cost:3,build(group){
     const y0=plazaTreeBase.y,width=tree.height*.935;
     // only above the planter (the lowest branches sit inside it)
     bulbs(firSpiral(tree.x,y0,tree.z,width,tree.height,width,120,7).filter(([,y])=>y>y0+tree.sink+tree.planterHeight+.5),group,1.25);

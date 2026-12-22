@@ -4,6 +4,7 @@ import * as T from 'three';
 import {buildNewYearVillage,shrineAt,shrinePoint,spots} from './shrine.js';
 import {createOmikuji,today,OUTFITS} from './omikuji.js';
 import {owns} from '../wardrobe.js';
+import {decorateStreets} from './street.js';
 import {createRace} from './race.js';
 import {listWorks} from '../shared/omamori-store.js';
 
@@ -15,6 +16,7 @@ const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export function createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfit,album,pose,showHintBanner,clearHint,hintTrail,markMenuNew,free,otherAction,rideBroom}){
   const NY=window.VillageNewYear;
   const village=buildNewYearVillage({scene,walkHeight});
+  const street=decorateStreets(village.root);
   const race=createRace({scene,camera,player,walkHeight,rig,village,rideBroom});
   const sfx=kind=>window.WinterAudio?.sfx(kind);
   let prayed=NY.read('omairi-v1',{last:null,count:0}),works=0;
@@ -98,7 +100,7 @@ export function createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfi
   const raced=()=>NY.read('race-v1',null)!==null;
   const steps=()=>[prayed.count>0,omikuji.drawn(),works>0,raced()];
   const next=()=>!prayed.count?'pray':!omikuji.drawn()?'omikuji':works===0?'omamori':!raced()?'race':prayed.last!==today()?'pray':!omikuji.drawnToday()?'omikuji':null;
-  const GUIDE={pray:'山の上の うさぽん神社へ\n初もうでに いこう',omikuji:'神社の つくえで\nおみくじが ひけるよ（むりょう）',omamori:'神社の よこの お店で\nお守りを つくれるよ',race:'ツリー広場から 神社まで\nだるまさんと ほうきレース！'};
+  const GUIDE={pray:'山の上の うさぽん神社へ\n初もうでに いこう',omikuji:'神社の つくえで\nおみくじが ひけるよ（むりょう）',omamori:'神社の よこの お店で\nお守りを つくれるよ',race:'門松の広場から 神社まで\nだるまさんと ほうきレース！'};
   function hint(){
     const id=next();
     if(!id){showHintBanner('きょうの おまいりは おしまい！\nまた あした きてね',null,6000);return;}
@@ -120,7 +122,7 @@ export function createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfi
       return true;
     },
     update(dt,t){
-      village.update(dt,t,camera,player);
+      village.update(dt,t,camera,player);street.update(t);
       if(!greeted&&free()){
         quiet+=dt;
         if(quiet>1.6){greeted=true;showHintBanner('あけまして おめでとう！\n山の上の 神社へ 初もうでに いこう\n広場の レースでも いけるよ',spots.pray,11000);hintTrail.show(player.position,spots.pray,{duration:12,beacon:true});}
