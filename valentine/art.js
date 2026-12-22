@@ -8,12 +8,13 @@ const heart=(x,cx,cy,s)=>{x.beginPath();x.moveTo(cx,cy+s);x.bezierCurveTo(cx-s*1
 export function flatPiyo(x,cx,cy,s,draw,{heart:hold=true,ribbon=false,feet=true}={}){
   const X=u=>cx+u*s,Y=v=>cy+v*s,E=(u,v,a,b,r,n)=>{x.beginPath();x.ellipse(X(u),Y(v),a*s,b*s,r,0,7);draw(n);};
   const path=(n,p)=>{x.beginPath();x.moveTo(X(p[0][0]),Y(p[0][1]));for(const q of p.slice(1))x.bezierCurveTo(X(q[0]),Y(q[1]),X(q[2]),Y(q[3]),X(q[4]),Y(q[5]));x.closePath();draw(n);};
-  if(feet)for(const k of [-1,1])E(k*28.5,88,14.5,7.6,0,'foot');
-  if(!hold)for(const k of [-1,1])path('wing',[[k*34,6],[k*52,8,k*70,26,k*76,38],[k*81,50,k*68,57,k*58,50],[k*46,42,k*38,28,k*34,6]]);
-  path('body',[[-37,2],[-46,22,-57,38,-57,56],[-57,79,-32,87,0,87],[32,87,57,79,57,56],[57,38,46,22,37,2]]);
-  if(hold){heart(x,X(0),Y(48),29*s);draw('heart');for(const k of [-1,1])path('wing',[[k*43,12],[k*60,18,k*65,37,k*53,49],[k*43,58,k*24,60,k*20,51],[k*18,43,k*31,42,k*36,35],[k*41,28,k*38,18,k*43,12]]);}
-  path('head',[[-72,-27],[-68,-66,-44,-104,0,-104],[44,-104,68,-66,72,-27],[73,-5,54,9,30,9],[10,9.5,-10,9.5,-30,9],[-54,9,-73,-5,-72,-27]]);
-  for(const k of [-1,1])E(k*28.5,-35,5.3,5.9,0,'eye');E(0,-30,12.8,6.7,0,'beak');
+  // 約1.7頭身: 頭113・ぜんぶで192。ハートは大きく、ぷっくりした手で むぎゅっと だく
+  if(feet)for(const k of [-1,1])E(k*30,81,15.5,8,0,'foot');
+  if(!hold)for(const k of [-1,1])path('wing',[[k*36,4],[k*54,6,k*72,22,k*78,34],[k*83,47,k*69,54,k*59,47],[k*48,39,k*40,26,k*36,4]]);
+  path('body',[[-42,2],[-53,18,-61,34,-61,50],[-61,74,-36,81,0,81],[36,81,61,74,61,50],[61,34,53,18,42,2]]);
+  if(hold){heart(x,X(0),Y(42),33*s);draw('heart');for(const k of [-1,1])path('wing',[[k*47,6],[k*64,14,k*71,34,k*61,46],[k*51,57,k*31,57,k*25,46],[k*21,37,k*30,31,k*39,31],[k*44,24,k*43,14,k*47,6]]);}
+  path('head',[[-72,-25],[-69,-66,-44,-104,0,-104],[44,-104,69,-66,72,-25],[73,-3,54,9,30,9],[10,9.5,-10,9.5,-30,9],[-54,9,-73,-3,-72,-25]]);
+  for(const k of [-1,1])E(k*29,-31,5.9,6.7,0,'eye');E(0,-26,12.4,7,0,'beak');
   if(ribbon){for(const k of [-1,1])E(36+k*17,-91,18,11,k*.45+.35,'ribbon');E(36,-90,7,7,0,'knot');}
 }
 export function glass(kind=0){
