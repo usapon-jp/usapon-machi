@@ -13,6 +13,7 @@ export const PATTERNS=[
   {id:'mizutama',name:'みずたま'},{id:'yabane',name:'やばね'},{id:'kasumi',name:'かすみ'},{id:'waku',name:'ふちどり'}
 ];
 export const STAMPS=[
+  {id:'hitsuji-futari',name:'ひつじと ふたり'},{id:'hitsuji-pon',name:'ひつじと ぽん'},{id:'hitsuji-usa',name:'ひつじの うさ'},{id:'pon-hitsuji',name:'ひつじの ぽん'},
   {id:'usa',name:'うさ'},{id:'pon',name:'ぽん'},{id:'piyo',name:'ピヨちゃん'},{id:'daruma-rabbit',name:'だるまのうさぎ'},
   {id:'daruma',name:'うさぎだるま'},{id:'kagamimochi',name:'かがみもち'},{id:'kadomatsu',name:'かどまつ'},
   {id:'shimekazari',name:'しめかざり'},{id:'hagoita',name:'はごいた'},{id:'hamaya',name:'はまや'},{id:'usagi-kite',name:'たこ'}

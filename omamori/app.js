@@ -5,7 +5,7 @@ import {W,H,TOP,loadPictures,drawCharm,drawImage,drawLayer,sizeOf,imageBlob,gift
 
 const $=id=>document.getElementById(id),DRAFT='usapon-omamori-draft-v1',MAX=24;
 const blank=()=>({base:{color:'red',pattern:'ume'},layers:[
-  {kind:'word',id:'fuku',plate:'kinari',x:W/2,y:380,scale:.9,rot:0},{kind:'stamp',id:'usa',x:W/2,y:830,scale:1,rot:0}]});
+  {kind:'word',id:'fuku',plate:'kinari',x:W/2,y:380,scale:.9,rot:0},{kind:'stamp',id:'hitsuji-futari',x:W/2,y:800,scale:1.2,rot:0}]});
 const copy=value=>JSON.parse(JSON.stringify(value));
 let design=blank(),workId=null,selected=-1,past=[],tab='stamp',scale=1,left=0,top=0;
 
