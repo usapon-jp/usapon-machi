@@ -1,6 +1,6 @@
 // お守りの絵。編集画面・保存する画像・カードの見本で、同じ絵を使う。座標は SUZURI の型紙と同じ 737×1162px。
 import {IMAGE} from '../shared/omamori-store.js';
-import {COLORS,CORDS,DECOS,STAMPS,WORDS,byId} from './parts.js';
+import {COLORS,DECOS,STAMPS,WORDS,byId} from './parts.js';
 export const W=IMAGE.width,H=IMAGE.height;
 export const HOLES=[[311,100],[424,100]],HOLE=22;
 const TAU=Math.PI*2,FONT="'Kaisei Omamori','Hiragino Mincho ProN',serif";
@@ -113,13 +113,29 @@ export function drawLayer(c,layer){
 const PAPER={
   ichimatsu(c){const s=92;for(let y=0;y*s<H;y++)for(let x=0;x*s<W;x++)if((x+y)%2)c.fillRect(x*s,y*s,s,s);},
   mizutama(c){for(let y=0;y<16;y++)for(let x=0;x<9;x++){c.beginPath();c.arc(x*96+(y%2?48:0),y*80+10,17,0,TAU);c.fill();}},
-  seigaiha(c,sub,main){
-    const r=78;c.lineWidth=7;
-    for(let y=0;y<34;y++)for(let x=-1;x<6;x++){
-      const cx=x*r*2+(y%2?r:0),cy=y*r/2+20;
-      c.fillStyle=main;c.beginPath();c.arc(cx,cy,r,0,TAU);c.fill();c.strokeStyle=sub;
-      for(const k of [.95,.66,.37]){c.beginPath();c.arc(cx,cy,r*k,0,TAU);c.stroke();}
+  // 下の波に かくれる所は かかない（すけて見えてしまうため）
+  seigaiha(c){
+    const r=78;c.lineWidth=8;c.lineCap='butt';
+    const arcs=[.95,.66,.37].map(k=>{
+      let a=0;const seen=v=>{const x=k*Math.sin(v),y=-k*Math.cos(v);return Math.hypot(x-1,y-.5)>1&&Math.hypot(x,y-1)>1;};
+      while(a<Math.PI&&seen(a+.01))a+=.01;
+      return [k,a];
+    });
+    for(let y=0;y<34;y++)for(let x=-1;x<6;x++)for(const [k,a] of arcs){c.beginPath();c.arc(x*r*2+(y%2?r:0),y*r/2+20,r*k,-Math.PI/2-a,-Math.PI/2+a);c.stroke();}
+  },
+  ume(c){
+    for(let y=0;y<9;y++)for(let x=0;x<5;x++){
+      const cx=x*176+(y%2?98:10),cy=y*142+22,r=(x+y*2)%3?1:.62,turn=(x*2+y)*.7;
+      for(let i=0;i<5;i++){const a=i/5*TAU+turn;c.beginPath();c.arc(cx+Math.cos(a)*25*r,cy+Math.sin(a)*25*r,13.5*r,0,TAU);c.fill();}
+      c.beginPath();c.arc(cx,cy,6*r,0,TAU);c.fill();
     }
+  },
+  kasumi(c){
+    for(const [x,y,w] of [[-60,214,250],[-60,260,360],[70,306,190],[540,430,260],[430,476,360],[520,522,160],[-60,700,210],[-60,746,330],[560,850,260],[450,896,360],[-60,1010,380],[-60,1056,560],[-60,1102,860],[-60,1140,860]]){c.beginPath();c.roundRect(x,y,w,48,24);c.fill();}
+  },
+  waku(c){
+    c.lineWidth=12;c.beginPath();bodyPath(c,-30);c.stroke();
+    c.lineWidth=5;c.beginPath();bodyPath(c,-52);c.stroke();
   },
   asanoha(c){
     const a=96,h=a*Math.sqrt(3)/2;c.lineWidth=5;c.beginPath();
@@ -141,22 +157,17 @@ const PAPER={
     }
   }
 };
-// 入稿する絵そのもの。紐・穴・影は入らない（商品に付いてくる）。
-export function drawImage(c,design){
-  c.clearRect(0,0,W,H);
-  const color=byId(COLORS,design.base.color);
-  if(color.main){
-    c.fillStyle=color.main;c.fillRect(0,0,W,H);
-    c.fillStyle=c.strokeStyle=color.sub;PAPER[design.base.pattern]?.(c,color.sub,color.main);
-    c.strokeStyle=color.line;c.lineWidth=6;c.lineCap='round';c.setLineDash([20,17]);c.beginPath();bodyPath(c,-30);c.stroke();c.setLineDash([]);
-  }
+// 入稿する絵そのもの。白い模様と のせた物だけで、あとは すける。板の色・紐・穴・影は入らない（商品に付いてくる）。
+export function drawImage(c,design,clear=true){
+  if(clear)c.clearRect(0,0,W,H);
+  c.fillStyle=c.strokeStyle='#ffffff';PAPER[design.base.pattern]?.(c);
   for(const layer of design.layers)drawLayer(c,layer);
 }
 
 // 紐つきの見本。TOP は絵の上にたす紐の高さ
 export const TOP=300;
-export function drawCord(c,cord){
-  const {color}=byId(CORDS,cord),cx=W/2,knot=-58;
+export function drawCord(c,color){
+  const cx=W/2,knot=-58;
   const stroke=path=>{
     for(const [style,width] of [['#4a2c2640',25],[color,20],['#ffffff4d',5]]){c.strokeStyle=style;c.lineWidth=width;c.lineCap='round';c.lineJoin='round';c.beginPath();path();c.stroke();}
   };
@@ -168,22 +179,25 @@ export function drawCord(c,cord){
 }
 const sheet=()=>{const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;return canvas;};
 let work=null;
-// c の原点は絵の左上。picture をわたすと design のかわりにその絵を使う
-export function drawCharm(c,design,cord=design?.cord,picture=null){
+const plate=c=>{bodyPath(c);for(const [x,y] of HOLES){c.moveTo(x+HOLE,y);c.arc(x,y,HOLE,0,TAU,true);}};
+// c の原点は絵の左上。picture をわたすと design の模様と のせた物のかわりに その絵を使う
+export function drawCharm(c,design,picture=null){
   work??=sheet();
-  const w=work.getContext('2d');
+  const w=work.getContext('2d'),{id,tint,cord}=byId(COLORS,design.base.color);
   if(picture){w.clearRect(0,0,W,H);w.drawImage(picture,0,0,W,H);}else drawImage(w,design);
-  // アクリルの板
-  c.save();c.shadowColor='#5a34264d';c.shadowBlur=34;c.shadowOffsetY=16;
-  c.fillStyle='#f4f8f8';c.beginPath();bodyPath(c);for(const [x,y] of HOLES){c.moveTo(x+HOLE,y);c.arc(x,y,HOLE,0,TAU,true);}c.fill();c.restore();
-  c.save();c.beginPath();bodyPath(c);for(const [x,y] of HOLES){c.moveTo(x+HOLE,y);c.arc(x,y,HOLE,0,TAU,true);}c.clip();
-  const glass=c.createLinearGradient(0,0,W,H);glass.addColorStop(0,'#ffffff');glass.addColorStop(.5,'#e9f1f2');glass.addColorStop(1,'#f9fcfc');
-  c.fillStyle=glass;c.fillRect(0,0,W,H);c.drawImage(work,0,0);
+  // 影は板の外にだけ。中は うしろが すける
+  c.save();c.beginPath();c.rect(-W,-H,W*3,H*3);plate(c);c.clip('evenodd');
+  c.shadowColor='#5a34264d';c.shadowBlur=34;c.shadowOffsetY=16;c.fillStyle=tint;c.beginPath();plate(c);c.fill();c.restore();
+  c.save();c.beginPath();plate(c);c.clip();
+  c.globalAlpha=id==='clear'?.42:.82;c.fillStyle=tint;c.fillRect(0,0,W,H);c.globalAlpha=1;
+  c.drawImage(work,0,0);
+  const shine=c.createLinearGradient(0,0,W,H);shine.addColorStop(.1,'#ffffff00');shine.addColorStop(.2,'#ffffff4d');shine.addColorStop(.3,'#ffffff00');
+  c.fillStyle=shine;c.fillRect(0,0,W,H);
   c.strokeStyle='#ffffffb0';c.lineWidth=16;c.beginPath();bodyPath(c,-4);c.stroke();
   c.restore();
-  c.strokeStyle='#b9c9cc';c.lineWidth=3;c.beginPath();bodyPath(c);c.stroke();
+  c.strokeStyle='#8a7a7455';c.lineWidth=3;c.beginPath();bodyPath(c);c.stroke();
   for(const [x,y] of HOLES){c.beginPath();c.arc(x,y,HOLE,0,TAU);c.stroke();}
-  if(cord)drawCord(c,cord);
+  drawCord(c,cord);
 }
 const toBlob=canvas=>new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('画像を作れませんでした')),'image/png'));
 export function imageBlob(design){const canvas=sheet();drawImage(canvas.getContext('2d'),design);return toBlob(canvas);}

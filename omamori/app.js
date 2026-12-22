@@ -1,10 +1,10 @@
 // お守り屋さんの画面。保存は shared/omamori-store.js を通す。作品の形は おはぎ手帳の 01_共通仕様.md の 4。
 import {newId,listWorks,getWork,saveWork,removeWork} from '../shared/omamori-store.js';
-import {COLORS,PATTERNS,CORDS,STAMPS,WORDS,PLATES,DECOS,byId,titleOf} from './parts.js';
+import {COLORS,PATTERNS,STAMPS,WORDS,PLATES,DECOS,byId,titleOf} from './parts.js';
 import {W,H,TOP,loadPictures,drawCharm,drawImage,drawLayer,sizeOf,imageBlob,giftBlob} from './draw.js';
 
 const $=id=>document.getElementById(id),DRAFT='usapon-omamori-draft-v1',MAX=24;
-const blank=()=>({base:{color:'shu',pattern:'ichimatsu'},cord:'kin',layers:[
+const blank=()=>({base:{color:'red',pattern:'ume'},layers:[
   {kind:'word',id:'fuku',plate:'kinari',x:W/2,y:380,scale:.9,rot:0},{kind:'stamp',id:'usa',x:W/2,y:830,scale:1,rot:0}]});
 const copy=value=>JSON.parse(JSON.stringify(value));
 let design=blank(),workId=null,selected=-1,past=[],tab='stamp',scale=1,left=0,top=0;
@@ -122,7 +122,7 @@ addEventListener('keydown',e=>{
 });
 
 /* ---- 材料 ---- */
-const TABS=[['stamp','スタンプ'],['word','ことば'],['deco','かざり'],['base','いろ'],['cord','ひも']];
+const TABS=[['stamp','スタンプ'],['word','ことば'],['deco','かざり'],['pattern','もよう'],['color','いろ']];
 const button=(className,label,onclick,pressed)=>{
   const el=document.createElement('button');el.className=className;el.append(...[label].flat());el.onclick=onclick;
   if(pressed!==undefined)el.setAttribute('aria-pressed',pressed);
@@ -140,7 +140,6 @@ function add(layer){
 }
 // おなじ場所に重ならないよう、少しずつずらす
 const scatter=()=>({x:W/2+[0,-150,150,-90,90][design.layers.length%5],y:640+[0,190,-160,250,90][design.layers.length%5]});
-const baseSwatch=base=>swatch(c=>{c.scale(.3,.3);if(base.color==='clear'){c.fillStyle='#dfe9ea';for(let i=0;i<4;i++)for(let j=0;j<4;j++)if((i+j)%2)c.fillRect(i*77,j*77,77,77);}else{c.translate(-200,-400);drawImage(c,{base,layers:[]});}});
 const TRAY={
   stamp(){
     row('',STAMPS.map(stamp=>{
@@ -158,13 +157,19 @@ const TRAY={
   deco(){
     row('',DECOS.map(deco=>button('pick',[swatch(c=>{c.fillStyle='#ead6b3';c.fillRect(0,0,92,92);c.scale(.4,.4);drawLayer(c,{kind:'deco',id:deco.id,x:115,y:115,scale:1,rot:0});}),deco.name],()=>add({kind:'deco',id:deco.id,scale:.7,...scatter()}))));
   },
-  base(){
-    const base=design.base;
-    row('いろ',COLORS.map(color=>button('pick',[baseSwatch({color:color.id,pattern:'plain'}),color.name],()=>change(()=>{base.color=color.id;}),base.color===color.id)));
-    if(base.color!=='clear')row('もよう',PATTERNS.map(pattern=>button('pick',[baseSwatch({color:base.color,pattern:pattern.id}),pattern.name],()=>change(()=>{base.pattern=pattern.id;}),base.pattern===pattern.id)));
+  pattern(){
+    const base=design.base,{tint}=byId(COLORS,base.color);
+    row('しろい もよう（すきまは 板の色が すけます）',PATTERNS.map(pattern=>button('pick',[swatch(c=>{
+      c.fillStyle=base.color==='clear'?'#e3d3b8':tint;c.fillRect(0,0,92,92);
+      const k=pattern.id==='waku'?92/H:.24;c.scale(k,k);c.translate(pattern.id==='waku'?(H-W)/2:-170,pattern.id==='waku'?0:-240);drawImage(c,{base:{pattern:pattern.id},layers:[]},false);
+    }),pattern.name],()=>change(()=>{base.pattern=pattern.id;}),base.pattern===pattern.id)));
   },
-  cord(){
-    row('見本のひもの色（グッズのひもは お店のきまった物です）',CORDS.map(cord=>button('pick',[swatch(c=>{c.fillStyle='#ead6b3';c.fillRect(0,0,92,92);c.strokeStyle=cord.color;c.lineWidth=16;c.lineCap='round';c.beginPath();c.moveTo(20,72);c.bezierCurveTo(20,0,72,92,72,20);c.stroke();}),cord.name],()=>change(()=>{design.cord=cord.id;}),design.cord===cord.id)));
+  color(){
+    const base=design.base;
+    row('板と ひもの色（SUZURIで 買う時にも えらべます）',COLORS.map(({id,name,tint,cord})=>button('pick',[swatch(c=>{
+      c.lineWidth=9;c.strokeStyle=id==='clear'?'#cfc8bc':cord;c.beginPath();c.arc(46,22,15,0,Math.PI*2);c.stroke();
+      c.fillStyle=tint;c.strokeStyle='#8a7a7466';c.lineWidth=2;c.beginPath();c.roundRect(20,28,52,60,9);c.fill();c.stroke();
+    }),name],()=>change(()=>{base.color=id;}),byId(COLORS,base.color).id===id)));
   }
 };
 function renderTabs(){
@@ -207,8 +212,8 @@ async function renderWorks(){
   list.replaceChildren(...works.map(work=>{
     const card=document.createElement('div'),canvas=document.createElement('canvas'),side=document.createElement('div'),title=document.createElement('b'),actions=document.createElement('div');
     card.className='work';canvas.width=168;canvas.height=252;title.textContent=work.title;
-    createImageBitmap(work.image).then(picture=>thumb(canvas,c=>drawCharm(c,null,work.design?.cord,picture)));
-    const goods=document.createElement('a');goods.className='button';goods.href=goodsUrl(work.id);goods.textContent='グッズの見本';
+    createImageBitmap(work.image).then(picture=>thumb(canvas,c=>drawCharm(c,work.design,picture)));
+    const goods=document.createElement('a');goods.className='button';goods.href=goodsUrl(work.id);goods.textContent='グッズにする';
     let sure=false;
     const drop=button('','けす',async()=>{
       if(!sure){sure=true;drop.textContent='ほんとうに けす';return;}

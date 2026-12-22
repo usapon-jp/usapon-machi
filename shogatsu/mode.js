@@ -1,5 +1,5 @@
 /* お正月の村の切りかえ。<html data-season="newyear"> のときだけ はたらき、クリスマスの村では何もしない。
-   - 印は index.html の先頭（?season=newyear）か、テストページの組み立て（tools/build-test-site.mjs）がつける。
+   - 印は index.html の先頭がつける（いまの村 now か ?season=newyear）。テストページは now を お正月にして組み立てる。
    - クリスマスの物語の途中の人も そのまま歩けるよう、物語の進み具合を「おわった」と見せる。
      本当の記録は書きかえない（window.VillageNewYear.real で本当の記録を読む）。
    - お正月の記録は usapon-newyear- で始まる名前に置く。 */

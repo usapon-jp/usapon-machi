@@ -8,7 +8,7 @@ import {toSvg} from './picture.js';
 import {STAMPS,WORDS,DECOS,PATTERNS,PLATES} from '../../omamori/parts.js';
 
 const read=async path=>new Uint8Array(await readFile(new URL('../../'+path,import.meta.url)));
-const good=()=>({base:{color:'shu',pattern:'ichimatsu'},cord:'kin',layers:[{kind:'word',id:'fuku',plate:'kinari',x:368.5,y:380,scale:.9,rot:0},{kind:'stamp',id:'usa',x:368.5,y:830,scale:1,rot:7}]});
+const good=()=>({base:{color:'red',pattern:'ichimatsu'},layers:[{kind:'word',id:'fuku',plate:'kinari',x:368.5,y:380,scale:.9,rot:0},{kind:'stamp',id:'usa',x:368.5,y:830,scale:1,rot:7}]});
 class Resvg{constructor(svg){this.svg=svg;}render(){return {asPng:()=>new TextEncoder().encode(this.svg.slice(0,40))};}}
 function desk({mode='live',result='go',suzuri=async()=>({material_id:7,url:'https://suzuri.jp/x',image_url:null,price:1375})}={}){
   const calls=[],sent=[];
@@ -37,7 +37,7 @@ test('もうある物・受付中止・いっぱい・じゅんび中では作�
   }
 });
 test('知らない材料・はみだし・よその場所からは通さない',async()=>{
-  const bad=[d=>{d.layers[0].id='x';},d=>{d.layers[0].kind='image';},d=>{d.layers[0].kind='constructor';},d=>{d.layers[1].scale=9;},d=>{d.layers[1].x='1';},d=>{d.layers[1].rot=null;d.layers[1].y=NaN;},d=>{d.layers=[];},d=>{d.base.color='"><script>';},d=>{d.layers=Array(25).fill(d.layers[0]);}];
+  const bad=[d=>{d.layers[0].id='x';},d=>{d.layers[0].kind='image';},d=>{d.layers[0].kind='constructor';},d=>{d.layers[1].scale=9;},d=>{d.layers[1].x='1';},d=>{d.layers[1].rot=null;d.layers[1].y=NaN;},d=>{d.layers=[];},d=>{d.base.pattern='"><script>';},d=>{d.layers=Array(25).fill(d.layers[0]);}];
   for(const spoil of bad){const d=desk(),design=good();spoil(design);assert.equal((await (await d.post({design,variant:9246})).json()).status,'invalid');assert.equal(d.calls.length,0);}
   assert.equal((await (await desk().post({design:good(),variant:1})).json()).status,'invalid');
   assert.equal((await desk().post({design:good(),variant:9246},'https://example.com')).status,403);
@@ -53,14 +53,14 @@ test('大きなスタンプだらけは 時間が足りないので断る',async
   const d=desk(),design=good();design.layers=Array.from({length:24},()=>({kind:'stamp',id:'piyo',x:368,y:600,scale:2.6,rot:0}));
   assert.equal((await (await d.post({design,variant:9246})).json()).status,'heavy');assert.equal(d.sent.length,0);
 });
-test('同じ見た目は同じ物になる（ひもと、余分な回転は数えない）',()=>{
-  const a=good(),b=good();b.cord='shiro';b.layers[1].rot-=Math.PI*2;
+test('同じ見た目は同じ物になる（板の色と、余分な回転は数えない）',()=>{
+  const a=good(),b=good();b.base.color='blue';b.layers[1].rot-=Math.PI*2;
   assert.deepEqual(cleanDesign(a),cleanDesign(b));
 });
 test('全部の材料を SVG にできる。スタンプは編集画面と同じ大きさ',async()=>{
   const all=[...STAMPS.map(s=>({kind:'stamp',id:s.id})),...WORDS.map(w=>({kind:'word',id:w.id,plate:'none'})),...PLATES.map(p=>({kind:'word',id:'fuku',plate:p.id})),...DECOS.map(d=>({kind:'deco',id:d.id}))];
   for(const {id:pattern} of PATTERNS)for(let i=0;i<all.length;i+=20){
-    const svg=await toSvg(cleanDesign({base:{color:'shu',pattern},layers:all.slice(i,i+20).map(l=>({x:300,y:300,scale:1,rot:0,...l}))}),read);
+    const svg=await toSvg(cleanDesign({base:{pattern},layers:all.slice(i,i+20).map(l=>({x:300,y:300,scale:1,rot:0,...l}))}),read);
     assert.ok(!/NaN|undefined/.test(svg.replace(/base64,[^"]+/g,"")));
   }
 });

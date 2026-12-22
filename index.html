@@ -2,8 +2,19 @@
 <html lang="ja">
 <head>
 <script>
-// お正月の村（shogatsu/mode.js）。まだ ?season=newyear をつけた時だけ。
-if(new URLSearchParams(location.search).get('season')==='newyear')document.documentElement.dataset.season='newyear';
+// いまの村は now。お正月に切りかえる時は 'newyear' にする（shogatsu/mode.js）。
+// ?season=christmas は「クリスマスを振り返る」。そのタブでは、ほかのページから戻っても クリスマスのまま（shogatsu/look-back.js）。
+(()=>{
+  const now='christmas',KEY='usapon-look-back-v1',html=document.documentElement.dataset;
+  let season=new URLSearchParams(location.search).get('season');
+  try{
+    if(season==='christmas')sessionStorage.setItem(KEY,season);
+    else if(season==='newyear')sessionStorage.removeItem(KEY);
+    else season=sessionStorage.getItem(KEY);
+  }catch{}
+  if((season??now)==='newyear')html.season='newyear';
+  else if(season==='christmas')html.lookBack='christmas';
+})();
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -41,7 +52,7 @@ if(new URLSearchParams(location.search).get('season')==='newyear')document.docum
 // 入り口わけ: ハロウィンの記録だけある人（クリスマスはまだの人）は、いつものハロウィン村（2026/）から。
 // ハロウィン村では いちごサンタが北門へ案内してくれるので、そこからクリスマスへ来られる。門から来た人・初めての人はこのまま城下町。
 (function(){try{
-  if(document.documentElement.dataset.season==='newyear')return;
+  if(document.documentElement.dataset.season==='newyear'||document.documentElement.dataset.lookBack)return;
   const q=new URLSearchParams(location.search);
   if(['from','reset','inspect','movies'].some(k=>q.has(k)))return;
   const keys=Object.keys(localStorage);

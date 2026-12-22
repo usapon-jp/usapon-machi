@@ -24,7 +24,7 @@ export const spots={
 };
 
 // 形を ためて、さいごに1つのメッシュにする
-function kit(){
+export function kit(){
   const parts=[],m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),c=new T.Color();
   function add(geometry,color,x=0,y=0,z=0,{sx=1,sy=1,sz=1,rx=0,ry=0,rz=0}={}){
     const g=geometry.index?geometry.toNonIndexed():geometry.clone();
@@ -100,7 +100,7 @@ const sheet=(points,holes)=>{const s=new T.Shape();points.forEach(([x,y],i)=>i?s
 const SHIDE=sheet([[-.05,0],[.05,0],[.05,-.12],[.12,-.12],[.12,-.26],[.19,-.26],[.19,-.42],[.07,-.42],[.07,-.28],[0,-.28],[0,-.14],[-.05,-.14]]);
 const TASSEL=new T.ConeGeometry(.07,.34,9,1,true);
 
-function board(text,w,h,{vertical=false,back='#5a3423',ink='#f5d485'}={}){
+export function board(text,w,h,{vertical=false,back='#5a3423',ink='#f5d485'}={}){
   const c=document.createElement('canvas');c.width=vertical?192:640;c.height=vertical?640:192;
   const g=c.getContext('2d');
   g.fillStyle=back;g.fillRect(0,0,c.width,c.height);

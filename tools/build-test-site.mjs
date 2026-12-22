@@ -29,9 +29,9 @@ async function walk(dir){
     if(!/<head[^>]*>/i.test(html))throw new Error('head がない: '+path);
     html=html.replace(/<head[^>]*>/i,m=>m+tags);
     if(path===join(out,'index.html')){
-      const before="get('season')==='newyear'";
+      const before="const now='christmas'";
       if(!html.includes(before))throw new Error('お正月の切りかえが みつからない');
-      html=html.replace(before,"get('season')!=='christmas'");
+      html=html.replace(before,"const now='newyear'");
     }
     await writeFile(path,html);pages++;
   }

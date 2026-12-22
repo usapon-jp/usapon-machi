@@ -25,7 +25,7 @@ export function serve({db,read,resvg,suzuri,salt}){
     try{
       const day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10),title=titleOf(design);
       const visitor=await hash(salt+day+(request.headers.get('cf-connecting-ip')??request.headers.get('x-forwarded-for')??''));
-      key=await hash({design,variant});
+      key=await hash(design); // 色は買う人が お店で えらべるので、色ちがいは おなじ物
       // 受付は1つずつ。同じお守りが もうあれば、それを返す（二重に作らない）
       const ticket=await db('omamori_goods_claim',{p_hash:key,p_title:title,p_variant:variant,p_design:design,p_visitor:visitor});
       const done=row=>answer('done',{url:row.url,image:row.image_url,price:row.price,title,rehearsal:ticket.mode!=='live'});

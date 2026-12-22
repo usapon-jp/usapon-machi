@@ -1,23 +1,16 @@
 // お守り屋さんの材料の一覧。スタンプを足す時は stamps/ に絵を置いて、ここに1行ふやす。
 // 言葉は用意したものだけ（自由入力はしない）。文字を足したら fonts/ の書体も作り直す（README.md）。
+// SUZURI の板の色。紐も おなじ色の物が付く。入稿する絵には入らない（買う時に えらびなおせる）。
 export const COLORS=[
-  {id:'clear',name:'とうめい'},
-  {id:'shu',name:'しゅいろ',main:'#cf4b3e',sub:'#e0695a',line:'#f6d79a'},
-  {id:'momo',name:'もも',main:'#f3b3b9',sub:'#f9cdd0',line:'#ffffff'},
-  {id:'kinari',name:'きなり',main:'#fbf0db',sub:'#f3dfbc',line:'#cf4b3e'},
-  {id:'yuzu',name:'ゆず',main:'#f6cf69',sub:'#fbe09a',line:'#ffffff'},
-  {id:'matcha',name:'まっちゃ',main:'#8fac72',sub:'#a8c08d',line:'#fdf3d3'},
-  {id:'sora',name:'そら',main:'#9cc7dc',sub:'#b9d9e8',line:'#ffffff'},
-  {id:'fuji',name:'ふじ',main:'#a893c9',sub:'#beadd9',line:'#fdf3d3'},
-  {id:'yoru',name:'よぞら',main:'#3f4a72',sub:'#525e8a',line:'#f6d79a'}
+  {id:'red',variant:9247,name:'レッド',tint:'#fcb4b6',cord:'#cc3434'},{id:'pink',variant:9251,name:'ピンク',tint:'#fbd3e8',cord:'#ec7cbc'},
+  {id:'orange',variant:9253,name:'オレンジ',tint:'#fbdf90',cord:'#e8a51c'},{id:'yellow',variant:9250,name:'イエロー',tint:'#f8f382',cord:'#ddd404'},
+  {id:'green',variant:9249,name:'グリーン',tint:'#cdf7d6',cord:'#046454'},{id:'blue',variant:9248,name:'ブルー',tint:'#cdf0f9',cord:'#84cfe2'},
+  {id:'purple',variant:9252,name:'パープル',tint:'#d8cef5',cord:'#5c3c94'},{id:'clear',variant:9246,name:'クリア',tint:'#f7fbfb',cord:'#fbfbfb'}
 ];
+// 白い模様。絵のない所は 板の色が すける
 export const PATTERNS=[
-  {id:'plain',name:'むじ'},{id:'ichimatsu',name:'いちまつ'},{id:'seigaiha',name:'なみ'},
-  {id:'asanoha',name:'あさのは'},{id:'mizutama',name:'みずたま'},{id:'yabane',name:'やばね'}
-];
-export const CORDS=[
-  {id:'shu',name:'しゅいろ',color:'#c9483c'},{id:'kin',name:'きん',color:'#d9aa4c'},{id:'shiro',name:'しろ',color:'#fdf8ee'},
-  {id:'momo',name:'もも',color:'#ec9aa6'},{id:'sora',name:'そら',color:'#7fb2cf'},{id:'fuji',name:'ふじ',color:'#9a83c0'}
+  {id:'plain',name:'なし'},{id:'ume',name:'うめ'},{id:'asanoha',name:'あさのは'},{id:'seigaiha',name:'なみ'},{id:'ichimatsu',name:'いちまつ'},
+  {id:'mizutama',name:'みずたま'},{id:'yabane',name:'やばね'},{id:'kasumi',name:'かすみ'},{id:'waku',name:'ふちどり'}
 ];
 export const STAMPS=[
   {id:'usa',name:'うさ'},{id:'pon',name:'ぽん'},{id:'piyo',name:'ピヨちゃん'},{id:'daruma-rabbit',name:'だるまのうさぎ'},

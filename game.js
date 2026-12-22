@@ -22,6 +22,7 @@ import {createChristmasPictures} from './christmas-pictures.js?v=christmas-prese
 import {createLoginBonus} from './login-bonus.js';
 import {createTreePresents} from './tree-presents.js?v=christmas-present-6';
 import {createNewYear} from './shogatsu/village.js';
+import {createLookBack} from './shogatsu/look-back.js';
 import {
   bounds, bridge, canWalk, castle, clamp, court, groundHeight, houses, inHouse, northFir,
   paths, riverZ, shrineHill, spawn, squares, tree, upperTerrace, viewpoints
@@ -264,7 +265,7 @@ async function play() {
   const markMenuNew=()=>menuButton.classList.add('has-badge');
   // ひかりのたね: 5 trial seeds with the stick (the first letter), then 2 more for each other Santa taken home,
   // and 2 for each やってみよう that gives seeds (missions.js).
-  let missions=null,newYear=null;
+  let missions=null,newYear=null,lookBack=null;
   const seedTotal=()=>NEW_YEAR?35:3+2*santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id)&&
     (definition.id==='letter'?window.VillageSeasons.owns('letter-found'):window.VillageSeasons.owns('santa-letter-'+definition.id))).length+
     (missions?.seeds()??0);
@@ -705,6 +706,9 @@ async function play() {
   if(NEW_YEAR)newYear=createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfit,album,pose,showHintBanner,clearHint,hintTrail,markMenuNew,
     free:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!season.flying()&&season.height()<.10&&jumpY===0,
     otherAction:()=>!tailorButton.hidden,rideBroom:season.RIDE_BROOM});
+  lookBack=createLookBack({scene,player,walkHeight,hud,
+    free:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!season.flying()&&!santa.active()&&!season.meeting.active()&&!season.teaching()&&!newYear?.busy(),
+    otherAction:()=>!tailorButton.hidden||santa.talkVisible()||season.guideActionVisible()||season.lightActionVisible()||!!newYear?.actionVisible()});
   rig.update(0,true);
   status.hidden=true;
   let start=performance.now(),previous=start,perfTime=0,perfN=0;
@@ -728,7 +732,7 @@ async function play() {
       else move(dt,t);
       season.update(dt,t);
       santa.update(dt);pictures.update(dt);
-      loginBonus?.update(dt);missions?.update(dt);newYear?.update(dt,t);
+      loginBonus?.update(dt);missions?.update(dt);newYear?.update(dt,t);lookBack?.update();
       if(now-resumeTimer>1500){resumeTimer=now;noteResumeSpot();saveResume();}
       if(!inTailor)hintTrail.update(dt);
       const escortNow=santa.escorting(), guideNow=season.guideTarget(), tailorNow=season.tailorLessonTarget();
@@ -770,7 +774,7 @@ async function play() {
           z>-64?'小川のほとり':z>-76?'ツリー広場':onTerrace?'展望テラス':z>-92&&x>9.15?'商店街':
           z>court.z+5?'城へ続く小道':'城前の広場';
         nearView=inTailor||rig.camMode?null:viewpoints.find(v=>Math.hypot(v.x-x,v.z-z)<=v.radius)??null;
-        const otherAction=treePresents?.linksVisible()||newYear?.actionVisible()||santa.talkVisible()||season.guideActionVisible()||!tailorButton.hidden||season.lightActionVisible();
+        const otherAction=treePresents?.linksVisible()||newYear?.actionVisible()||lookBack?.actionVisible()||santa.talkVisible()||season.guideActionVisible()||!tailorButton.hidden||season.lightActionVisible();
         viewButton.hidden=(!nearView||otherAction)&&!rig.eyeView;
         const caption=inTailor?'仕立て屋さん':santa.locationLabel()??nearView?.name??current;
         if(place.textContent!==caption)place.textContent=caption;
@@ -809,7 +813,7 @@ async function play() {
       camera:camera.position.toArray().map(v=>+v.toFixed(2)),fov:+camera.fov.toFixed(1),
       rig:{yaw:rig.yaw,pitch:rig.pitch,dist:rig.dist,camMode:rig.camMode,selfie:rig.selfie,zoom:rig.zoom},fx:fx.inspect(),photo:photo.inspect()
     });
-    window.townTest={newYear,wardrobe,missions,postcards,outfit,bones,RIDE_ARM,DENT,buildDent,WAVE,BROOM_POSE,WAND_ARM,rig,photo,fx,hud,player,season,ending:season.ending,m5:()=>season.replayEnding(),santa:santa.inspect,arrive:santa.testArrival,door:town.letterDoor,pictures,
+    window.townTest={newYear,lookBack,wardrobe,missions,postcards,outfit,bones,RIDE_ARM,DENT,buildDent,WAVE,BROOM_POSE,WAND_ARM,rig,photo,fx,hud,player,season,ending:season.ending,m5:()=>season.replayEnding(),santa:santa.inspect,arrive:santa.testArrival,door:town.letterDoor,pictures,
       // inspect only: hold the camera at a spot to check something (pass null to let it follow again)
       shot:(from,to)=>{window.__shotCamera=!!from;if(from){camera.position.set(...from);camera.lookAt(...to);}},teleport:(x,z,yaw)=>{player.position.set(x,walkHeight(x,z),z);if(yaw!==undefined)rig.yaw=yaw;rig.update(0,true);}};
   }
