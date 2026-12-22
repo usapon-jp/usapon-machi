@@ -3,17 +3,21 @@
 import * as T from 'three';
 import {GLTFLoader} from '../vendor/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from '../vendor/addons/utils/BufferGeometryUtils.js';
-import {easels} from '../layout.js';
+import {climbAt,climbHeight,easels,groundHeight,shrineHill} from '../layout.js';
 
 const RED=0xc8432f,DEEP=0x8f2a22,WOOD=0x8a5a3a,DARK=0x3d2a26,WHITE=0xf4eadb,STONE=0xa79d92,PALE=0xc4bbaf,
   SNOW=0xf6f4f2,GOLD=0xd9a93c,ROPE=0xd9bd80,INK=0x332a2c;
-// 正面は +z。橋からの道をのぼって、城門をくぐった正面に見える
-export const shrineAt={x:18,z:-126.35};
-export const toriiAt={x:18.75,z:-113.55,yaw:.16};
+// 北西の山の てっぺん。正面は 石段の のぼり口と 村、そして 朝日のほうを むく
+export const shrineAt={x:-30.75,z:-111.55,yaw:1.12};
+// 社から見た場所（u=右、v=まえ）を 村の場所に なおす
+export const shrinePoint=(u,v)=>{
+  const s=Math.sin(shrineAt.yaw),c=Math.cos(shrineAt.yaw);
+  return {x:shrineAt.x+u*c+v*s,z:shrineAt.z-u*s+v*c};
+};
 export const spots={
-  pray:{x:18,z:-123.72,r:1.75},
-  omikuji:{x:14.6,z:-120.6,r:1.75},
-  omamori:{x:21.6,z:-120.7,r:1.9}
+  pray:{...shrinePoint(0,2.66),r:1.75},
+  omikuji:{...shrinePoint(-3.35,5.35),r:1.75},
+  omamori:{...shrinePoint(3.5,5.3),r:1.8}
 };
 
 // 形を ためて、さいごに1つのメッシュにする
@@ -104,6 +108,100 @@ function board(text,w,h,{vertical=false,back='#5a3423',ink='#f5d485'}={}){
   list.forEach((ch,i)=>{const at=35+step*(i+.5);g.fillText(ch,vertical?c.width/2:at,vertical?at:c.height/2+4);});
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
   return new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({map,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.22}));
+}
+
+// 石段の道の s メートルの場所
+function climbPoint(s){
+  const {path}=shrineHill;
+  for(let i=1,left=s;;i++){
+    const [ax,az]=path[i-1],[bx,bz]=path[i],len=Math.hypot(bx-ax,bz-az);
+    if(left<=len||i===path.length-1){const t=Math.min(1,left/len);return {x:ax+(bx-ax)*t,z:az+(bz-az)*t,y:climbHeight(s)};}
+    left-=len;
+  }
+}
+// 向きを なめらかに: 前後の点から
+const climbFrame=s=>{const p=climbPoint(s),a=climbPoint(Math.max(0,s-.7)),b=climbPoint(s+.7);return {...p,yaw:Math.atan2(b.x-a.x,b.z-a.z)};};
+
+function stoneLantern(k,lights,x,y,z,yaw){
+  const block=(color,h,w,t)=>k.box(color,x,y+h,z,w,t,w,{ry:yaw});
+  block(STONE,-.12,.50,.62);block(PALE,.23,.40,.10);
+  k.post(STONE,x,y+.26,z,.105,.56);
+  block(PALE,.86,.40,.10);
+  for(const u of [-1,1])for(const v of [-1,1]){
+    const s=Math.sin(yaw),c=Math.cos(yaw);k.box(STONE,x+(u*c+v*s)*.125,y+1.03,z+(v*c-u*s)*.125,.06,.28,.06,{ry:yaw});
+  }
+  lights.box(0xffce86,x,y+1.03,z,.235,.25,.235,{ry:yaw});
+  k.add(new T.CylinderGeometry(.09,.37,.20,4),STONE,x,y+1.26,z,{ry:yaw+Math.PI/4});
+  k.add(new T.CylinderGeometry(.08,.33,.13,4),SNOW,x,y+1.33,z,{ry:yaw+Math.PI/4});
+  k.ball(PALE,x,y+1.45,z,.07,.09,.07);
+}
+
+// 石段・鳥居のならび・石どうろう・てっぺんの さく
+function buildClimb(root){
+  const {stairs,width}=shrineHill,k=kit(),lights=kit();
+  const length=shrineHill.path.slice(1).reduce((sum,[x,z],i)=>sum+Math.hypot(x-shrineHill.path[i][0],z-shrineHill.path[i][1]),0);
+  const lift=.13,tones=[0xb3a99e,0xbdb3a7,0xaba196,0xc2b8ab];
+  // だん: ふみ面の まん中が 足もとの坂と おなじ高さ
+  for(const [a,b] of stairs){
+    const rise=climbHeight(b)-climbHeight(a),n=Math.round(rise/.165),d=(b-a)/n;
+    for(let i=0;i<n;i++){
+      const f=climbFrame(a+(i+.5)*d);
+      k.box(tones[(i*3)%4],f.x,f.y+lift-.19,f.z,width+.05,.38,d*1.32,{ry:f.yaw});
+      if(i%3===0)for(const side of [-1,1])k.ball(SNOW,f.x+Math.cos(f.yaw)*side*(width/2-.13),f.y+lift+.01,f.z-Math.sin(f.yaw)*side*(width/2-.13),.17,.055,.13);
+    }
+  }
+  // たいらな所の 石だたみ
+  const flats=[[0,stairs[0][0]],[stairs[0][1],stairs[1][0]],[stairs[1][1],stairs[2][0]],[stairs[2][1],length-.3]];
+  for(const [a,b] of flats){
+    const n=Math.max(1,Math.round((b-a)/.62)),d=(b-a)/n;
+    for(let i=0;i<n;i++){
+      const f=climbFrame(a+(i+.5)*d),cut=i%2?.38:.62;
+      for(const [from,to] of [[0,cut],[cut,1]]){
+        const u=((from+to)/2-.5)*width,x=f.x+Math.cos(f.yaw)*u,z=f.z-Math.sin(f.yaw)*u;
+        k.box(tones[(i+(from?2:0))%4],x,groundHeight(x,z)+lift-.10,z,(to-from)*width-.04,.20,d*1.02-.03,{ry:f.yaw});
+      }
+    }
+  }
+  // 石の ふち
+  for(let s=stairs[0][0]-.2;s<stairs[2][1]+.3;s+=.52){
+    const f=climbFrame(s),g=climbFrame(s+.3),pitch=-Math.atan2(g.y-f.y,.3);
+    for(const side of [-1,1]){
+      const x=f.x+Math.cos(f.yaw)*side*(width/2+.13),z=f.z-Math.sin(f.yaw)*side*(width/2+.13);
+      k.box(STONE,x,f.y+lift+.02,z,.24,.42,.60,{ry:f.yaw,rx:pitch});
+      k.box(SNOW,x,f.y+lift+.245,z,.21,.055,.55,{ry:f.yaw,rx:pitch});
+    }
+  }
+  // 石どうろう
+  for(const s of [1.2,5.6,8.7,13.0,15.6,20.2,22.6]){
+    const f=climbFrame(s);
+    for(const side of [-1,1]){
+      const x=f.x+Math.cos(f.yaw)*side*(width/2+.62),z=f.z-Math.sin(f.yaw)*side*(width/2+.62);
+      stoneLantern(k,lights,x,Math.max(groundHeight(x,z),f.y-.25)+.08,z,f.yaw);
+    }
+  }
+  // てっぺんの 赤いさく。石段の入口だけ あける
+  const ring=7.72,posts=54;
+  const entry=climbPoint(length-2.3),open=Math.atan2(entry.z-shrineHill.z,entry.x-shrineHill.x);
+  const at=i=>{const a=open+(i+.5)/posts*Math.PI*2;return [shrineHill.x+Math.cos(a)*ring,shrineHill.z+Math.sin(a)*ring];};
+  for(let i=0;i<posts;i++){
+    const [x,z]=at(i);if(climbAt(x,z).distance<width/2+.18)continue;
+    const y=groundHeight(x,z)-.06,big=i%6===2;
+    k.box(RED,x,y+.40,z,big?.17:.10,big?1.0:.80,big?.17:.10,{ry:-(open+(i+.5)/posts*Math.PI*2)});
+    if(big)k.ball(GOLD,x,y+.95,z,.085,.10,.085);
+    const [nx,nz]=at(i+1);if(climbAt(nx,nz).distance<width/2+.18)continue;
+    const yaw=Math.atan2(nx-x,nz-z),len=Math.hypot(nx-x,nz-z)+.03;
+    for(const [h,t] of [[.30,.055],[.66,.075]])k.box(RED,(x+nx)/2,y+h,(z+nz)/2,t,t,len,{ry:yaw});
+    k.box(SNOW,(x+nx)/2,y+.715,(z+nz)/2,.085,.035,len*.96,{ry:yaw});
+  }
+  root.add(k.build());
+  const glow=lights.build();glow.material=new T.MeshBasicMaterial({vertexColors:true});root.add(glow);
+  // 鳥居: ふもとから てっぺんまで
+  const torii=buildTorii();
+  return [2.5,10.55,17.45,24.5].map((s,i)=>{
+    const f=climbFrame(s),gateway=i?torii.clone():torii;
+    gateway.position.set(f.x,f.y+.05,f.z);gateway.rotation.y=f.yaw+Math.PI;gateway.scale.setScalar(i===0?1.12:i===3?1.06:.96);
+    root.add(gateway);return gateway;
+  });
 }
 
 function buildTorii(){
@@ -280,53 +378,80 @@ function table(parent,{x,y,z,yaw,w,d,h,cloth}){
 
 export function buildNewYearVillage({scene,walkHeight}){
   const root=new T.Group();root.name='New Year village';scene.add(root);
-  const ground=(x,z)=>walkHeight(x,z);
+  const ground=(x,z)=>walkHeight(x,z),facing=shrineAt.yaw;
   const solid=(id,x,z,yaw,w,d)=>easels.push({id:'ny-'+id,x,z,yaw,w,d,shown:true});
 
   const {group,bell}=buildShrine();
-  group.position.set(shrineAt.x,ground(shrineAt.x,-123.8)-.02,shrineAt.z);root.add(group);
-  const torii=buildTorii();
-  torii.position.set(toriiAt.x,ground(toriiAt.x,toriiAt.z)-.03,toriiAt.z);torii.rotation.y=toriiAt.yaw;root.add(torii);
-  {
-    const c=Math.cos(toriiAt.yaw),s=Math.sin(toriiAt.yaw);
-    for(const side of [-1,1])solid('torii'+side,toriiAt.x+side*2.02*c,toriiAt.z-side*2.02*s,toriiAt.yaw,.42,.42);
+  group.position.set(shrineAt.x,ground(spots.pray.x,spots.pray.z)-.02,shrineAt.z);group.rotation.y=facing;root.add(group);
+  solid('shrine',shrineAt.x,shrineAt.z,facing,5.1,4.4);
+  const torii=buildClimb(root);
+  for(const [i,gateway] of torii.entries()){
+    const yaw=gateway.rotation.y,half=2.02*gateway.scale.x;
+    for(const side of [-1,1])solid('torii'+i+side,gateway.position.x+side*half*Math.cos(yaw),gateway.position.z-side*half*Math.sin(yaw),yaw,.42,.42);
   }
   // おみくじの つくえ
-  const om={x:13.35,z:-121.35,yaw:.72};om.y=ground(om.x,om.z);
+  const om={...shrinePoint(-4.55,4.55),yaw:facing+.72};om.y=ground(om.x,om.z);
   table(root,{...om,w:1.35,d:.72,h:.62,cloth:0xb93c3a});solid('omikuji',om.x,om.z,om.yaw,1.4,.78);
   const sign=board('おみくじ',.30,.92,{vertical:true,back:'#fff6e2',ink:'#b5332f'});
-  sign.position.set(om.x-.82,om.y+.98,om.z+.42);sign.rotation.y=om.yaw;root.add(sign);
-  const pole=kit();pole.box(WOOD,0,.72,-.03,.07,1.5,.05);const poleMesh=pole.build();poleMesh.position.set(sign.position.x,om.y,sign.position.z);poleMesh.rotation.y=om.yaw;root.add(poleMesh);
+  sign.position.set(om.x-1.0*Math.cos(om.yaw)-.10*Math.sin(om.yaw),om.y+.98,om.z+1.0*Math.sin(om.yaw)-.10*Math.cos(om.yaw));sign.rotation.y=om.yaw;root.add(sign);
+  const pole=kit();pole.box(WOOD,0,.72,-.03,.07,1.5,.05);const poleMesh=pole.build();poleMesh.position.set(sign.position.x-.03*Math.sin(om.yaw),om.y,sign.position.z-.03*Math.cos(om.yaw));poleMesh.rotation.y=om.yaw;root.add(poleMesh);
 
-  const stall={x:22.9,z:-121.5,yaw:-.72};stall.y=ground(stall.x,stall.z);
+  const stall={...shrinePoint(4.75,4.35),yaw:facing-.72};stall.y=ground(stall.x,stall.z);
   solid('stall',stall.x,stall.z,stall.yaw,2.3,1.3);
 
   const shop=board('お守りや',1.25,.36);
   shop.position.set(stall.x+.74*Math.sin(stall.yaw),stall.y+1.93,stall.z+.74*Math.cos(stall.yaw));shop.rotation.y=stall.yaw;root.add(shop);
 
-  const placed={};
+  const placed={},gates=[shrinePoint(-3.1,2.7),shrinePoint(3.1,2.7)];
   const ready=(async()=>{
     const put=(name,o)=>placeProp(root,name,{y:ground(o.x,o.z)-.01,...o});
     const tasks=[
       put('omikuji-tube',{...om,y:om.y+.64,height:.72}).then(o=>{placed.tube=o;}),
       put('stall',{...stall,height:2.65}),
-      ...[['daruma',-.62,.42],['hagoita',-.16,.62],['hamaya',.24,.72],['usagi-kite',.68,.55]].map(([name,u,height])=>put(name,{
+      ...[['daruma-fuku',-.62,.42],['hagoita',-.16,.62],['hamaya',.24,.72],['usagi-kite',.68,.55]].map(([name,u,height])=>put(name,{
         x:stall.x+u*Math.cos(stall.yaw)+.36*Math.sin(stall.yaw),z:stall.z-u*Math.sin(stall.yaw)+.36*Math.cos(stall.yaw),y:stall.y+1.0,height,yaw:stall.yaw})),
-      put('kadomatsu',{x:15.45,z:-117.0,height:1.45}),put('kadomatsu',{x:20.75,z:-117.0,height:1.45}),
-      put('kagamimochi',{x:shrineAt.x-.96,z:shrineAt.z+1.16,y:group.position.y+.54,height:.62}),
-      put('daruma',{x:shrineAt.x+.98,z:shrineAt.z+1.16,y:group.position.y+.54,height:.55,yaw:-.15}),
+      ...gates.map(p=>put('kadomatsu',{...p,height:1.45,yaw:facing})),
+      put('kagamimochi',{...shrinePoint(-.96,1.16),y:group.position.y+.54,height:.62,yaw:facing}),
+      // うさぽんの絵の だるまうさぎ
+      put('daruma-kotobuki',{...shrinePoint(1.02,1.16),y:group.position.y+.54,height:.62,yaw:facing-.15}),
+      put('daruma-fuku',{...shrinePoint(-2.3,3.35),height:.86,yaw:facing+.22}),
+      put('daruma-kotobuki',{...shrinePoint(2.3,3.35),height:.86,yaw:facing-.22}),
       put('kadomatsu',{x:-2.45,z:-44.7,height:1.35}),put('kadomatsu',{x:2.45,z:-44.7,height:1.35}),
       put('usagi-kite',{x:9.6,z:-69.6,y:ground(9.6,-69.6)+5.4,height:2.1,lean:-.25}).then(o=>{placed.kite=o;})
     ];
-    for(const [i,x] of [15.45,20.75].entries())solid('kadomatsu'+i,x,-117.0,0,.5,.5);
+    for(const [i,p] of gates.entries())solid('kadomatsu'+i,p.x,p.z,0,.5,.5);
+    for(const side of [-1,1]){const p=shrinePoint(side*2.3,3.35);solid('daruma'+side,p.x,p.z,facing,.7,.6);}
     for(const [i,x] of [-2.45,2.45].entries())solid('gate'+i,x,-44.7,0,.6,.6);
     await Promise.allSettled(tasks);
   })();
 
+  // のぼるとき カメラと ピヨの あいだに 入った鳥居は すかす
+  const gates3d=torii.map(gateway=>{
+    const materials=[];
+    gateway.traverse(o=>{if(o.isMesh){o.material=o.material.clone();materials.push(o.material);}});
+    return {gateway,materials,clear:0};
+  });
+  const local=new T.Vector3();
+  function clearView(dt,camera,player){
+    for(const g of gates3d){
+      const eye=g.gateway.worldToLocal(local.copy(camera.position)),z=eye.z,near=Math.hypot(eye.x,z)<7;
+      const piyo=g.gateway.worldToLocal(local.copy(player.position)).z;
+      const want=near&&(z*(piyo+Math.sign(z)*.15)<0||Math.abs(z)<.6)?1:0;
+      if(g.clear===want)continue;
+      g.clear=T.MathUtils.clamp(g.clear+(want?1:-1)*dt*6,0,1);
+      for(const m of g.materials){
+        const solid=g.clear===0;
+        if(m.transparent===solid){m.transparent=!solid;m.depthWrite=solid;m.needsUpdate=true;}
+        m.opacity=1-.86*g.clear;
+      }
+    }
+  }
+
   let swing=0;
   return {root,shrine:group,torii,placed,ready,om,stall,
     ring(){swing=1;},
-    update(dt,t){
+    update(dt,t,camera,player){
+      clearView(dt,camera,player);
       if(swing>0){swing=Math.max(0,swing-dt*.42);bell.rotation.x=Math.sin(t*15)*.13*swing;bell.rotation.z=Math.sin(t*11)*.06*swing;}
       const kite=placed.kite;
       if(kite){kite.position.y+=Math.sin(t*1.1)*.0016;kite.rotation.z=Math.sin(t*.8)*.13;kite.rotation.y=Math.sin(t*.47)*.22;}

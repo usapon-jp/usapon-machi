@@ -1,7 +1,7 @@
 // お正月の村の あそび: 初詣（おまいり）・おみくじ・お守り屋さんの入口。
 // game.js が お正月のときだけ よぶ。クリスマスの村では つかわない。
 import * as T from 'three';
-import {buildNewYearVillage,spots} from './shrine.js';
+import {buildNewYearVillage,shrineAt,shrinePoint,spots} from './shrine.js';
 import {createOmikuji,today,OUTFITS} from './omikuji.js';
 import {owns} from '../wardrobe.js';
 import {listWorks} from '../shared/omamori-store.js';
@@ -52,8 +52,8 @@ export function createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfi
   const arms=v=>{pose('RightArm',1,1.15*v);pose('LeftArm',1,-1.15*v);};
   function bow(t,at,length=1.0){const u=(t-at)/length;return u<=0||u>=1?0:smooth(Math.min(u/.35,(1-u)/.35));}
   function pray(){
-    const s=spots.pray,y=walkHeight(s.x,s.z);
-    start({place:s,yaw:Math.PI,eye:[s.x+1.75,y+1.95,s.z+3.6],look:[s.x-.05,y+1.35,s.z-1.3],length:8.4,
+    const s=spots.pray,y=walkHeight(s.x,s.z),eye=shrinePoint(1.75,6.2),look=shrinePoint(-.05,1.33);
+    start({place:s,yaw:shrineAt.yaw+Math.PI,eye:[eye.x,y+1.95,eye.z],look:[look.x,y+1.35,look.z],length:8.4,
       cues:[[.9,()=>{sfx('ny-bell');village.ring();}],[4.35,()=>sfx('ny-clap')],[4.95,()=>sfx('ny-clap')]],
       frame(t){
         // 二礼・二拍手・一礼
@@ -89,7 +89,7 @@ export function createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfi
 
   const steps=()=>[prayed.count>0,omikuji.drawn(),works>0];
   const next=()=>!prayed.count?'pray':!omikuji.drawn()?'omikuji':works===0?'omamori':prayed.last!==today()?'pray':!omikuji.drawnToday()?'omikuji':null;
-  const GUIDE={pray:'お城の まえの うさぽん神社へ\n初もうでに いこう',omikuji:'神社の つくえで\nおみくじが ひけるよ（むりょう）',omamori:'神社の よこの お店で\nお守りを つくれるよ'};
+  const GUIDE={pray:'山の上の うさぽん神社へ\n初もうでに いこう',omikuji:'神社の つくえで\nおみくじが ひけるよ（むりょう）',omamori:'神社の よこの お店で\nお守りを つくれるよ'};
   function hint(){
     const id=next();
     if(!id){showHintBanner('きょうの おまいりは おしまい！\nまた あした きてね',null,6000);return;}
@@ -111,10 +111,10 @@ export function createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfi
       return true;
     },
     update(dt,t){
-      village.update(dt,t);
+      village.update(dt,t,camera,player);
       if(!greeted&&free()){
         quiet+=dt;
-        if(quiet>1.6){greeted=true;showHintBanner('あけまして おめでとう！\n神社へ 初もうでに いこう',spots.pray,11000);hintTrail.show(player.position,spots.pray,{duration:12,beacon:true});}
+        if(quiet>1.6){greeted=true;showHintBanner('あけまして おめでとう！\n山の上の 神社へ 初もうでに いこう',spots.pray,11000);hintTrail.show(player.position,spots.pray,{duration:12,beacon:true});}
       }
       if(scenePlay){
         const s=scenePlay;s.t+=dt;

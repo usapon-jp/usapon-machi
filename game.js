@@ -24,7 +24,7 @@ import {createTreePresents} from './tree-presents.js?v=christmas-present-6';
 import {createNewYear} from './shogatsu/village.js';
 import {
   bounds, bridge, canWalk, castle, clamp, court, groundHeight, houses, inHouse, northFir,
-  paths, riverZ, spawn, squares, tree, upperTerrace, viewpoints
+  paths, riverZ, shrineHill, spawn, squares, tree, upperTerrace, viewpoints
 } from './layout.js';
 
 const $ = selector => document.querySelector(selector);
@@ -753,9 +753,10 @@ async function play() {
         mapTimer=0;
         const {x,z}=player.position;
         const onTerrace=Math.hypot((x-upperTerrace.x)/upperTerrace.rx,(z-upperTerrace.z)/upperTerrace.rz)<1;
-        const current=z>-49?'北門':z>-54?'川辺の店並み':z>=bridge.a&&Math.abs(x-bridge.x)<2.35?'石のアーチ橋':
+        const uphill=shrineHill?Math.hypot(x-shrineHill.x,z-shrineHill.z):1e3;
+        const current=uphill<8?'うさぽん神社':uphill<21?'神社への 石段':z>-49?'北門':z>-54?'川辺の店並み':z>=bridge.a&&Math.abs(x-bridge.x)<2.35?'石のアーチ橋':
           z>-64?'小川のほとり':z>-76?'ツリー広場':onTerrace?'展望テラス':z>-92&&x>9.15?'商店街':
-          z>court.z+5?'城へ続く小道':NEW_YEAR?'うさぽん神社':'城前の広場';
+          z>court.z+5?'城へ続く小道':'城前の広場';
         nearView=inTailor||rig.camMode?null:viewpoints.find(v=>Math.hypot(v.x-x,v.z-z)<=v.radius)??null;
         const otherAction=treePresents?.linksVisible()||newYear?.actionVisible()||santa.talkVisible()||season.guideActionVisible()||!tailorButton.hidden||season.lightActionVisible();
         viewButton.hidden=(!nearView||otherAction)&&!rig.eyeView;
@@ -842,7 +843,8 @@ function makeMap(){
   const label=(txt,x,z)=>{
     b.font='700 15px sans-serif';b.fillStyle='#694d43';b.fillText(txt,...out(x,z));
   };
-  label('お城',castle.x-3,castle.z);label(NEW_YEAR?'神社':'城門',court.x-11,court.z-1);
+  label('お城',castle.x-3,castle.z);label('城門',court.x-11,court.z-1);
+  if(shrineHill)label('神社',shrineHill.x-4,shrineHill.z+11.5);
   label('展望テラス',upperTerrace.x+6,upperTerrace.z-2);
   label('商店街',24,-81);
   b.beginPath();b.arc(...out(tree.x,tree.z),tree.radius*scale,0,Math.PI*2);

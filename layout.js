@@ -1,4 +1,12 @@
 import {santaDestinations,pairSign} from './santa-destinations.js';
+// お正月の村だけ: 北西の山と、山の上の うさぽん神社（shogatsu/shrine.js）。クリスマスの村の地形は かわらない
+const NEW_YEAR=globalThis.document?.documentElement.dataset.season==='newyear';
+export const shrineHill = NEW_YEAR&&{
+  x:-27.5,z:-110,r:8.1,foot:19.5,level:19.7,
+  // 石段の道。stairs は のぼりの はじまりと おわり（道のりのメートル）。あいだに おどり場が2つ
+  path:[[-.2,-95.5],[-4.6,-94.9],[-9.2,-95.6],[-13.4,-97.6],[-16.6,-101],[-19.6,-104.6],[-22.8,-107]],
+  width:2.7,stairs:[[4.2,9.7],[11.4,16.6],[18.3,23.5]]
+};
 export const spawn = { x: 1.2, z: -45.5 };
 export const castle = { x: 18, y: 14.8, z: -139.2, scale: .80 };
 export const court = { x: 18, z: -121 };
@@ -36,7 +44,8 @@ export const paths = [
   { width: 1.85, points: [[30.22,-104.0],[34.45,-104.8],[38,-109.6],[35.7,-114.35],[31,-118],[26,-119],[18,-119]] },
   { width: 1.65, points: [[34.45,-104.8],[31.2,-108.4],[29.80,-110.47]] },
   { width: 3.8, points: [[court.x,-122.8],[castle.x,castle.z+1.4]] },
-  { width: 1.46, points: [[12.42,-82.15],[9.95,-82.6],[7.85,-83.33],[4.80,-83.67]] }
+  { width: 1.46, points: [[12.42,-82.15],[9.95,-82.6],[7.85,-83.33],[4.80,-83.67]] },
+  ...(shrineHill?[{ width:shrineHill.width, points:shrineHill.path, stairs:true }]:[])
 ];
 
 export const houses = [
@@ -98,13 +107,15 @@ export const squares = [
   { x:17.36,z:-72.59,rx:1.15,rz:.75 },
   { ...court, rx:6.8, rz:3.85 },
   { x:11.6,z:-79.4,rx:3.45,rz:2.4 },
+  ...(shrineHill?[{ x:shrineHill.x,z:shrineHill.z,rx:7.3,rz:7.3 }]:[]),
   upperTerrace
 ];
 export const viewpoints = [
   { x:3.15, z:-63.25, radius:2.25, eye:[3.02,-64.05], name:'橋から見る水車', look:[-14,6.45,-52.25] },
   { x:13.51, z:-83.46, radius:1.25, name:'曲がり角から見るお城', look:[18,21.1,-139] },
   { x:23.58, z:-105.26, radius:1.1, eye:[23.58,-104.25], eyeHeight:1.73, name:'展望テラスから見る城下町', look:[5.8,7.5,-67.5] },
-  { x:21.55, z:-108.62, radius:1.1, eye:[20.2,-109.22], eyeHeight:1.48, name:'展望テラスから見る城門', look:[18,19.8,-134] }
+  { x:21.55, z:-108.62, radius:1.1, eye:[20.2,-109.22], eyeHeight:1.48, name:'展望テラスから見る城門', look:[18,19.8,-134] },
+  ...(shrineHill?[{ x:-21.6,z:-110.7, radius:1.7, eye:[-20.9,-110.9], eyeHeight:1.6, name:'山の上から見る 初日の出', look:[30,17.5,-107] }]:[])
 ];
 export const gardens=[
   { x:1.76,z:-50.7,rx:1.04,rz:.70,kind:'flowers' },
@@ -207,6 +218,10 @@ function slopeHeight(x,z){
 }
 
 export function groundHeight(x,z) {
+  if(shrineHill&&x<4&&x>-52&&z<-86&&z>-134)return hillsideHeight(x,z);
+  return townHeight(x,z);
+}
+function townHeight(x,z) {
   const bank=Math.abs(z-riverZ(x))-riverWidth(x);
   const hill=slopeHeight(x,z);
   const bridgeBank=mix(waterY-1.35,hill,smooth(-.55,1.5,bank));
@@ -235,6 +250,36 @@ export function groundHeight(x,z) {
 const treePlazaCenter={x:1.45,z:-73.25};
 const treePlazaLevel=slopeHeight(treePlazaCenter.x,treePlazaCenter.z);
 const giftCos=Math.cos(giftShop.yaw),giftSin=Math.sin(giftShop.yaw);
+
+// 道のりと 道からの はなれ。のぼりの高さは 道のりだけで きまる
+const climb=shrineHill&&(()=>{
+  const {path,stairs,level}=shrineHill,start=townHeight(...path[0]);
+  const run=stairs.reduce((sum,[a,b])=>sum+b-a,0);
+  return {start,length:path.slice(1).reduce((sum,[x,z],i)=>sum+Math.hypot(x-path[i][0],z-path[i][1]),0),
+    at:s=>start+(level-start)*stairs.reduce((sum,[a,b])=>sum+clamp(s-a,0,b-a),0)/run};
+})();
+export const climbHeight=s=>climb.at(s);
+export function climbAt(x,z){
+  const {path}=shrineHill;
+  let best=null,min=Infinity,along=0;
+  for(let i=1;i<path.length;i++){
+    const [ax,az]=path[i-1],[bx,bz]=path[i],dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz);
+    const t=clamp(((x-ax)*dx+(z-az)*dz)/(len*len),0,1),d=Math.hypot(x-ax-dx*t,z-az-dz*t);
+    if(d<min){min=d;best={s:along+t*len,distance:d};}
+    along+=len;
+  }
+  return best;
+}
+function hillsideHeight(x,z){
+  const {r,foot,level}=shrineHill,from=Math.hypot(x-shrineHill.x,z-shrineHill.z);
+  const rise=1-smooth(r,foot+1.2*Math.sin(Math.atan2(z-shrineHill.z,x-shrineHill.x)*5),from);
+  const rough=Math.sin(x*.71+z*.39)*.34+Math.cos(z*.93-x*.47)*.27;
+  const hill=mix(townHeight(x,z),level,rise)+rough*Math.sin(Math.PI*rise);
+  if(from<=r)return level;
+  const {s,distance}=climbAt(x,z);
+  const near=(1-smooth(shrineHill.width/2+.25,6.2,distance))*smooth(0,3.2,s);
+  return mix(hill,climb.at(s),near);
+}
 
 function buildEntrance(house, doorway) {
   const {d,yaw,id,style}=house,s=Math.sin(yaw),c=Math.cos(yaw);
@@ -348,7 +393,14 @@ export function canWalk(x,z,r=.29,fromX,fromZ) {
     const [a,b]=nearestPoint(x,z,line);
     return Math.hypot(x-a,z-b)<.235+r;
   }))return false;
+  if(shrineHill&&offClimb(x,z,r))return false;
   return !houses.some(h=>inHouse(x,z,h,r));
+}
+// 山は 石段からだけ のぼれる（てっぺんは さくで かこむ）
+function offClimb(x,z,r){
+  const from=Math.hypot(x-shrineHill.x,z-shrineHill.z);
+  if(from>shrineHill.foot-1.6||from<7.35-r)return false;
+  return climbAt(x,z).distance>shrineHill.width/2-r+.12;
 }
 
 export function nearestPoint(x,z,line) {

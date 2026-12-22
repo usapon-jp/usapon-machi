@@ -11,7 +11,7 @@ import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from './vendor/addons/utils/BufferGeometryUtils.js';
 import {
   benches, bridge, bridgeHeight, castle, clamp, court, entrancesFor, forecourts, front, gardens, giftWindowX, groundHeight, hillGate, houses, inHouse, letterHouse, mix,
-  nearestPoint, northFir, pavedAt, pavedPaths, riverWidth, riverZ, smooth, squareBank, squares, streetLamps, teaHouse, terraceRail, terraceWalls, tree, treeSquare,
+  nearestPoint, northFir, shrineHill, pavedAt, pavedPaths, riverWidth, riverZ, smooth, squareBank, squares, streetLamps, teaHouse, terraceRail, terraceWalls, tree, treeSquare,
   upperTerrace, viewpoints, waterY
 } from './layout.js';
 
@@ -207,7 +207,7 @@ function terrain(textures,snowCover) {
       const bankDistance=Math.abs(z-riverZ(x))-riverWidth(x);
       const c=low.clone().lerp(high,blend).lerp(bank,(1-smooth(0,2,bankDistance))*.94);
       let onPavement=false,atEdge=false;
-      if(x>-25&&x<46&&z<-38&&z>castle.z+1){
+      if(x>(NEW_YEAR?-37:-25)&&x<46&&z<-38&&z>castle.z+1){
         onPavement=pavedAt(x,z,.27);
         atEdge=!onPavement&&pavedAt(x,z,1.05);
         if(onPavement)c.lerp(verge,.93);
@@ -1364,6 +1364,8 @@ function leaves(scene,batch,winter,G,M,props) {
     if(z>-80&&z<-69&&Math.abs(x-3)<11)continue;
     if(z>-58&&z<-36&&Math.abs(x)<22)continue;
     if(pavedAt(x,z,1.75))continue;
+    // 山の神社が ふもとから見えて、てっぺんから 村と 初日の出が 見わたせるように 東がわは あける
+    if(shrineHill&&x>shrineHill.x+1&&Math.hypot(x-shrineHill.x,z-shrineHill.z)<shrineHill.foot-2&&z<-98)continue;
     const h=2.9+rand()*4.9, y=groundHeight(x,z), rot=rand()*TAU;
     const close=x>-40&&x<53&&z>court.z-11;
     if(close){
@@ -1580,6 +1582,9 @@ function buildStreets(batch,tex,G,M,addSurface){
     const lines=i===0?[path.points.slice(0,bridgeEntrance).concat([[bridge.x,bridge.b]]),path.points.slice(bridgeEntrance)]:[path.points];
     for(const line of lines){
       const points=samples(line,.31);
+      if(path.stairs){ // 石段は shogatsu/shrine.js が つくる。ここは 足もとの高さだけ
+        const ramp=ribbon(points,path.width,road,groundHeight,.13);ramp.visible=false;addSurface(ramp);continue;
+      }
       addSurface(ribbon(points,path.width,road,groundHeight,i===0?.124:.109));
       if(i!==0)continue;
       for(let j=1;j<points.length-1;j+=2){
@@ -1958,7 +1963,8 @@ function flakes(scene,count) {
 function sky(scene, keep) {
   const gradient=new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,depthTest:false,
-    uniforms:{top:{value:new T.Color(0x796db3)},horizon:{value:new T.Color(0xf0baaa)},sun:{value:new T.Color(0xffd4a2)}},
+    uniforms:{top:{value:new T.Color(NEW_YEAR?0x7f8fcb:0x796db3)},horizon:{value:new T.Color(NEW_YEAR?0xf7c3ae:0xf0baaa)},sun:{value:new T.Color(NEW_YEAR?0xffdf9e:0xffd4a2)},
+      from:{value:NEW_YEAR?new T.Vector3(.98,.10,-.14):new T.Vector3(-.77,.16,-.65)}},
     vertexShader:`
       varying vec3 v;
       void main(){
@@ -1968,12 +1974,12 @@ function sky(scene, keep) {
       }
     `,
     fragmentShader:`
-      varying vec3 v; uniform vec3 top,horizon,sun;
+      varying vec3 v; uniform vec3 top,horizon,sun,from;
       void main(){
         vec3 d=normalize(v);
         float t=smoothstep(-.13,.75,d.y);
         vec3 col=mix(horizon,top,t);
-        float glow=pow(max(0.,dot(d,normalize(vec3(-.77,.16,-.65)))),5.);
+        float glow=pow(max(0.,dot(d,normalize(from))),5.);
         col=mix(col,sun,glow*.82);
         gl_FragColor=vec4(col,1.);
         #include <colorspace_fragment>
@@ -1982,6 +1988,16 @@ function sky(scene, keep) {
   });
   const dome=new T.Mesh(new T.SphereGeometry(177,24,15),gradient);
   dome.position.set(5,10,-77);dome.renderOrder=-100;dome.frustumCulled=false;scene.add(dome);
+  if(NEW_YEAR){
+    // 初日の出: 山の神社から まっすぐ東に 見える
+    const face=canvasTexture((g,n)=>{
+      const glow=g.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);
+      for(const [at,color] of [[0,'#fffbe8ff'],[.17,'#fff3c4ff'],[.20,'#ffe39ad8'],[.27,'#ffce7a80'],[.5,'#ffb86a30'],[1,'#ffb86a00']])glow.addColorStop(at,color);
+      g.fillStyle=glow;g.fillRect(0,0,n,n);
+    },256);
+    const sunrise=new T.Sprite(new T.SpriteMaterial({map:face,transparent:true,depthWrite:false,fog:false,toneMapped:false}));
+    sunrise.position.set(142,27,-99);sunrise.scale.setScalar(74);sunrise.renderOrder=-99;scene.add(sunrise);
+  }
 
   const far=matte(0x857f9f);const g=new T.SphereGeometry(1,14,8);
   const castleBounds=new T.Box3().setFromObject(keep);
@@ -2081,9 +2097,9 @@ export async function buildTown(scene,coarse) {
   const M={plain:matte(0xffffff),foliage:matte(0xffffff,{side:T.DoubleSide}),snow:matte(0xf3f1ea,{side:T.DoubleSide}),
     lanternGlass:new T.MeshBasicMaterial({side:T.DoubleSide,transparent:true,opacity:.27,depthWrite:false}),
     glow:new T.MeshBasicMaterial({color:0xffffff}),halo:new T.SpriteMaterial({map:halo,transparent:true,depthWrite:false,opacity:.73})};
-  scene.fog=new T.Fog(0x9586a5,33,158);
+  scene.fog=new T.Fog(NEW_YEAR?0xb79fb0:0x9586a5,33,158);
   scene.add(new T.HemisphereLight(0xfff2f6,0xc19380,1.85));
-  const sunset=new T.DirectionalLight(0xffdfb4,2.05);sunset.position.set(-34,40,-14);scene.add(sunset);
+  const sunset=new T.DirectionalLight(0xffdfb4,2.05);sunset.position.set(...(NEW_YEAR?[38,36,-4]:[-34,40,-14]));scene.add(sunset);
   const snowCover={value:1};
   const walkableMeshes=[];
   const addSurface=object=>{
