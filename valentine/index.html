@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#3d1524"><meta name="robots" content="noindex">
+<title>お城解禁｜うさぽん村のバレンタイン</title>
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script>
+</head><body>
+<canvas id="view" aria-label="ゲームの画面"></canvas><div id="ui"></div>
+<div id="boot" role="status"><div><i><svg viewBox="0 0 40 40"><path d="M20 35C8 27 3 20 4.500 13 6 6 15 5 20 12 25 5 34 6 35.500 13 37 20 32 27 20 35z" fill="#8f4d2b"/></svg></i>チョコを とかしています…</div></div>
+<script type="module">
+const PLACES=['lobby','cake','shoot','dance','castle'],want=new URLSearchParams(location.search).get('play'),name=PLACES.includes(want)?want:'lobby';
+try{await (await import(`./${name}.js`)).default();document.querySelector('#boot').classList.add('off');}
+catch(e){console.error(e);document.querySelector('#boot').textContent='うまく よみこめませんでした。もういちど ひらいてみてね。';}
+</script></body></html>
