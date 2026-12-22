@@ -312,13 +312,13 @@ export function buildNewYearVillage({scene,walkHeight}){
       put('stall',{...stall,height:2.65}),
       ...[['daruma',-.62,.42],['hagoita',-.16,.62],['hamaya',.24,.72],['usagi-kite',.68,.55]].map(([name,u,height])=>put(name,{
         x:stall.x+u*Math.cos(stall.yaw)+.36*Math.sin(stall.yaw),z:stall.z-u*Math.sin(stall.yaw)+.36*Math.cos(stall.yaw),y:stall.y+1.0,height,yaw:stall.yaw})),
-      put('kadomatsu',{x:15.75,z:-117.0,height:1.45}),put('kadomatsu',{x:20.25,z:-117.0,height:1.45}),
+      put('kadomatsu',{x:15.45,z:-117.0,height:1.45}),put('kadomatsu',{x:20.75,z:-117.0,height:1.45}),
       put('kagamimochi',{x:shrineAt.x-.96,z:shrineAt.z+1.16,y:group.position.y+.54,height:.62}),
       put('daruma',{x:shrineAt.x+.98,z:shrineAt.z+1.16,y:group.position.y+.54,height:.55,yaw:-.15}),
       put('kadomatsu',{x:-2.45,z:-44.7,height:1.35}),put('kadomatsu',{x:2.45,z:-44.7,height:1.35}),
       put('usagi-kite',{x:9.6,z:-69.6,y:ground(9.6,-69.6)+5.4,height:2.1,lean:-.25}).then(o=>{placed.kite=o;})
     ];
-    for(const [i,x] of [15.75,20.25].entries())solid('kadomatsu'+i,x,-117.0,0,.7,.7);
+    for(const [i,x] of [15.45,20.75].entries())solid('kadomatsu'+i,x,-117.0,0,.5,.5);
     for(const [i,x] of [-2.45,2.45].entries())solid('gate'+i,x,-44.7,0,.6,.6);
     await Promise.allSettled(tasks);
   })();
