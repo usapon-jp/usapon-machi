@@ -234,7 +234,7 @@ export function decorateStreets(root){
     ['bakery',-2.75,1.05,'初売り','#c93b36','#fff6df'],['bakery',2.9,1.05,'福袋','#f3c04e','#8c2320'],
     ['gift',2.35,1.0,'迎春','#fff6e6','#b5332f'],['tea',2.75,1.0,'お汁粉','#fff6e6','#8c2f2a'],
     ['herbs',2.0,.95,'初売り','#c93b36','#fff6df'],['tailor',-2.0,1.0,'福袋','#f3c04e','#8c2320'],
-    ['lanterns',-1.95,1.0,'迎春','#fff6e6','#b5332f'],['books',2.0,1.0,'初売り','#c93b36','#fff6df'],
+    ['lanterns',-1.95,1.0,'迎春','#fff6e6','#b5332f'],
     ['workshop',-2.2,1.0,'迎春','#c93b36','#fff6df'],['chimney',2.35,1.0,'賀正','#fff6e6','#b5332f'],['garden',2.4,1.0,'賀正','#c93b36','#fff6df']
   ]){const h=find(id),[x,z]=at(h,u,h.d/2+v);banner(x,z,h.yaw,text,back,ink);}
 

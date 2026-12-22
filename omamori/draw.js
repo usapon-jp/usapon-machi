@@ -164,18 +164,38 @@ export function drawImage(c,design,clear=true){
   for(const layer of design.layers)drawLayer(c,layer);
 }
 
-// 紐つきの見本。TOP は絵の上にたす紐の高さ
-export const TOP=300;
+// 紐つきの見本。TOP は絵の上にあける高さ。紐は そのまま上へ のびて、画面の外から つられている。
+export const TOP=190;
+// SUZURI の商品写真に合わせた形と位置: ちょうむすびは板の上にのって、絵の 横180〜550・上35〜245 をかくす
 export function drawCord(c,color){
-  const cx=W/2,knot=-58;
-  const stroke=path=>{
-    for(const [style,width] of [['#4a2c2640',25],[color,20],['#ffffff4d',5]]){c.strokeStyle=style;c.lineWidth=width;c.lineCap='round';c.lineJoin='round';c.beginPath();path();c.stroke();}
+  const cord=(width,path)=>{
+    c.lineCap='round';c.lineJoin='round';
+    const line=(style,w,dash=[])=>{c.strokeStyle=style;c.lineWidth=w;c.setLineDash(dash);c.beginPath();path();c.stroke();};
+    line(color,width);line('#2a18203d',width);line(color,width-5);line('#2a182026',width-7,[2.5,6.5]);line('#ffffff40',width*.26);
+    c.setLineDash([]);
   };
-  stroke(()=>{c.moveTo(cx-20,knot);c.bezierCurveTo(cx-70,-160,cx-60,-270,cx,-272);c.bezierCurveTo(cx+60,-270,cx+70,-160,cx+20,knot);});
-  for(const s of [-1,1])stroke(()=>{c.moveTo(cx,knot);c.bezierCurveTo(cx+s*50,knot-62,cx+s*142,knot-44,cx+s*128,knot+8);c.bezierCurveTo(cx+s*116,knot+44,cx+s*50,knot+34,cx,knot);});
-  HOLES.forEach(([x,y],i)=>{const s=i?1:-1;stroke(()=>{c.moveTo(cx+s*8,knot+10);c.quadraticCurveTo(x,20,x,y);});});
-  stroke(()=>{c.moveTo(cx-24,knot-12);c.lineTo(cx+24,knot+12);});
-  stroke(()=>{c.moveTo(cx+24,knot-12);c.lineTo(cx-24,knot+12);});
+  c.save();
+  // 上へのびる2本
+  cord(26,()=>{c.moveTo(347,96);c.bezierCurveTo(302,-50,312,-170,352,-262);c.lineTo(356,-1400);});
+  cord(26,()=>{c.moveTo(388,96);c.bezierCurveTo(412,-60,398,-170,378,-262);c.lineTo(381,-1400);});
+  c.shadowColor='#4a2c2640';c.shadowBlur=12;c.shadowOffsetY=7;
+  // 下の 小さな輪
+  cord(24,()=>{c.moveTo(352,160);c.bezierCurveTo(330,214,350,234,374,232);c.bezierCurveTo(402,230,404,196,384,160);});
+  // 左の輪は すこし低く、右の輪は すこし高い。どちらも 紐が二重
+  cord(25,()=>{c.moveTo(352,106);c.bezierCurveTo(300,52,186,84,194,160);c.bezierCurveTo(202,240,316,232,352,164);});
+  c.shadowColor='transparent';
+  cord(25,()=>{c.moveTo(350,128);c.bezierCurveTo(300,82,212,108,218,160);c.bezierCurveTo(226,212,304,206,346,152);});
+  c.shadowColor='#4a2c2640';
+  cord(25,()=>{c.moveTo(386,104);c.bezierCurveTo(424,26,538,30,538,112);c.bezierCurveTo(537,196,434,216,388,152);});
+  c.shadowColor='transparent';
+  cord(25,()=>{c.moveTo(390,120);c.bezierCurveTo(428,56,512,56,513,112);c.bezierCurveTo(512,170,436,184,392,138);});
+  // むすび目
+  c.shadowColor='#4a2c2640';c.shadowBlur=8;c.shadowOffsetY=4;
+  cord(27,()=>{c.moveTo(338,92);c.quadraticCurveTo(366,80,398,94);});
+  cord(27,()=>{c.moveTo(330,164);c.quadraticCurveTo(366,186,406,158);});
+  cord(29,()=>{c.moveTo(326,114);c.quadraticCurveTo(372,112,410,142);});
+  cord(29,()=>{c.moveTo(328,142);c.quadraticCurveTo(362,136,404,112);});
+  c.restore();
 }
 const sheet=()=>{const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;return canvas;};
 let work=null;
@@ -205,6 +225,6 @@ export function imageBlob(design){const canvas=sheet();drawImage(canvas.getConte
 export function giftBlob(design){
   const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1620;
   const c=canvas.getContext('2d');c.fillStyle='#fbf0db';c.fillRect(0,0,1080,1620);
-  c.translate((1080-W)/2,TOP+80);drawCharm(c,design);
+  c.translate((1080-W)/2,310);drawCharm(c,design);
   return toBlob(canvas);
 }

@@ -143,7 +143,7 @@ export function createRace({scene,camera,player,walkHeight,rig,village,rideBroom
       let running=false,elapsed=0,u=0,x=0,y=0,tx=0,ty=0,bank=0,level=1;
       let score=0,combo=0,boost=0,flash=0,fever=0,result=null,party=0;
       const ctl=controls(ui,m=>{level=m;running=true;sound('broom');},()=>finish(null),events.signal,saved.wins);
-      const guide=q('.flight-guide'),marks=[...ui.querySelectorAll('.race-line em')];
+      const guide=q('.flight-guide');
       Promise.all(rivals.map(ai=>ai.loaded)).then(()=>{if(!events.signal.aborted)q('section .main').disabled=false;})
         .catch(()=>{if(!events.signal.aborted)q('.summary').textContent=text.loadError;});
       function finish(value){
@@ -259,7 +259,6 @@ export function createRace({scene,camera,player,walkHeight,rig,village,rideBroom
         const place=1+rivals.filter(ai=>ai.u>u||ai.at&&u<1).length;
         q('.race-place').textContent=running?text.place(place):'';
         q('.flight-top output').textContent=score;
-        for(const mark of marks)mark.style.left=100*(rivals.find(ai=>ai.id===mark.dataset.who)?.u??u)+'%';
         q('strong').hidden=flash<=0;
         ctl.draw();
         q('footer').textContent=[fever?text.fever:'',ctl.dash?text.boost(ctl.power):'',ctl.magnet?text.magnet(Math.ceil(ctl.magnet)):''].filter(Boolean).join('　');

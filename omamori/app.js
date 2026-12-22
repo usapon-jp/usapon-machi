@@ -5,7 +5,7 @@ import {W,H,TOP,loadPictures,drawCharm,drawImage,drawLayer,sizeOf,imageBlob,gift
 
 const $=id=>document.getElementById(id),DRAFT='usapon-omamori-draft-v1',MAX=24;
 const blank=()=>({base:{color:'red',pattern:'ume'},layers:[
-  {kind:'word',id:'fuku',plate:'kinari',x:W/2,y:380,scale:.9,rot:0},{kind:'stamp',id:'hitsuji-futari',x:W/2,y:800,scale:1.2,rot:0}]});
+  {kind:'word',id:'fuku',plate:'kinari',x:W/2,y:422,scale:.85,rot:0},{kind:'stamp',id:'hitsuji-futari',x:W/2,y:848,scale:1.2,rot:0}]});
 const copy=value=>JSON.parse(JSON.stringify(value));
 let design=blank(),workId=null,selected=-1,past=[],tab='stamp',scale=1,left=0,top=0;
 
@@ -228,6 +228,10 @@ $('open-works').onclick=async()=>{try{await renderWorks();$('works').showModal()
 $('close-works').onclick=()=>$('works').close();
 
 /* ---- はじまり ---- */
-try{const draft=JSON.parse(localStorage.getItem(DRAFT));if(draft?.design?.layers&&draft.design.base)({workId,design}=draft);}catch{/* 新しく始める */}
+try{const draft=JSON.parse(localStorage.getItem(DRAFT));if(draft?.design?.layers&&draft.design.base){
+  ({workId,design}=draft);
+  // もう ない スタンプは はずす
+  design.layers=design.layers.filter(layer=>layer.kind!=='stamp'||STAMPS.some(stamp=>stamp.id===layer.id));
+}}catch{/* 新しく始める */}
 await loadPictures().catch(error=>{console.error(error);toast('絵の一部を 読みこめませんでした');});
 renderTabs();show();count();

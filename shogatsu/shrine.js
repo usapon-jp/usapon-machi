@@ -175,7 +175,7 @@ function buildClimb(root){
     }
   }
   // 石どうろう
-  for(const s of [1.2,5.6,8.7,13.0,15.6,20.2,22.6]){
+  for(const s of [.35,4.2,6.9,10.9,13.7,17.6,20.4]){
     const f=climbFrame(s);
     for(const side of [-1,1]){
       const x=f.x+Math.cos(f.yaw)*side*(width/2+.62),z=f.z-Math.sin(f.yaw)*side*(width/2+.62);
@@ -200,7 +200,7 @@ function buildClimb(root){
   const glow=lights.build();glow.material=new T.MeshBasicMaterial({vertexColors:true});root.add(glow);
   // 鳥居: ふもとから てっぺんまで
   const torii=buildTorii();
-  return [2.5,10.55,17.45,24.5].map((s,i)=>{
+  return [1.75,8.9,15.65,22.6].map((s,i)=>{
     const f=climbFrame(s),gateway=i?torii.clone():torii;
     gateway.position.set(f.x,f.y+.05,f.z);gateway.rotation.y=f.yaw+Math.PI;gateway.scale.setScalar(i===0?1.12:i===3?1.06:.96);
     root.add(gateway);return gateway;

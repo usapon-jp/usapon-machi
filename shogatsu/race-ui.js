@@ -44,7 +44,6 @@ function moveStick(pad,knob,dx,dy,ring){
 export function controls(ui,start,quit,signal,wins){
   const t=text,q=s=>ui.querySelector(s);
   ui.innerHTML=`<div class="flight-top"><b class="race-place"></b><i>${kobanIcon}<output>0</output></i><button>${t.quit}</button></div>
-    <div class="race-line" aria-hidden="true"><span></span>${Object.entries(faces).map(([id,face])=>`<em data-who="${id}">${face}</em>`).join('')}</div>
     <strong hidden></strong><div class="flight-guide" hidden>➤</div>
     <section><div class="flight-menu">
       <div class="race-faces">${faces.kotobuki}${faces.piyo}${faces.fuku}</div>

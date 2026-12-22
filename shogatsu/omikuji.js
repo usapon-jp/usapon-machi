@@ -4,7 +4,8 @@
 //       usapon-newyear-outfits-v1 = ["ny-haregi", ...]
 export const RULE={daikichi:.25,sureAfter:3}; // 大吉の確率。大吉なしが この日数つづいたら、つぎは かならず大吉
 export const OUTFITS=[['ny-haregi','はれぎケープ'],['ny-shimenawa','しめなわの くびかざり'],['ny-hachimaki','こうはく はちまき'],['ny-ume','うめの かみかざり']];
-const CARDS=[['usa','うさ','のんびり いこうね'],['pon','ぽん','いっしょに わらおう'],['piyo','ピヨちゃん','はじめの いっぽ！'],['daruma-rabbit','だるまうさぎ','ころんでも だいじょうぶ']];
+// [id, 名前, ことば, 絵（id と ちがう時）]
+const CARDS=[['usa','うさ','のんびり いこうね','hitsuji-usa'],['pon','ぽん','いっしょに わらおう','pon-hitsuji'],['piyo','ピヨちゃん','はじめの いっぽ！'],['daruma-rabbit','だるまうさぎ','ころんでも だいじょうぶ']];
 const OTHERS=['中吉','中吉','小吉','吉','末吉'];
 const LINES={
   大吉:['とびきりの いちねんの はじまり！\nえがおが えがおを つれてくるよ','ねがいごとが すくすく そだつ とし\nだいすきな ひとにも おすそわけ'],
@@ -16,6 +17,7 @@ const LINES={
 const WORDS=[['おねがい','あせらず 大きく そだつ'],['おともだち','「やあ」で なかよし'],['さがしもの','お茶を のむと でてくる'],['おでかけ','まがりかどに いいこと'],['おべんきょう','すきな ものから'],['おなか','おもちは よく かんで']];
 const pick=list=>list[Math.floor(Math.random()*list.length)];
 export const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+const picture=id=>CARDS.find(card=>card[0]===id)?.[3]??id;
 const load=name=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=new URL(`../omamori/stamps/${name}.webp`,import.meta.url).href;});
 const SERIF='"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif';
 
@@ -66,7 +68,7 @@ export function createOmikuji({hud,outfit,album,onChange}){
     const lucky=state.result==='大吉';
     modal.classList.toggle('lucky',lucky);
     $('#ny-fortune').textContent=state.result;$('.ny-line').textContent=state.line;
-    $('.ny-friend').src=new URL(`../omamori/stamps/${state.gift?.card??state.friend}.webp`,import.meta.url).href;
+    $('.ny-friend').src=new URL(`../omamori/stamps/${picture(state.gift?.card??state.friend)}.webp`,import.meta.url).href;
     $('.ny-words').replaceChildren(...(state.words??[]).flatMap(([a,b])=>{const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=a;d.textContent=b;return [t,d];}));
     gift=lucky?state.gift:null;
     $('.ny-gift').hidden=!gift;
@@ -127,7 +129,7 @@ async function drawCard(id){
   [[118,300,44,'#fff4ec'],[190,226,28,'#f2a5ae'],[790,930,48,'#fff4ec'],[716,1004,30,'#f2a5ae'],[110,905,34,'#f2a5ae'],[806,330,34,'#f2a5ae'],[742,252,24,'#fff4ec']].forEach(a=>ume(...a));
   for(let i=0;i<44;i++){g.fillStyle='#f3cf7acc';g.beginPath();g.arc((i*197)%W,(i*331)%H,2+(i*7)%5,0,7);g.fill();}
   try{
-    const im=await load(id),k=Math.min(560/im.width,560/im.height),w=im.width*k,h=im.height*k;
+    const im=await load(picture(id)),k=Math.min(560/im.width,560/im.height),w=im.width*k,h=im.height*k;
     g.save();g.shadowColor='#7a2a2055';g.shadowBlur=26;g.shadowOffsetY=16;g.imageSmoothingQuality='high';
     g.drawImage(im,450-w/2,890-h,w,h);g.restore();
   }catch{g.restore();return null;}

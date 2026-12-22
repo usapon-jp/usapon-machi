@@ -8,7 +8,7 @@ import {toSvg} from './picture.js';
 import {STAMPS,WORDS,DECOS,PATTERNS,PLATES} from '../../omamori/parts.js';
 
 const read=async path=>new Uint8Array(await readFile(new URL('../../'+path,import.meta.url)));
-const good=()=>({base:{color:'red',pattern:'ichimatsu'},layers:[{kind:'word',id:'fuku',plate:'kinari',x:368.5,y:380,scale:.9,rot:0},{kind:'stamp',id:'usa',x:368.5,y:830,scale:1,rot:7}]});
+const good=()=>({base:{color:'red',pattern:'ichimatsu'},layers:[{kind:'word',id:'fuku',plate:'kinari',x:368.5,y:380,scale:.9,rot:0},{kind:'stamp',id:'hitsuji-usa',x:368.5,y:830,scale:1,rot:7}]});
 class Resvg{constructor(svg){this.svg=svg;}render(){return {asPng:()=>new TextEncoder().encode(this.svg.slice(0,40))};}}
 function desk({mode='live',result='go',suzuri=async()=>({material_id:7,url:'https://suzuri.jp/x',image_url:null,price:1375})}={}){
   const calls=[],sent=[];
@@ -50,7 +50,7 @@ test('断られたら やりなおせる。返事がない時は 二重に作ら
   await assert.rejects(suzuriWith('')({}),/SUZURI_API_KEY/);
 });
 test('大きなスタンプだらけは 時間が足りないので断る',async()=>{
-  const d=desk(),design=good();design.layers=Array.from({length:24},()=>({kind:'stamp',id:'piyo',x:368,y:600,scale:2.6,rot:0}));
+  const d=desk(),design=good();design.layers=Array.from({length:24},()=>({kind:'stamp',id:'hitsuji-pon',x:368,y:600,scale:2.6,rot:0}));
   assert.equal((await (await d.post({design,variant:9246})).json()).status,'heavy');assert.equal(d.sent.length,0);
 });
 test('同じ見た目は同じ物になる（板の色と、余分な回転は数えない）',()=>{

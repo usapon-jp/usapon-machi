@@ -20,3 +20,5 @@
 .ny-test{margin-top:8px}.ny-test .btn{font-size:12px;min-height:36px;padding:0 12px}
 @media(max-height:560px){.ny-main{min-height:190px}.ny-line{height:190px;font-size:11.5px}.ny-main h2{font-size:50px}}
 @media(prefers-reduced-motion:reduce){.ny-paper{animation:none}}
+/* スマホを横にした時: 「アプリにする」が ステッキの ボタンに かさならないように */
+@media(pointer:coarse) and (max-height:500px){.village-chips #pwa-install{right:64px}}

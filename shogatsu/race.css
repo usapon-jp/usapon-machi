@@ -143,13 +143,7 @@
 .flight-top .race-place{font-size:clamp(17px,5vw,22px);min-width:2.2em;justify-content:center;background:#b9303fe8}
 .flight-top .race-place:empty{visibility:hidden}
 .flight-top i:not([hidden]){background:#382739df}
-.race-line{position:relative;width:min(82%,440px);height:26px;margin:4px auto 0}
-.race-line>span{position:absolute;inset:11px 0 auto;height:5px;border-radius:5px;background:#382739b0;box-shadow:0 0 0 1px #ffe3ab88}
-.race-line em{position:absolute;top:0;left:0;width:26px;margin-left:-13px;transition:none}
-.race-line .race-badge{display:block;width:26px;height:26px}
-.race-line em[data-who=piyo]{z-index:2}
-.race-line em[data-who=piyo] .race-badge{width:30px;height:30px;margin:-2px}
-.flight-ui:not(.flying) :is(.race-line,.flight-top i){visibility:hidden}
+.flight-ui:not(.flying) .flight-top i{visibility:hidden}
 .flight-ui .finish{background:linear-gradient(#4a1f2b8c,transparent 30%,transparent 66%,#4a1f2b99)}
 .flight-ui .finish h2{color:#fff3b7;font-size:clamp(22px,6.4vw,36px)}
 .flight-ui .finish button{text-shadow:none}
