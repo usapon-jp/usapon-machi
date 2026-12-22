@@ -35,7 +35,7 @@ export function createStage({fov=58,sky=null,exposure=1.06,far=400}={}){
     kick(v){if(!calm)stage.shake=Math.max(stage.shake,v);},
     render:()=>renderer.render(scene,camera),
     start(update){
-      stage.update=update;let last=performance.now();
+      stage.update=update;try{renderer.compile(scene,camera);}catch{}let last=performance.now();
       const frame=(dt)=>{
         stage.time+=dt;update(dt,stage.time);
         if(stage.shake>.002){const s=stage.shake;camera.position.x+=rnd(-s,s);camera.position.y+=rnd(-s,s);camera.rotateZ(rnd(-s,s)*.03);stage.shake*=Math.exp(-7*dt);}

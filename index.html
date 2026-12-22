@@ -9,10 +9,11 @@
   let season=new URLSearchParams(location.search).get('season');
   try{
     if(season==='christmas')sessionStorage.setItem(KEY,season);
-    else if(season==='newyear')sessionStorage.removeItem(KEY);
+    else if(season==='newyear'||season==='valentine')sessionStorage.removeItem(KEY);
     else season=sessionStorage.getItem(KEY);
   }catch{}
-  if((season??now)==='newyear')html.season='newyear';
+  if((season??now)==='valentine')html.season='valentine'; // バレンタイン（valentine/mode.js）
+  else if((season??now)==='newyear')html.season='newyear';
   else if(season==='christmas')html.lookBack='christmas';
 })();
 </script>
@@ -52,7 +53,7 @@
 // 入り口わけ: ハロウィンの記録だけある人（クリスマスはまだの人）は、いつものハロウィン村（2026/）から。
 // ハロウィン村では いちごサンタが北門へ案内してくれるので、そこからクリスマスへ来られる。門から来た人・初めての人はこのまま城下町。
 (function(){try{
-  if(document.documentElement.dataset.season==='newyear'||document.documentElement.dataset.lookBack)return;
+  if(document.documentElement.dataset.season||document.documentElement.dataset.lookBack)return;
   const q=new URLSearchParams(location.search);
   if(['from','reset','inspect','movies'].some(k=>q.has(k)))return;
   const keys=Object.keys(localStorage);
@@ -284,6 +285,7 @@ if(new URLSearchParams(location.search).has('movies'))try{
 <script src="./season-tools.js"></script>
 <script src="./winter-coins.js"></script>
 <script src="./shogatsu/mode.js"></script>
+<script src="./valentine/mode.js"></script>
 <script src="./shogatsu/music.js"></script>
 <script type="module" src="./game.js?v=christmas-present-7"></script>
 <script type="module">

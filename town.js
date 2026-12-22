@@ -18,6 +18,8 @@ import {
 const TAU = Math.PI * 2;
 // お正月の村（shogatsu/）では クリスマスの リースや ツリーの飾りを 出さない
 const NEW_YEAR = document.documentElement.dataset.season==='newyear';
+// バレンタインの村: クリスマスの リース・もみの葉・ツリーを しまう（飾りは valentine/village.js）
+const VALENTINE = document.documentElement.dataset.season==='valentine';
 function rng(seed) {
   let value = seed;
   return () => ((value = (Math.imul(1664525, value) + 1013904223) >>> 0) / 4294967296);
@@ -1009,7 +1011,7 @@ function buildHouses(scene,batch,winter,tex,G,M) {
       add(G.ball,M.plain,0xf09a35,0,wy-size*.31,wz+.07,size*.30,size*.28,.13,0,0,0,true);
       add(G.ball,M.plain,0x4f8246,0,wy-size*.15,wz+.09,size*.13,size*.07,.06,0,0,.4,true);
     }
-    if(hero&&style!=='mill'&&h.id!=='shelter'&&!NEW_YEAR){
+    if(hero&&style!=='mill'&&h.id!=='shelter'&&!NEW_YEAR&&!VALENTINE){
       const wy=doorY(.69),wz=doorFace+.107,knotZ=wz+.04;
       const size=Math.min(.62,doorWidth*.64);
       add(wreathRing,M.plain,0x4b7450,0,wy,wz,size,size,.58,0,0,0,true);
@@ -1246,7 +1248,7 @@ function bridgeModel(scene,batch,tex,G,M,winter,addSurface) {
 
     // Seasonal greenery is hung on both outer faces, leaving the walkway clear.
     const garlandX=railX+side*.271, crown=bridgeHeight(mid);
-    if(!NEW_YEAR){
+    if(!NEW_YEAR&&!VALENTINE){
     for(let k=0;k<22;k++){
       const t=k/21,z=mix(mid-2.87,mid+2.87,t), dip=Math.sin(t*Math.PI);
       const y=bridgeHeight(z)+.53-.21*dip;
@@ -1435,7 +1437,7 @@ function leaves(scene,batch,winter,G,M,props) {
   const {x,z,height,sink}=tree,soilY=treeSoilHeight(),y=soilY-sink,width=height*.935;
   plazaTreeBase.y=y;
   // お正月は もみの木のかわりに 大門松（shogatsu/street.js）
-  if(NEW_YEAR)return;
+  if(NEW_YEAR||VALENTINE)return;
   batch.add(props.fir.geometry,props.fir.material,0xf3fff6,x,y,z,width,height,width,.36);
   for(let j=0;j<5;j++){
     const yy=y+height*(.26+j*.126),r=width*(.230-j*.031);

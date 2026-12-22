@@ -446,7 +446,7 @@ export function buildTeaHouse(h,scene,winter,tex,roses){
         [x+u*.089,y+.132,z+v*.089]],.0105,iron);
     }
   }
-  if(document.documentElement.dataset.season!=='newyear'){ // お正月の村では クリスマスリースを かけない
+  if(document.documentElement.dataset.season===undefined){ // お正月の村では クリスマスリースを かけない
   const wreath=new T.TorusGeometry(.224,.039,6,22);
   const wreathY=1.61,wreathZ=zFront+.038;
   place(wreath,leaves[0],entry.x,wreathY,wreathZ,1,1,.84,0,0,snow);

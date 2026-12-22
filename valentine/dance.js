@@ -1,6 +1,7 @@
 // ③ チョコリズムダンス。曲の時計ですべてが動く（音符・カメラ・ふりつけ・照明）。れんぞくが つづくほど 派手になる。
 import {T,createStage,makePiyo,createBlobs,createSparks,createConfetti,berryGeo,berryMat,heartGeo,mat,chocoMat,glowTex,prop,COL,clamp,lerp,smooth,damp,rnd,pick,seeded,calm,save,query,$} from './kit.js';
 import {audio,sfx,playTune,playFile} from './audio.js';
+import {icing} from './art.js';
 import {topBar,versus,card,countdown,toast,result,hint,floatAt,wait,el,root} from './ui.js';
 const LOOK=1.75,GOOD=.17,GREAT=.075,LANES=3;
 
@@ -90,19 +91,22 @@ export default async function(){
   const NG=[heartGeo(.62,.55,10),(()=>{const g=berryGeo().clone();g.rotateX(-.7);g.scale(1.1,1.1,1.1);return g;})(),(()=>{const g=new T.BoxGeometry(.92,.3,.92,1,1,1);return g;})()];
   // 3つとも チョコ菓子: ハートチョコ・チョコいちご・板チョコ（金の星つき）
   const NM=[chocoMat({color:0x6d3018}),berryMat(),chocoMat({color:0x7a3b1c})];
-  const pool=[0,1,2].map(l=>Array.from({length:14},()=>{const g=new T.Group(),m=new T.Mesh(NG[l],NM[l]);g.add(m);if(l===0){const k=new T.Mesh(heartGeo(.36,.4,8),mat(COL.pink,.25));k.position.z=.2;g.add(k);g.rotation.x=-.95;}if(l===2){for(const [a,b] of [[-.22,-.22],[.22,-.22],[-.22,.22],[.22,.22]]){const k=new T.Mesh(new T.BoxGeometry(.36,.12,.36),NM[2]);k.position.set(a,.18,b);g.add(k);}const s=new T.Mesh(new T.SphereGeometry(.14,14,10),mat(COL.gold,.2,{metalness:.7}));s.position.y=.28;g.add(s);g.rotation.x=.35;}
+  const FACE=(()=>{const t=icing('',{w:256,h:256,face:true,base:'#6a3018'});return new T.MeshStandardMaterial({map:t.map,bumpMap:t.bump,bumpScale:3,roughness:.25});})();
+  const pool=[0,1,2].map(l=>Array.from({length:14},()=>{const g=new T.Group(),m=new T.Mesh(NG[l],NM[l]);g.add(m);if(l===0){const k=new T.Mesh(heartGeo(.36,.4,8),mat(COL.pink,.25));k.position.z=.2;g.add(k);g.rotation.x=-.95;}if(l===2){const k=new T.Mesh(new T.BoxGeometry(.8,.12,.8),[NM[2],NM[2],FACE,NM[2],NM[2],NM[2]]);k.position.y=.18;g.add(k);g.rotation.x=.55;}
     const halo=new T.Mesh(new T.PlaneGeometry(1.7,1.7),new T.MeshBasicMaterial({map:shad,color:LC[l],transparent:true,opacity:.7,depthWrite:false,blending:T.AdditiveBlending}));halo.position.set(0,-.2,0);halo.rotation.x=-Math.PI/2-g.rotation.x;g.add(halo);g.visible=false;hw.add(g);return g;}));
   const pads=[0,1,2].map(l=>{const g=new T.Group(),r=new T.Mesh(new T.TorusGeometry(.55,.085,12,40),mat(LC[l],.25,{emissive:LC[l],emissiveIntensity:.35})),d=new T.Mesh(new T.CircleGeometry(.5,32),new T.MeshBasicMaterial({color:LC[l],transparent:true,opacity:.22}));r.rotation.x=d.rotation.x=-Math.PI/2;g.add(r,d);g.position.set(LX[l],.02,HIT);hw.add(g);return {g,r,d,k:0};});
   const hsp=createSparks(hw,{max:260});hsp.points.renderOrder=9;
   // 指の ボタン（画面の下）
   const keysEl=el('div','lanes',[0,1,2].map(l=>`<button data-l="${l}" style="--c:#${LC[l].toString(16).padStart(6,'0')}" aria-label="${['ひだり','まんなか','みぎ'][l]}"></button>`).join(''));root.prepend(keysEl);
   const st=document.createElement('style');st.textContent='.lanes{position:absolute;left:0;right:0;bottom:0;height:46%;display:flex;justify-content:center}.lanes button{flex:1;max-width:190px;background:none;border-radius:0;touch-action:none!important}.song{display:flex;gap:7px;margin:-4px 0 14px;flex-wrap:wrap;justify-content:center}.song button{padding:9px 13px;border-radius:18px;background:#f6d8c9;color:var(--choco);font-size:13px!important;font-weight:700!important}.song button.on{background:var(--gold)}.judge{position:absolute;left:0;right:0;top:39%;text-align:center;font-weight:900;font-size:27px;color:#fff;-webkit-text-stroke:6px #8f2440;paint-order:stroke fill;animation:jd .45s both}.judge small{display:block;font-size:17px}@keyframes jd{0%{transform:scale(1.4)}30%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}';document.head.append(st);
-  stage.onsize=(w,h)=>{hc.aspect=w/h;hc.fov=h>w?50:34;const wide=clamp((w/h)/(390/844),.8,3);hc.position.set(0,h>w?6.4:5.4,h>w?8.1/Math.min(1.15,wide):7.4);hc.lookAt(0,h>w?2.35:1.75,-4);hc.updateProjectionMatrix();};stage.onsize(innerWidth,innerHeight);
+  stage.onsize=(w,h)=>{hc.aspect=w/h;hc.fov=h>w?50:34;const wide=clamp((w/h)/(390/844),.8,3);hc.position.set(0,h>w?6.4:5.4,h>w?8.1/Math.min(1.15,wide):7.4);hc.lookAt(0,h>w?2.35:.55,-4);hc.updateProjectionMatrix();};stage.onsize(innerWidth,innerHeight);
   stage.render=()=>{renderer.autoClear=true;renderer.render(scene,camera);if(state==='run'||state==='ready'){renderer.autoClear=false;renderer.clearDepth();renderer.render(hw,hc);renderer.autoClear=true;}};
 
   const hud=topBar({title:'チョコリズムダンス'}),vs=versus(hud,{you:'マカロン',icon:'choco'});
   let state='menu',song=null,chart=null,play_=null,notes=[],score=0,rival=0,combo=0,best=0,hype=0,energy=.2,shot=0,shotAt=-1,lastBeat=-1,cut=null,ok=0,choice=0,time0=0,hits=[0,0,0];
   const songTime=()=>play_?play_.time()-(audio.ctx?.outputLatency||0):-1;
+  // 曲が ほんの少し ゆれても ずれないよう、譜面に入っている拍の時刻を たどる
+  function beatAt(t){const b=chart.beatTimes;if(!b?.length)return (t-(chart.offset??0))*chart.bpm/60;if(t<=b[0])return (t-b[0])*chart.bpm/60;let a=0,z=b.length-1;if(t>=b[z])return z+(t-b[z])*chart.bpm/60;while(z-a>1){const m=a+z>>1;if(b[m]<=t)a=m;else z=m;}return a+(t-b[a])/(b[z]-b[a]);}
   const now_=()=>window.__songT??songTime();
   function judge(text,cls,n){root.querySelectorAll('.judge').forEach(e=>e.remove());const c=el('div','judge '+cls,text+(n>2?`<small>${n} れんぞく</small>`:''));root.append(c);setTimeout(()=>c.remove(),450);}
   function press(l){
@@ -139,11 +143,11 @@ export default async function(){
   ];
   const co={p:new T.Vector3(),l:new T.Vector3()},order=[0,1,3,2,6,1,4,5,3,0,4,6,1,2,5,4],O=new T.Object3D(),tmp=new T.Color(),v=new T.Vector3();
   stage.start((dt,now)=>{
-    U.t.value=now;const bpm=chart?.bpm??150,t=state==='run'?now_():0,meter=chart?.beats??4;let beat=state==='run'?(t-(chart.offset??0))*bpm/60:state==='end'?now*2.2:now*2;
+    U.t.value=now;const bpm=chart?.bpm??150,t=state==='run'?now_():0,meter=chart?.beats??4;let beat=state==='run'?beatAt(t):state==='end'?now*2.2:now*2;
     const secE=state==='run'?(chart.sections??[[0,.6]]).filter(s=>s[0]<=t+.2).at(-1)?.[1]??.3:state==='end'?1:.45;hype=damp(hype,state==='run'?hype:.4,.5,dt);energy=damp(energy,clamp(secE*.55+hype*.6,0,1.1),3,dt);
     U.beat.value=Math.max(0,beat);U.energy.value=energy;U.hype.value=hype;U.hue.value=.02*Math.sin(now*.3);const f=((beat%1)+1)%1,pu=Math.exp(-f*4.5);
     if(state==='run'){
-      if(window.__auto)for(const n of notes)if(!n.done&&n.t<=t+.02)press(n.l);
+      if(window.__auto)for(const n of notes)if(!n.done&&!n.skip&&n.t<=t+.02){if(Math.random()<window.__auto)press(n.l);else n.skip=true;}
       let past=0;for(const n of notes){if(n.t>t)break;past++;if(!n.done&&t>n.t+GOOD){n.done=true;n.miss=true;if(combo>4)judge('おっとと','c',0);combo=0;hype=Math.max(0,hype-.07);me.trip=.5;}}
       const lost=save.get().danceLost??0;rival=Math.round(past*3*Math.max(.3,.6-lost*.12));vs.set(score,rival);vs.bar(clamp(t/chart.length));if(t>chart.length)finish();
       if(Math.floor(beat)!==lastBeat){lastBeat=Math.floor(beat);if(lastBeat>=0){team.forEach(P=>{});if(energy>.55&&lastBeat%2===0)for(const x of [-7,7])sparks.burst(new T.Vector3(x,3.4,-4.4),5+energy*8,{speed:5,up:4,size:.6});if(energy>.75&&lastBeat%4===0)blobs.burst(new T.Vector3(pick([-7,7]),3,-4.4),14,{speed:3,up:7,r:[.05,.15]});}}
@@ -167,7 +171,7 @@ export default async function(){
     if(state==='run'&&beat>=0){const len=(secE>.8?4:8)*(meter===3?.75:1),n=Math.floor(beat/len);if(n!==shotAt){shotAt=n;co.snap=true;}const p=(beat/len)%1;CAMS[order[n%order.length]](calm?.5:p,o);fovT=50-pu*2.2*energy;if(calm)CAMS[0](.6,o);}
     else if(state==='end'){const a=now*.35;o.p.set(Math.sin(a)*2.2,1.9,P?11.5:7.4);o.l.set(0,P?0:1.1,1.4);co.snap=false;}
     else{const a=Math.sin(now*.22)*.5;o.p.set(Math.sin(a)*(P?11.5:9),3,Math.cos(a)*(P?11.5:9));o.l.set(0,P?-.6:1,0);co.snap=false;}
-    if(P&&state==='run'&&beat>=0){v.copy(o.p).sub(o.l);o.p.addScaledVector(v,order[shotAt%order.length]===1?.3:.52);}
+    if(P&&state==='run'&&beat>=0){v.copy(o.p).sub(o.l);o.p.addScaledVector(v,order[shotAt%order.length]===1?.3:.52);if(Math.hypot(o.p.x,o.p.z)>8.6)o.p.y=Math.max(o.p.y,2.3);}
     {const w=innerWidth,h=innerHeight,off=state==='run'||state==='ready'?(P?.2:.1):0;co.off=damp(co.off??0,off,4,dt);if(Math.abs(co.off-(co.was??-1))>.0005||co.w!==w){co.was=co.off;co.w=w;camera.setViewOffset(w,h,0,Math.round(co.off*h),w,h);}} // 道の 上がわに おどりが見えるように
     if(co.snap||!co.on){co.on=true;co.snap=false;camera.position.copy(o.p);co.cl=o.l.clone();}else{const k=1-Math.exp(-(state==='run'?14:3)*dt);camera.position.lerp(o.p,k);co.cl.lerp(o.l,k);}camera.lookAt(co.cl);if(state==='run'&&!calm)camera.rotateZ(Math.sin(beat*Math.PI/8)*.035*(1+energy));stage.setFov(fovT);
     sparks.update(dt);conf.update(dt);blobs.update(dt);hsp.update(dt);

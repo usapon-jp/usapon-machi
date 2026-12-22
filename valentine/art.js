@@ -3,6 +3,18 @@ import {T,seeded} from './kit.js';
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')];};
 const tex=c=>{const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;};
 const heart=(x,cx,cy,s)=>{x.beginPath();x.moveTo(cx,cy+s);x.bezierCurveTo(cx-s*1.5,cy-s*.1,cx-s*.9,cy-s*1.15,cx,cy-s*.35);x.bezierCurveTo(cx+s*.9,cy-s*1.15,cx+s*1.5,cy-s*.1,cx,cy+s);x.closePath();};
+// 平面ピヨちゃん。もとは うさぽんの スタンプ絵（assets/ending/piyo.png）の形: 横長の頭・はなれた目・まるい おなか・3本ゆび
+// draw(部品名) が 塗りを引きうける。s=1 で 高さ 約200
+export function flatPiyo(x,cx,cy,s,draw,{heart:hold=true,ribbon=false,feet=true}={}){
+  const E=(u,v,a,b,r,n)=>{x.beginPath();x.ellipse(cx+u*s,cy+v*s,a*s,b*s,r,0,7);draw(n);};
+  if(feet)for(const k of [-1,1])for(const t of [-1,1,0])E(k*34+t*12,96+(t?0:4),9,10,t*.3,'foot');
+  x.beginPath();x.moveTo(cx-60*s,cy+2*s);x.bezierCurveTo(cx-100*s,cy+40*s,cx-98*s,cy+94*s,cx,cy+94*s);x.bezierCurveTo(cx+98*s,cy+94*s,cx+100*s,cy+40*s,cx+60*s,cy+2*s);x.closePath();draw('body');
+  x.beginPath();x.moveTo(cx-86*s,cy-34*s);x.bezierCurveTo(cx-86*s,cy-116*s,cx+86*s,cy-116*s,cx+86*s,cy-34*s);x.bezierCurveTo(cx+86*s,cy+22*s,cx-86*s,cy+22*s,cx-86*s,cy-34*s);x.closePath();draw('head');
+  for(const k of [-1,1])E(k*41,-37,7,8.5,0,'eye');E(0,-32,19,10.5,0,'beak');
+  if(hold){heart(x,cx,cy+44*s,33*s);draw('heart');}
+  for(const k of [-1,1])E(k*(hold?56:82),hold?42:34,hold?29:30,hold?15:15,hold?k*.5:k*-.75,'wing');
+  if(ribbon){for(const k of [-1,1])E(46+k*21,-96,22,13,k*.45,'ribbon');E(46,-95,8,8,0,'knot');}
+}
 export function glass(kind=0){
   const W=512,H=1152,[c,x]=cv(W,H),R=seeded(11+kind);
   const arch=(m)=>{x.beginPath();x.moveTo(m,H-m);x.lineTo(m,W*.52);x.quadraticCurveTo(m,W*.16+m,W/2,m);x.quadraticCurveTo(W-m,W*.16+m,W-m,W*.52);x.lineTo(W-m,H-m);x.closePath();};
@@ -20,10 +32,8 @@ export function glass(kind=0){
     x.beginPath();x.rect(cx-92,cy-20,184,140);pane('#a75a34');for(const k of [-1,0,1]){const w=k?52:70,h=k?120:180;x.beginPath();x.rect(cx+k*84-w/2,cy+120-h,w,h);pane(k?'#8b4526':'#c47a4c');x.beginPath();x.moveTo(cx+k*84-w*.68,cy+120-h);x.lineTo(cx+k*84,cy+50-h);x.lineTo(cx+k*84+w*.68,cy+120-h);x.closePath();pane('#e8305c');}
     heart(x,cx,cy+66,26);pane('#ff6d92');
   }else{ // 赤いハートを だいた ひよこ
-    const y=cy+(kind?8:0);x.beginPath();x.ellipse(cx,y+48,112,100,0,0,7);pane('#ffc927',9);x.beginPath();x.ellipse(cx,y-52,98,88,0,0,7);pane('#ffd84a',9);
-    x.fillStyle='#3a1408';for(const k of [-1,1]){x.beginPath();x.ellipse(cx+k*38,y-60,9,12,0,0,7);x.fill();}x.beginPath();x.ellipse(cx,y-40,22,12,0,0,7);pane('#ff7d2b',5);x.fillStyle='rgba(255,110,130,.7)';for(const k of [-1,1]){x.beginPath();x.ellipse(cx+k*64,y-36,16,11,0,0,7);x.fill();}
-    heart(x,cx,y+66,56);pane('#e3103a',8);for(const k of [-1,1]){x.beginPath();x.ellipse(cx+k*88,y+48,46,24,k*.75,0,7);pane('#ffb91c',7);}
-    if(kind===2){for(const k of [-1,1]){x.beginPath();x.ellipse(cx+k*34,y-146,32,19,k*.4,0,7);pane('#e0335f',5);}x.beginPath();x.arc(cx,y-142,12,0,7);pane('#a90f33',5);}
+    const c={foot:['#ff8a2a',6],body:['#ffc21f',9],head:['#ffd23f',9],eye:['#3a1408',0],beak:['#ff7a1f',5],heart:['#e3103a',8],wing:['#ffb514',7],ribbon:['#e0335f',6],knot:['#a90f33',5]};
+    flatPiyo(x,cx,cy+2,1.5,n=>{x.fillStyle=c[n][0];x.fill();if(c[n][1])lead(c[n][1]);},{ribbon:kind===2});
   }
   for(let i=0;i<14;i++){const a=i/14*Math.PI*2;if(i%2)rose(cx+Math.cos(a)*222,cy+Math.sin(a)*222,30,'#e5426b');else{leaf(cx+Math.cos(a)*205,cy+Math.sin(a)*205,34,a+.6);leaf(cx+Math.cos(a)*205,cy+Math.sin(a)*205,34,a-.6);}}
   berry(cx,150,58);berry(cx-110,H-190,50);berry(cx+110,H-190,50);heart(x,cx,H-170,62);pane('#f2416e',7);heart(x,cx-140,310,34);pane('#ff6d92');heart(x,cx+140,310,34);pane('#ff6d92');rose(80,H-70,42,'#e5426b');rose(W-80,H-70,42,'#e5426b');rose(cx,H-62,36,'#e5426b');
@@ -49,4 +59,23 @@ export function rabbit(i){
   if(i%3===1)for(const k of [-1,1])E(cx+66+k*24,cy-92,26,16,k*.4,cloth[1]);
   x.globalCompositeOperation='soft-light';for(let k=0;k<700;k++){x.globalAlpha=.16;x.strokeStyle=R()<.5?'#fff':'#402';x.lineWidth=3+R()*5;const u=R()*W,v=R()*H,a=R()*6;x.beginPath();x.moveTo(u,v);x.lineTo(u+Math.cos(a)*22,v+Math.sin(a)*22);x.stroke();}
   return tex(c);
+}
+
+/* チョコプレート: アイシングの絵と文字。map=色、bump=ぷっくりの高さ */
+export function icing(text='',{w=1024,h=640,base='#4a2012',piyo=true,face=false,ribbon=false}={}){
+  const [c,x]=cv(w,h),[d,y]=cv(w,h);x.fillStyle=base;x.fillRect(0,0,w,h);y.fillStyle='#555';y.fillRect(0,0,w,h);
+  const line=(q,col,l)=>{q.lineCap=q.lineJoin='round';q.strokeStyle=col;q.lineWidth=l;q.stroke();};
+  // ふちの しぼり
+  const m=h*.07,edge=(q,f)=>{const n=Math.round((w+h)/38);for(const [ax,ay,bx,by] of [[m,m,w-m,m],[w-m,m,w-m,h-m],[w-m,h-m,m,h-m],[m,h-m,m,m]]){const k=Math.round(Math.hypot(bx-ax,by-ay)/34);for(let i=0;i<k;i++){q.beginPath();q.arc(ax+(bx-ax)*i/k,ay+(by-ay)*i/k,h*.021,0,7);q.fillStyle=f;q.fill();}}};if(!face){edge(x,'#fff1dc');edge(y,'#fff');}
+  if(piyo){const C={foot:'#ff9a45',body:'#ffcf3a',head:'#ffd955',eye:'#3a1408',beak:'#ff8a35',heart:'#e8274c',wing:'#ffc22a',ribbon:'#f27a98',knot:'#d93d62'},H={foot:'#ccc',body:'#c8c8c8',head:'#e2e2e2',eye:'#fff',beak:'#fff',heart:'#fff',wing:'#f4f4f4',ribbon:'#fff',knot:'#fff'};
+    const o=face?[w/2,h*.62,h*.0062]:[text?w*.225:w/2,h*.53,h*.0031];for(const [q,col,lc] of [[x,C,'#6a3018'],[y,H,'#777']])flatPiyo(q,...o,n=>{line(q,lc,n==='eye'?0.01:h*.012);q.fillStyle=col[n];q.fill();},{ribbon,heart:!face,feet:!face});}
+  if(text){const L=text.split('\n'),u=piyo?w*.675:w/2,fs=Math.min(h*.22,(piyo?w*.5:w*.84)/Math.max(...L.map(t=>t.length)));for(const [q,col] of [[x,'#fff4e2'],[y,'#fff']]){q.font=`900 ${fs}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`;q.textAlign='center';q.textBaseline='middle';q.lineJoin='round';L.forEach((t,i)=>{const v=h/2+(i-(L.length-1)/2)*fs*1.3;q.fillStyle=q.strokeStyle=col;q.lineWidth=fs*.05;q.strokeText(t,u,v);q.fillText(t,u,v);});}}
+  const [e,z]=cv(w,h);z.filter=`blur(${Math.max(2,h*.006)}px)`;z.drawImage(d,0,0);const b=new T.CanvasTexture(e);b.anisotropy=4;return {map:tex(c),bump:b};
+}
+export function plate(text,{w=3,h=1.9,d=.16,...o}={}){
+  const s=new T.Shape(),r=Math.min(w,h)*.14,a=w/2,b=h/2;s.moveTo(-a+r,-b);s.lineTo(a-r,-b);s.quadraticCurveTo(a-r*.2,-b+r*.2,a,-b+r);s.lineTo(a,b-r);s.quadraticCurveTo(a-r*.2,b-r*.2,a-r,b);s.lineTo(-a+r,b);s.quadraticCurveTo(-a+r*.2,b-r*.2,-a,b-r);s.lineTo(-a,-b+r);s.quadraticCurveTo(-a+r*.2,-b+r*.2,-a+r,-b);
+  const g=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelThickness:d*.45,bevelSize:d*.4,bevelSegments:4,curveSegments:6});g.translate(0,0,-d/2);
+  const p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/w+.5,p.getY(i)/h+.5);
+  const t=icing(text,{w:1024,h:Math.round(1024*h/w),...o}),face=new T.MeshStandardMaterial({map:t.map,bumpMap:t.bump,bumpScale:5,roughness:.24,envMapIntensity:1.3}),side=new T.MeshStandardMaterial({color:0x4a2012,roughness:.22,envMapIntensity:1.4});
+  return new T.Mesh(g,[face,side]);
 }

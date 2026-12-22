@@ -2,6 +2,7 @@
 import {T,createStage,makePiyo,createBlobs,createSplats,createSparks,createConfetti,swirlGeo,berryGeo,berryMat,heartGeo,paint,mat,chocoMat,glowTex,load,COL,clamp,lerp,smooth,damp,rnd,seeded,calm,save,query,$} from './kit.js';
 import {audio,sfx,playTune} from './audio.js';
 import {topBar,versus,card,countdown,toast,result,hint,floatAt,wait} from './ui.js';
+import {plate as sign} from './art.js';
 import {lens} from './lens.js';
 
 const TAU=Math.PI*2,HALF=3.6,TURN=10,DROP=12,TURNS=3.35,END=TAU*TURNS,PLATE=-5,TOP=DROP*TURNS+3.5,G=26;
@@ -87,6 +88,9 @@ export default async function(){
   for(let s=9,i=0;s<LENGTH-6;s+=8.6,i++){const o=at(s,HALF+1.25),q=o.p.clone();q.y+=3.4+(i%3)*1.7;(i%2?deco:deco2).push({p:q,y:-o.a-Math.PI/2,s:i%2?1.3:1.05,c:[COL.pink,COL.berry,COL.gold][i%3]});}
   instanced(swirlGeo(.92,1.05,1.6,14,8),mat(0xffffff,.62),lip,scene);
   const bm=berryMat();instanced(berryGeo(),bm,deco,scene);instanced(heartGeo(1,.4,6),mat(0xffffff,.25),deco2,scene);
+  // チョコプレート: てっぺんと、道のわきの かべ
+  {const t=sign('ハッピー\nバレンタイン',{w:7.6,h:4.6,d:.34,ribbon:true});const o=at(2,0);t.position.set(0,TOP+2.9,0);t.rotation.set(-.12,2.2+Math.PI*0,0);t.position.x-=0;scene.add(t);const b=t.clone();b.rotation.y+=Math.PI;scene.add(b);
+    const words=['ころころ\nころがれ！','もっと\nあまく！','いちごが\nいっぱい','あと\nすこし！'];words.forEach((w,i)=>{const o=at(LENGTH*(.17+i*.24),HALF+1.35),m=sign(w,{w:4.6,h:2.8,d:.22,ribbon:i%2>0});m.position.copy(o.p);m.position.y+=3.9;m.lookAt(m.position.clone().addScaledVector(o.r,-6).addScaledVector(o.f,-5.4));scene.add(m);});}
   // コースの物
   const bInst=instanced(berryGeo(),bm,berries.map(b=>({p:new T.Vector3()})),scene);
   instanced(swirlGeo(1.35,1.55,2.4,24,18),mat(0xfff4e4,.55),creams.map(c=>{const o=at(c.s,c.x);return {p:o.p.clone(),n:o.n.clone()};}),scene);
@@ -149,7 +153,7 @@ export default async function(){
     for(const b of [me,you]){b.s=2.5;b.x=b===me?-1.2:1.4;b.v=0;b.vx=0;b.h=b.vh=0;b.r=.62;b.q.identity();b.stuck.forEach(m=>m.removeFromParent());b.stuck=[];b.P.rest();b.P.cocoa.uCover.value=0;b.P.cocoa.uRound.value=0;b.ball.visible=true;b.P.root.position.y=-.5;b.squash=b.sv=0;}
     tx=me.x;berries.forEach(b=>b.got=false);creams.forEach(c=>c.hit=false);candles.forEach(c=>c.hit=false);falls.forEach((f,i)=>{f.hit=false;falling[i].visible=true;});
     splats.clear();cherry.scale.set(1,1,1);cherry.userData={k:0,v:0};vs.set(0,0);vs.bar(0);
-    const lost=save.get().cakeLost??0;goalRival=Math.max(15,46-lost*9);
+    const lost=save.get().cakeLost??0;goalRival=Math.max(15,60-lost*12);
   }
   function grow(amount,b=me){b.grow=(b.grow??0)+amount;}
   function stick(b){ // つぶつぶの いちごが 玉に くっつく
@@ -222,12 +226,12 @@ export default async function(){
     cake.time.value=time;fallMat.uniforms.t.value=time;flame.uniforms.t.value=time;
     for(const f of floaters){f.position.y=f.userData.y+Math.sin(time*f.userData.w+f.userData.a)*1.6;f.rotation.y=time*f.userData.w;}
     ringH.forEach(r=>r.visible=state==='fly'||state==='end');
-    for(let i=0;i<berries.length;i++){const b=berries[i];if(b.s<me.s-20||b.s>me.s+120){if(b.off)continue;b.off=true;dummy.scale.setScalar(0);}else{b.off=false;at(b.s,b.x,o2);dummy.position.copy(o2.p).addScaledVector(o2.n,.85+b.h+Math.sin(time*4+b.s)*.12);dummy.rotation.set(.15,time*2.4+b.s*.3,.2);dummy.scale.setScalar(b.got?0:1.02);}dummy.updateMatrix();bInst.setMatrixAt(i,dummy.matrix);}bInst.instanceMatrix.needsUpdate=true;
+    for(let i=0;i<berries.length;i++){const b=berries[i];if(b.s<me.s-2.2||b.s>me.s+120){if(b.off)continue;b.off=true;dummy.scale.setScalar(0);}else{b.off=false;at(b.s,b.x,o2);dummy.position.copy(o2.p).addScaledVector(o2.n,.85+b.h+Math.sin(time*4+b.s)*.12);dummy.rotation.set(.15,time*2.4+b.s*.3,.2);dummy.scale.setScalar(b.got?0:1.02);}dummy.updateMatrix();bInst.setMatrixAt(i,dummy.matrix);}bInst.instanceMatrix.needsUpdate=true;
     if(state==='menu'||state==='ready'){
       for(const b of [me,you]){at(b.s,b.x,o1);const s=b.r/.52;b.ball.scale.setScalar(s);b.ball.position.copy(o1.p).y+=.5*s;b.ball.rotation.set(0,Math.atan2(o1.f.x,o1.f.z)+(b===me?.25:-.25)*(state==='menu'?1:0),0);b.q.copy(b.ball.quaternion);b.P.idle(dt);b.tuck=0;if(state==='menu'&&b===you)b.P.wings(.8+.2*Math.sin(time*8),.1);}
     }
     if(state==='run'){
-      if(keys.ArrowLeft||keys.KeyA)tx=Math.max(-3.1,tx-9*dt);if(keys.ArrowRight||keys.KeyD)tx=Math.min(3.1,tx+9*dt);if(window.__auto){const n=berries.find(b=>!b.got&&b.s>me.s+1);if(n)tx=n.x;}
+      if(keys.ArrowLeft||keys.KeyA)tx=Math.max(-3.1,tx-9*dt);if(keys.ArrowRight||keys.KeyD)tx=Math.min(3.1,tx+9*dt);if(window.__auto){if(window.__auto<1){tx=(berries.find(b=>b.s>me.s+3)?.x??0)*window.__auto+Math.sin(t*2.1)*(1-window.__auto)*3;}else{const n=berries.find(b=>!b.got&&b.s>me.s+1);if(n)tx=n.x;}}
       hurt=Math.max(0,hurt-dt);comboT-=dt;if(comboT<0)combo=0;for(const b of [me,you])b.tuck=Math.min(1,b.tuck+dt*2.6);
       step(me,dt,tx);touch();me.r=Math.min(1.5,me.r+dt*.006);
       // ココは すこし前を ころがる（近すぎると よける）

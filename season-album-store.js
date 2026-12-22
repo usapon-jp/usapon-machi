@@ -6,6 +6,10 @@
     databases.newyear='usapon-newyear-album';
     tabs.splice(1,0,['newyear','お正月']);
   }
+  if(document.documentElement.dataset.season==='valentine'){
+    databases.valentine='usapon-valentine-album';
+    tabs.splice(1,0,['valentine','バレンタイン']);
+  }
   function connect(name){
     return new Promise(resolve=>{
       try{

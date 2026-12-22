@@ -1,0 +1,38 @@
+[
+ {
+  "id": "A1",
+  "name": "A イケイケ 1",
+  "file": "A1.mp3",
+  "chart": "A1.json"
+ },
+ {
+  "id": "A2",
+  "name": "A イケイケ 2",
+  "file": "A2.mp3",
+  "chart": "A2.json"
+ },
+ {
+  "id": "B1",
+  "name": "B キュート 1",
+  "file": "B1.mp3",
+  "chart": "B1.json"
+ },
+ {
+  "id": "B2",
+  "name": "B キュート 2",
+  "file": "B2.mp3",
+  "chart": "B2.json"
+ },
+ {
+  "id": "C1",
+  "name": "C ワルツ 1",
+  "file": "C1.mp3",
+  "chart": "C1.json"
+ },
+ {
+  "id": "C2",
+  "name": "C ワルツ 2",
+  "file": "C2.mp3",
+  "chart": "C2.json"
+ }
+]

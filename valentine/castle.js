@@ -2,7 +2,7 @@
 import {T,createStage,makePiyo,createBlobs,createSparks,createConfetti,berryGeo,berryMat,heartGeo,swirlGeo,mat,chocoMat,chocoate,bow,dress,glowTex,prop,COL,clamp,lerp,smooth,damp,rnd,pick,seeded,calm,save,query,$} from './kit.js';
 import {sfx,playTune} from './audio.js';
 import {topBar,toast,hint,speak,wait,el,root} from './ui.js';
-import {glass,rabbit} from './art.js';
+import {glass,rabbit,plate} from './art.js';
 const TAU=Math.PI*2,V3=(x,y,z)=>new T.Vector3(x,y,z);
 const UPY=4,TOPY=8.6; // おどり場・2階の高さ
 
@@ -71,6 +71,7 @@ export default async function(){
   table.position.set(-11,0,8);table.rotation.y=Math.PI/2;table2.position.set(11,0,8);table2.rotation.y=-Math.PI/2;wagon.position.set(-6.9,0,14.8);wagon.rotation.y=2.5;gifts.position.set(6.9,0,15);gifts.rotation.y=-2.6;H.add(table,table2,wagon,gifts);
   const thrones=[-1,1].map(k=>{const c=chair.clone();c.position.set(k*1.5,UPY,-12.4);H.add(c);return c;});
   cake.position.set(5.9,0,-6);cake.scale.setScalar(1.5);fount.position.set(-6,0,-6);H.add(cake,fount);
+  {const t=plate('ようこそ\n舞踏会へ',{w:3.6,h:2.2,d:.18});t.scale.setScalar(.8);t.position.set(-6.2,1.05,11.6);t.rotation.set(-.16,.75,0);H.add(t);const b=t.clone();b.rotation.y+=Math.PI;b.rotation.x=.2;b.visible=false;}
   /* 肖像画 */
   const frames=[];{const PW=1.95,PH=2.44,loader=new T.TextureLoader();const slots=[];for(const k of [-1,1])for(let i=0;i<5;i++){const z=-7.2+i*3.55;slots.push({k,z,y:lerp(UPY,TOPY,clamp((z+9)/10.2))+2.75});}
     people.slice(0,slots.length).forEach((p,i)=>{const s=slots[(i%2)*5+(i>>1)],g=new T.Group();const t=p.file?loader.load('./portraits/'+p.file):rabbit(i);t.colorSpace=T.SRGBColorSpace;const pic=new T.Mesh(new T.PlaneGeometry(PW,PH),new T.MeshStandardMaterial({map:t,roughness:.55,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.34}));pic.position.z=.1;g.add(pic);
@@ -82,7 +83,7 @@ export default async function(){
     gal?.remove();sfx('pop');gal=el('div','gal');const {p,t}=frames[i];gal.innerHTML=`<div class="gf"><div class="gp"></div></div><b>${p.name}</b><div class="gb"><button aria-label="まえ">‹</button><button class="x">とじる</button><button aria-label="つぎ">›</button></div>`;
     const im=t.image instanceof HTMLCanvasElement?t.image.toDataURL('image/jpeg',.9):t.image?.src;gal.querySelector('.gp').style.backgroundImage=`url("${im}")`;root.append(gal);const [a,x,b]=gal.querySelectorAll('button');a.onclick=e=>{e.stopPropagation();gallery((i+frames.length-1)%frames.length);};b.onclick=e=>{e.stopPropagation();gallery((i+1)%frames.length);};x.onclick=()=>{gal.remove();gal=null;sfx('tap');};}
   /* 入口の大扉 */
-  const doors=[-1,1].map(k=>{const g=new T.Group();g.position.set(k*3.2,0,FZ-.02);const d=new T.Mesh(new T.BoxGeometry(3.2,8,.3),mat(0x7b3a22,.4));d.position.set(-k*1.6,4,0);g.add(d);for(const y of [1.6,4.1,6.5]){const q=new T.Mesh(new T.BoxGeometry(2.3,1.7,.1),mat(0x9a5030,.35));q.position.set(-k*1.6,y,.17);g.add(q);const q2=q.clone();q2.position.z=-.17;g.add(q2);}for(const s of [-1,1]){const h=new T.Mesh(heartGeo(.6,.4,8),gold);h.position.set(-k*2.75,4,s*.28);g.add(h);}H.add(g);return g;});
+  const doors=[-1,1].map(k=>{const g=new T.Group();g.position.set(k*3.2,0,FZ-.02);const d=new T.Mesh(new T.BoxGeometry(3.2,8,.3),mat(0x7b3a22,.4));d.position.set(-k*1.6,4,0);g.add(d);for(const y of [1.6,4.1,6.5]){const q=new T.Mesh(new T.BoxGeometry(2.3,1.7,.1),mat(0x9a5030,.35));q.position.set(-k*1.6,y,.17);g.add(q);const q2=q.clone();q2.position.z=-.17;g.add(q2);}for(const s of [-1,1]){const h=new T.Mesh(heartGeo(.6,.4,8),gold);h.position.set(-k*2.75,4,s*.28);g.add(h);const q=plate('',{w:2.1,h:2.2,d:.1,ribbon:k>0});q.position.set(-k*1.45,5.2,s*.24);if(s<0)q.rotation.y=Math.PI;g.add(q);}H.add(g);return g;});
   const porch=[];
   {const f=new T.Mesh(new T.TorusGeometry(4.4,.34,10,40,Math.PI),gold);f.scale.y=.5;f.position.set(0,8,FZ-.1);H.add(f);for(const k of [-1,1])porch.push(box(H,.7,8.2,.7,cream,k*3.65,4.1,FZ-.1));const h=new T.Mesh(heartGeo(1.5,.4,12),ruby);h.position.set(0,9.6,FZ-.3);h.rotation.y=Math.PI;H.add(h);porch.push(f,h);
     frontW.geometry=(()=>{const s=new T.Shape();s.moveTo(-W,-CEIL/2);s.lineTo(W,-CEIL/2);s.lineTo(W,CEIL/2);s.lineTo(-W,CEIL/2);const q=new T.Path();q.moveTo(-3.3,-CEIL/2);q.lineTo(-3.3,-CEIL/2+8);q.lineTo(3.3,-CEIL/2+8);q.lineTo(3.3,-CEIL/2);s.holes.push(q);return new T.ShapeGeometry(s);})();frontW.material=wallM.clone();frontW.material.onBeforeCompile=wallM.onBeforeCompile;frontW.material.customProgramCacheKey=wallM.customProgramCacheKey;frontW.material.side=T.DoubleSide;

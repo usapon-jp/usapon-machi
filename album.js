@@ -3,8 +3,8 @@ const $ = id => document.getElementById(id);
 import {CARDS,albumCard,earnedCards,markImported} from './flight-prizes.js';
 const MAX=60;
 const isCard=m=>m.kind==='popcard'||m.type==='popcard';
-const SEASON=window.VillageNewYear?'newyear':'christmas';
-const SEASON_NAMES={halloween:'ハロウィン',christmas:'クリスマス',newyear:'お正月'};
+const SEASON=window.VillageNewYear?window.VillageNewYear.season??'newyear':'christmas';
+const SEASON_NAMES={halloween:'ハロウィン',christmas:'クリスマス',newyear:'お正月',valentine:'バレンタイン'};
 const isFortune=m=>m.kind==='omikuji'; // 大吉のカード（shogatsu/omikuji.js）。写真の枚数には数えない
 const seasonPhoto=m=>m.season===SEASON&&!isCard(m)&&!isFortune(m);
 // iPhone / iPad only put a picture into Photos through the share sheet ("画像を保存"); others download it.

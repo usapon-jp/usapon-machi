@@ -4,7 +4,7 @@ import {audio,sfx} from './audio.js';
 const el=(tag,cls,html='')=>{const e=document.createElement(tag);e.className=cls;e.innerHTML=html;return e;};
 const root=$('#ui');
 export const wait=ms=>new Promise(r=>setTimeout(r,window.__fast?Math.min(ms,30):ms));
-const HOME=()=>{const inVillage=new URLSearchParams(location.search).get('back')==='village';return inVillage?'../?season=valentine&from=valentine':'./';};
+const HOME=()=>{const inVillage=new URLSearchParams(location.search).get('back')==='village';return inVillage?'../?season=valentine':'./';};
 export const icons={
   choco:'<svg viewBox="0 0 40 40"><path d="M20 35C8 27 3 20 4.500 13 6 6 15 5 20 12 25 5 34 6 35.500 13 37 20 32 27 20 35z" fill="#6b321b" stroke="#3a170c" stroke-width="1.500"/><path d="M9 14c1-4 5-5 7-3" stroke="#c98a63" stroke-width="2.600" fill="none" stroke-linecap="round"/></svg>',
   berry:'<svg viewBox="0 0 40 40"><path d="M20 37C11 31 5 22 7 14c2-5 8-6 13-5 5-1 11 0 13 5 2 8-4 17-13 23z" fill="#e32642"/><path d="M9 11c4-1 6-5 11-3 5-2 7 2 11 3-4 3-8 1-11 4-3-3-7-1-11-4z" fill="#5fa845"/><g fill="#ffe0a0"><ellipse cx="14" cy="20" rx="1" ry="1.700"/><ellipse cx="21" cy="19" rx="1" ry="1.700"/><ellipse cx="27" cy="21" rx="1" ry="1.700"/><ellipse cx="17" cy="27" rx="1" ry="1.700"/><ellipse cx="24" cy="28" rx="1" ry="1.700"/></g></svg>'};
