@@ -1,0 +1,25 @@
+:root{color-scheme:light;--ink:#563a34;--red:#b9473b;--gold:#d9aa4c;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;color:var(--ink)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#fff9eb;line-height:1.7;font-size:14px}
+#mock{position:sticky;top:0;z-index:2;margin:0;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:var(--gold);font-weight:700;text-align:center;font-size:13px}
+main{max-width:860px;margin:auto;padding:14px 16px calc(40px + env(safe-area-inset-bottom))}
+#back{display:inline-block;padding:10px 0;color:var(--red);font-weight:700;text-decoration:none}
+#product{display:grid;gap:14px}
+#view{width:min(100%,340px);height:auto;margin:auto;border-radius:22px;background:linear-gradient(#f6e6c9,#e9cfa5)}
+h1{margin:0;font-size:22px;line-height:1.4}h2{margin:14px 0 6px;font-size:16px}p{margin:6px 0}.small{font-size:12px}
+button{font:inherit;font-weight:700;min-height:46px;padding:0 18px;border:1px solid #e2cba6;border-radius:14px;background:#fffdf7;color:var(--ink);cursor:pointer}
+button:disabled{opacity:.45;cursor:default}.main{background:var(--red);color:#fff9eb;border-color:#9b362c}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#variants{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#variants button{padding:6px 2px;font-size:11px;min-height:60px}
+#variants i{display:block;width:26px;height:26px;margin:0 auto 2px;border-radius:50%;border:1px solid #0002}
+#variants [aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
+#ways{display:grid;gap:14px;margin-top:20px}
+article{padding:4px 18px 18px;border:1px solid #e2cba6;border-radius:20px;background:#fffdf7}article>button{width:100%}
+ol{margin:12px 0 0;padding-left:1.5em;font-size:13px}
+label{display:flex;gap:10px;padding:9px 0;border-top:1px solid #f0e0c2;font-size:13px}input{flex:none;width:22px;height:22px;accent-color:var(--red)}
+#consent{margin-bottom:10px}#status{font-weight:700}#problem{padding:12px 16px;border-radius:14px;background:#f8d9d3}
+#shelf-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}#shelf-list figure{margin:0;text-align:center;font-size:12px}#shelf-list canvas{width:100%;height:auto;border-radius:16px;background:#f3e3c8}
+#dev{margin-top:26px;font-size:12px}pre{overflow:auto;padding:12px;border-radius:12px;background:#f3e3c8}
+@media (min-width:720px){#product{grid-template-columns:340px 1fr;align-items:center;gap:28px}#ways{grid-template-columns:1fr 1fr}}
