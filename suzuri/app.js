@@ -1,11 +1,9 @@
-// 販売の見本。使うのは作品の image と title だけ（おはぎ手帳の 01_共通仕様.md の 4）。
+// お守りをグッズにする画面。使うのは作品の design・image・title（おはぎ手帳の 01_共通仕様.md の 4）。
 import {getWork} from '../shared/omamori-store.js';
-import {ITEM,VARIANTS,buildMaterial,register,registrations,setStatus} from './mock-api.js';
-const $=id=>document.getElementById(id),id=new URLSearchParams(location.search).get('work')??'sample';
-let work=null,picture=null,variant=VARIANTS[0];
-
-const load=async key=>key==='sample'?{id:'sample',title:'「福」のお守り（見本）',image:await (await fetch('./sample.png')).blob()}:getWork(key);
-const dataUrl=blob=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);});
+import {ITEM,PRICE,VARIANTS} from './goods.js';
+import {madeBefore,makeGoods} from './desk.js';
+const $=id=>document.getElementById(id),id=new URLSearchParams(location.search).get('work');
+let work=null,picture=null,variant=VARIANTS[0],making=false;
 
 // 型紙（737×1162px）の外形と穴
 function outline(c){
@@ -25,41 +23,35 @@ function paint(canvas,image,tint){
   const shine=c.createLinearGradient(0,0,737,1162);shine.addColorStop(.1,'#ffffff00');shine.addColorStop(.2,'#ffffff59');shine.addColorStop(.3,'#ffffff00');c.fillStyle=shine;c.fillRect(0,0,737,1162);c.restore();
   c.strokeStyle='#ffffffd0';c.lineWidth=7;outline(c);c.stroke();
 }
-const current=()=>registrations().find(row=>row.workId===id&&row.status!=='withdrawn');
-const TEXT={waiting:'うさぽんの かくにん待ちです（見本）',public:'みんなのお守りに ならびました（見本）'};
-const boxes=[...document.querySelectorAll('#consent input')];
+const yen=price=>price.toLocaleString('ja-JP')+'円';
+const TROUBLE={
+  closed:'いまは うけつけを お休みしています。画像の保存は できます。',
+  full:'今日の うけつけは いっぱいになりました。また あした きてね。',
+  busy:'このお守りは いま じゅんび中です。すこし まってから もういちど おしてね。',
+  error:'うまく いきませんでした。すこし まってから もういちど おしてね。'
+};
 function render(){
   paint($('view'),picture,variant.tint);
   $('variants').replaceChildren(...VARIANTS.map(v=>{
     const button=document.createElement('button'),dot=document.createElement('i');dot.style.background=v.tint;button.append(dot,v.name);
-    button.setAttribute('aria-pressed',v===variant);button.onclick=()=>{variant=v;render();};return button;
+    button.setAttribute('aria-pressed',v===variant);button.disabled=making;button.onclick=()=>{variant=v;$('status').textContent='';render();};return button;
   }));
-  const row=current();
-  $('status').textContent=row?TEXT[row.status]:'';$('withdraw').hidden=!row;$('approve').hidden=row?.status!=='waiting';$('consent').hidden=!!row;
-  $('publish').hidden=!!row;$('publish').disabled=!boxes.every(box=>box.checked);
-  $('payload').textContent='POST /api/v1/materials（送りません）\n'+JSON.stringify(buildMaterial({title:work.title,texture:`data:image/png;base64,…（${Math.round(work.image.size/1024)}KB）`,variant:variant.id,published:false}),null,2);
-  shelf();
+  const row=madeBefore(work,variant.id);
+  $('price').textContent=row?.price?yen(row.price):'約'+yen(PRICE);
+  $('buy').hidden=!!row;$('buy').disabled=making;$('shop').hidden=!row;
+  if(row){$('shop').href=row.url;$('status').textContent=row.rehearsal?'商品が できました！（いまは 練習中なので、SUZURIには まだ出ていません）':'商品が できました！';}
 }
-async function shelf(){
-  const rows=registrations().filter(row=>row.status==='public'),figures=[];
-  for(const row of rows){
-    const item=await load(row.workId).catch(()=>null);
-    if(!item)continue;
-    const figure=document.createElement('figure'),canvas=document.createElement('canvas'),caption=document.createElement('figcaption');
-    canvas.width=300;canvas.height=390;paint(canvas,await createImageBitmap(item.image),VARIANTS.find(v=>v.id===row.variant).tint);caption.textContent=row.title;figure.append(canvas,caption);figures.push(figure);
-  }
-  $('shelf-list').replaceChildren(...figures);
-  if(!figures.length)$('shelf-list').textContent='まだ ありません。';
-}
-boxes.forEach(box=>{box.onchange=render;});
-$('publish').onclick=async()=>{
-  $('publish').disabled=true;$('status').textContent='じゅんびしています…';
-  try{await register(id,buildMaterial({title:work.title,texture:await dataUrl(work.image),variant:variant.id,published:false}));render();}
-  catch(error){console.error(error);render();$('status').textContent='うまく いきませんでした。もういちど ためしてね';}
+$('buy').onclick=()=>$('ask').showModal();
+$('no').onclick=()=>$('ask').close();
+$('yes').onclick=async()=>{
+  $('ask').close();making=true;render();$('status').textContent='商品を つくっています…';
+  let trouble=null;
+  try{const {status}=await makeGoods(work,variant.id);if(status!=='done')trouble=TROUBLE[status]??TROUBLE.error;}
+  catch(error){console.error(error);trouble=TROUBLE.error;}
+  making=false;$('status').textContent='';render();
+  if(trouble)$('status').textContent=trouble;
 };
-$('withdraw').onclick=()=>{setStatus(current().id,'withdrawn');boxes.forEach(box=>{box.checked=false;});render();};
-$('approve').onclick=()=>{setStatus(current().id,'public');render();};
-$('print').onclick=async()=>{
+$('keep').onclick=async()=>{
   const file=new File([work.image],'usapon-omamori-print.png',{type:'image/png'});
   try{
     if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return;}
@@ -67,11 +59,12 @@ $('print').onclick=async()=>{
   }catch(error){if(error.name!=='AbortError')console.error(error);}
 };
 try{
-  work=await load(id);if(!work)throw new Error('作品がありません');
+  work=id&&await getWork(id);if(!work)throw new Error('作品がありません');
   picture=await createImageBitmap(work.image);
   if(picture.width!==ITEM.width||picture.height!==ITEM.height)throw new Error('画像の大きさがちがいます');
   $('title').textContent=work.title;render();
 }catch(error){
-  $('product').hidden=$('ways').hidden=$('shelf').hidden=$('dev').hidden=true;$('problem').hidden=false;
+  console.error(error);
+  $('product').hidden=true;$('problem').hidden=false;
   $('problem').textContent='お守りが 見つかりませんでした。お守り屋さんで「できあがり」を おしてから 来てね。';
 }

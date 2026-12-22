@@ -1,0 +1,66 @@
+// お守りをグッズにする受付。Supabase の Edge Function（omamori-goods）で動く。README.md を先に読む。
+//   POST {design,variant} → {status:'done',url,image,price,title,rehearsal}
+//                        ／ {status:'closed'|'full'|'busy'|'invalid'|'error'}
+// 鍵（SUZURI_API_KEY）は Supabase のひみつの場所にだけ置く。このファイルにも画面にも書かない。
+import {titleOf} from '../../omamori/parts.js';
+import {buildMaterial,PRICE} from '../goods.js';
+import {cleanDesign,cleanVariant,hash} from './design.js';
+import {base64,toPng} from './picture.js';
+
+const HOMES=['https://usapon-jp.github.io'],LOCAL=/^http:\/\/localhost:\d+$/;
+export function serve({db,read,resvg,suzuri,salt}){
+  return async request=>{
+    const origin=request.headers.get('origin')??'',allowed=HOMES.includes(origin)||LOCAL.test(origin);
+    const headers={'access-control-allow-origin':allowed?origin:HOMES[0],'access-control-allow-headers':'content-type','access-control-allow-methods':'POST','vary':'origin'};
+    const answer=(status,body={})=>Response.json({status,...body},{headers});
+    if(request.method==='OPTIONS')return new Response(null,{headers});
+    if(request.method!=='POST'||!allowed)return new Response('',{status:403,headers});
+    let design,variant,key=null,mode=null;
+    try{
+      const text=await request.text();
+      if(text.length>20000)throw new Error('大きすぎます');
+      const body=JSON.parse(text);
+      design=cleanDesign(body.design);variant=cleanVariant(body.variant);
+    }catch(error){console.log('invalid',error.message);return answer('invalid');}
+    try{
+      const day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10),title=titleOf(design);
+      const visitor=await hash(salt+day+(request.headers.get('x-forwarded-for')??'').split(',')[0].trim());
+      key=await hash({design,variant});
+      // 受付は1つずつ。同じお守りが もうあれば、それを返す（二重に作らない）
+      const ticket=await db('omamori_goods_claim',{p_hash:key,p_title:title,p_variant:variant,p_design:design,p_visitor:visitor});
+      const done=row=>answer('done',{url:row.url,image:row.image_url,price:row.price,title,rehearsal:ticket.mode!=='live'});
+      if(ticket.result==='done')return done(ticket);
+      if(ticket.result!=='go')return answer(ticket.result);
+      mode=ticket.mode;
+      const png=await toPng(design,read,await resvg());
+      const material=buildMaterial({title,texture:'data:image/png;base64,'+base64(png),variant});
+      await db('omamori_goods_finish',{p_hash:key,p_mode:ticket.mode,p_status:'sent'});
+      const row=ticket.mode==='live'?await suzuri(material):{url:'https://suzuri.jp/',image_url:null,price:PRICE,material_id:null};
+      await db('omamori_goods_finish',{p_hash:key,p_mode:ticket.mode,p_status:'done',p_material:row.material_id,p_url:row.url,p_image:row.image_url,p_price:row.price});
+      return done(row);
+    }catch(error){
+      console.error('goods',error.message);
+      // SUZURI が はっきり断った時だけ やりなおせる。返事が来なかった時は、もう作られているかもしれないので止めておく
+      if(mode&&!error.unsure)await db('omamori_goods_finish',{p_hash:key,p_mode:mode,p_status:'failed',p_note:error.message.slice(0,200)}).catch(()=>{});
+      return answer('error');
+    }
+  };
+}
+
+const unsure=(message,cause)=>Object.assign(new Error(message,{cause}),{unsure:true});
+export const suzuriWith=key=>async material=>{
+  if(!key)throw new Error('SUZURI_API_KEY がない');
+  let response;
+  try{response=await fetch('https://suzuri.jp/api/v1/materials',{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify(material),signal:AbortSignal.timeout(60000)});}
+  catch(error){throw unsure('SUZURI から返事がない',error);}
+  if(response.status>=500)throw unsure('SUZURI '+response.status);
+  if(!response.ok)throw new Error('SUZURI '+response.status);
+  const {material:made,products}=await response.json().catch(error=>{throw unsure('SUZURI の返事が読めない',error);}),product=products?.[0];
+  if(!product)throw unsure('商品ができていない material '+made?.id);
+  return {material_id:made.id,url:product.sampleUrl??product.url,image_url:product.sampleImageUrl??product.imageUrl,price:product.priceWithTax??null};
+};
+export const dbWith=(url,key)=>async(name,values)=>{
+  const response=await fetch(`${url}/rest/v1/rpc/${name}`,{method:'POST',headers:{apikey:key,authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify(values)});
+  if(!response.ok)throw new Error(`db ${name} ${response.status} ${(await response.text()).slice(0,120)}`);
+  return response.status===204?null:response.json();
+};

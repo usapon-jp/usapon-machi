@@ -1,8 +1,19 @@
-# お守りをグッズに（suzuri/）— 模擬
+# お守りをグッズに（suzuri/）
 
-通信も登録もしません。`mock-api.js` が SUZURI の API のまねをします。
+画面：「画像だけ保存する」か「SUZURIで購入する」→「うさぽんショップに公開してもいいですか？（他の方も購入できます）」→ OK → 商品ができて、リンクが出る。
 
-- 試す：`python3 -m http.server 8931` → `http://localhost:8931/suzuri/?work=sample`
-- 自動テスト：`node --test suzuri/mock-api.test.mjs`
-- 調べた公式仕様と、本物にする前の残りは おはぎ手帳「2027お正月」の ③の引き継ぎに書いてあります。
-- APIキーは絶対にここへ置かない（公開ページなので だれでも読めてしまう）。
+- `goods.js` 商品・板の色・トリブン300円（画面とサーバーで共通）
+- `desk.js` 受付とのやりとり
+- `server/` 受付。Supabase（usapon-lab）の Edge Function `omamori-goods`
+  - 絵は受けとらない。作品の中身（材料・場所・大きさ）だけを たしかめて、同じ絵を描きなおす。知らない絵は棚に出ない
+  - 同じお守りは二重に作らない。1日50こ、1人5こまで
+  - `omamori/stamps/` に絵を足したら、同じ絵の PNG を `server/stamps/` にも置く。書体を直したら `.ttf` も直す
+- テスト：`node --test suzuri/server/main.test.mjs`
+
+## 受付の切りかえ（Supabase の表 `omamori_goods_setting` の `mode`）
+
+`off` うけつけ中止／`rehearsal` 練習（SUZURIに送らない）／`live` 本番
+
+## 鍵
+
+SUZURI の APIキーは Supabase の Edge Function の ひみつ `SUZURI_API_KEY` にだけ入れる。ここには絶対に置かない（だれでも読めるページなので）。
