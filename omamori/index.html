@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#b9473b">
+<title>お守り屋さん｜うさぽん村</title>
+<link rel="icon" href="./stamps/daruma-rabbit.webp">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header>
+  <a id="back" class="quiet" href="../?season=newyear" hidden>← 村へ</a>
+  <h1>お守り屋さん</h1>
+  <button id="open-works" class="quiet">つくったお守り<span id="work-count"></span></button>
+</header>
+<main>
+  <section id="stage" aria-label="お守りの見本">
+    <canvas id="view"></canvas>
+    <div id="frame" hidden><button id="turn" aria-label="つまんで 大きさと向きを変える"></button></div>
+    <p id="stage-hint">スタンプや ことばを えらんでね</p>
+    <button id="undo" class="round" disabled>もどす</button>
+    <button id="done" class="main">できあがり</button>
+  </section>
+  <section id="bench">
+    <div id="tools" role="toolbar" aria-label="えらんだ物を なおす">
+      <button data-tool="small">小さく</button><button data-tool="big">大きく</button>
+      <button data-tool="left">左回し</button><button data-tool="right">右回し</button>
+      <button data-tool="front">前へ</button><button data-tool="remove">はずす</button>
+    </div>
+    <nav id="tabs" role="tablist"></nav>
+    <div id="tray" role="tabpanel"></div>
+  </section>
+</main>
+<dialog id="finish">
+  <h2>できました！</h2>
+  <canvas id="finish-view" width="560" height="840"></canvas>
+  <p id="finish-title"></p>
+  <p class="note">「つくったお守り」に しまいました。ほかの人には 見えません。</p>
+  <button id="take" class="main">画像でもらう</button>
+  <a id="goods" class="button">グッズにした見本を見る</a>
+  <button id="again" class="quiet">つづけて なおす</button>
+  <button id="fresh" class="quiet">あたらしく 作る</button>
+</dialog>
+<dialog id="works">
+  <h2>つくったお守り</h2>
+  <div id="work-list"></div>
+  <button id="close-works" class="quiet">とじる</button>
+</dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
