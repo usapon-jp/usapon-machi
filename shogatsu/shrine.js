@@ -341,7 +341,7 @@ function buildShrine(){
 const loader=new GLTFLoader(),models=new Map();
 function prop(name){
   if(!models.has(name))models.set(name,loader.loadAsync(new URL(`./props/${name}.glb`,import.meta.url).href).then(({scene})=>{
-    scene.traverse(o=>{if(o.isMesh){const m=o.material;o.material=new T.MeshLambertMaterial({map:m.map,color:m.map?0xffffff:m.color,vertexColors:m.vertexColors,side:T.DoubleSide,emissive:0x695452,emissiveMap:m.map,emissiveIntensity:.24});}});
+    scene.traverse(o=>{if(o.isMesh){const m=o.material;o.material=new T.MeshLambertMaterial({map:m.map,color:m.map?0xffffff:m.color,vertexColors:m.vertexColors,side:T.DoubleSide,emissive:0x695452,emissiveMap:m.map,emissiveIntensity:name.startsWith('komausagi')?.05:.24});}}); // 石像は 口や目の 暗い色を 白くしない
     scene.updateMatrixWorld(true);
     return {scene,box:new T.Box3().setFromObject(scene)};
   }));
