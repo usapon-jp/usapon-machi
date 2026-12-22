@@ -410,7 +410,7 @@ export function buildNewYearVillage({scene,walkHeight}){
       ...gates.map(p=>put('kadomatsu',{...p,height:1.45,yaw:facing})),
       put('kagamimochi',{...shrinePoint(-.96,1.16),y:group.position.y+.54,height:.62,yaw:facing}),
       // 右が 口をあけた「阿」、左が 口をとじた「吽」
-      ...GUARDIANS.map(([name,x,turn])=>put(name,{...shrinePoint(x,2.35),y:group.position.y+.46,height:1.52,yaw:facing+turn})),
+      ...GUARDIANS.map(([name,x,turn])=>put(name,{...shrinePoint(x,2.35),y:group.position.y+.46,height:1.50,yaw:facing+turn})),
       // うさぽんの絵の だるまうさぎ
       put('daruma-kotobuki',{...shrinePoint(1.02,1.16),y:group.position.y+.54,height:.62,yaw:facing-.15}),
       put('daruma-fuku',{...shrinePoint(-2.3,3.35),height:.86,yaw:facing+.22}).then(racer),
