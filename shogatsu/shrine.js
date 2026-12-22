@@ -14,7 +14,10 @@ export const shrinePoint=(u,v)=>{
   const s=Math.sin(shrineAt.yaw),c=Math.cos(shrineAt.yaw);
   return {x:shrineAt.x+u*c+v*s,z:shrineAt.z-u*s+v*c};
 };
+// ツリー広場の ほうきレース うけつけ。橋から 見える むき
+export const raceAt={x:7,z:-69.2,yaw:0};
 export const spots={
+  race:{x:raceAt.x,z:raceAt.z+1.05,r:1.7},
   pray:{...shrinePoint(0,2.66),r:1.75},
   omikuji:{...shrinePoint(-3.35,5.35),r:1.75},
   omamori:{...shrinePoint(3.5,5.3),r:1.8}
@@ -389,6 +392,14 @@ export function buildNewYearVillage({scene,walkHeight}){
     const yaw=gateway.rotation.y,half=2.02*gateway.scale.x;
     for(const side of [-1,1])solid('torii'+i+side,gateway.position.x+side*half*Math.cos(yaw),gateway.position.z-side*half*Math.sin(yaw),yaw,.42,.42);
   }
+  // ほうきレースの うけつけ
+  const racers=[];let away=false;
+  solid('race',raceAt.x,raceAt.z,raceAt.yaw,1.9,.6);
+  const raceSign=board('ほうきレース',1.5,.44,{back:'#fff6e2',ink:'#b5332f'});
+  raceSign.position.set(raceAt.x,ground(raceAt.x,raceAt.z)+1.36,raceAt.z-.36);raceSign.rotation.y=raceAt.yaw;root.add(raceSign);
+  const posts=kit();
+  for(const side of [-1,1])posts.post(0x8a5637,side*.66,0,-.40,.04,1.62);
+  const stand=posts.build();stand.position.set(raceAt.x,ground(raceAt.x,raceAt.z),raceAt.z);stand.rotation.y=raceAt.yaw;root.add(stand);
   // おみくじの つくえ
   const om={...shrinePoint(-4.55,4.55),yaw:facing+.72};om.y=ground(om.x,om.z);
   table(root,{...om,w:1.35,d:.72,h:.62,cloth:0xb93c3a});solid('omikuji',om.x,om.z,om.yaw,1.4,.78);
@@ -405,6 +416,7 @@ export function buildNewYearVillage({scene,walkHeight}){
   const placed={},gates=[shrinePoint(-3.1,2.7),shrinePoint(3.1,2.7)];
   const ready=(async()=>{
     const put=(name,o)=>placeProp(root,name,{y:ground(o.x,o.z)-.01,...o});
+    const racer=o=>{racers.push(o);o.visible=!away;};
     const tasks=[
       put('omikuji-tube',{...om,y:om.y+.64,height:.72}).then(o=>{placed.tube=o;}),
       put('stall',{...stall,height:2.65}),
@@ -414,8 +426,11 @@ export function buildNewYearVillage({scene,walkHeight}){
       put('kagamimochi',{...shrinePoint(-.96,1.16),y:group.position.y+.54,height:.62,yaw:facing}),
       // うさぽんの絵の だるまうさぎ
       put('daruma-kotobuki',{...shrinePoint(1.02,1.16),y:group.position.y+.54,height:.62,yaw:facing-.15}),
-      put('daruma-fuku',{...shrinePoint(-2.3,3.35),height:.86,yaw:facing+.22}),
-      put('daruma-kotobuki',{...shrinePoint(2.3,3.35),height:.86,yaw:facing-.22}),
+      put('daruma-fuku',{...shrinePoint(-2.3,3.35),height:.86,yaw:facing+.22}).then(racer),
+      put('daruma-kotobuki',{...shrinePoint(2.3,3.35),height:.86,yaw:facing-.22}).then(racer),
+      // ほうきレースの うけつけ（ツリー広場）
+      put('daruma-kotobuki',{x:raceAt.x-.62,z:raceAt.z,height:.86,yaw:raceAt.yaw+.12}).then(racer),
+      put('daruma-fuku',{x:raceAt.x+.62,z:raceAt.z,height:.86,yaw:raceAt.yaw-.12}).then(racer),
       put('kadomatsu',{x:-2.45,z:-44.7,height:1.35}),put('kadomatsu',{x:2.45,z:-44.7,height:1.35}),
       put('usagi-kite',{x:9.6,z:-69.6,y:ground(9.6,-69.6)+5.4,height:2.1,lean:-.25}).then(o=>{placed.kite=o;})
     ];
@@ -449,6 +464,10 @@ export function buildNewYearVillage({scene,walkHeight}){
 
   let swing=0;
   return {root,shrine:group,torii,placed,ready,om,stall,
+    // レースのあいだは ふたりとも 空の上
+    racing(on){away=on;for(const o of racers)o.visible=!on;if(placed.kite)placed.kite.visible=!on;},
+    // 記念写真では いちばん上の鳥居が カメラの前に くる
+    clearGate(on){torii.at(-1).visible=!on;},
     ring(){swing=1;},
     update(dt,t,camera,player){
       clearView(dt,camera,player);

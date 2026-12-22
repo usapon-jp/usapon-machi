@@ -25,6 +25,8 @@
   text('#mMenu .menu-sec h3','お正月の おさんぽ');
   // クリスマスの やり直しボタンは、お正月には出さない
   const reset=document.querySelector('#btnWinterReset');if(reset)reset.hidden=true;
-  const style=document.createElement('link');style.rel='stylesheet';style.href='./shogatsu/village.css';
-  document.head.append(style);
+  for(const name of ['village','race']){
+    const style=document.createElement('link');style.rel='stylesheet';style.href=`./shogatsu/${name}.css`;
+    document.head.append(style);
+  }
 })();

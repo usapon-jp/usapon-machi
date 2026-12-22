@@ -1,0 +1,163 @@
+/* 新春ほうきレース。形は クリスマスの ほうきゲーム（xmas-test/xmas-gift.css・hud.css）とおなじ */
+.xg-btn { min-height:44px; padding:0 18px; border-radius:22px; font-weight:800; font-size:14px; border:1px solid #ffffff55; background:#ffffff1a; color:#fff9eb; }
+.xg-btn.main { background:#f8ead4; color:#563a43; border-color:#fff4df; }
+.xg-btn.main { background:linear-gradient(#ffe9a8,#ffc95e); border-color:#fff4cf; box-shadow:0 4px 0 #c98a2e, 0 0 18px #ffd86b88; }
+.xg-btn.main:active { transform:translateY(3px); box-shadow:0 1px 0 #c98a2e; }
+.ny-racing #game > :not(#view){visibility:hidden!important}
+.flight-ui{position:fixed;inset:0;z-index:99999;touch-action:none;user-select:none;color:white;text-align:center;font:bold 16px/1.55 system-ui,sans-serif;--top:max(14px,env(safe-area-inset-top));text-shadow:0 1px 4px #4b2636}
+.flight-top{display:flex;justify-content:space-between;align-items:center;margin:var(--top) auto 6px;width:min(94%,530px)}
+.flight-top>*,.flight-ui footer:not(:empty),.flight-guide{background:#382739df;border:1px solid #ffe3ab;border-radius:30px;padding:7px 14px;color:#ffefc7;font:inherit}
+.flight-top button{cursor:pointer}
+.flight-ui section{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(85%,380px);max-height:68%;overflow:auto;box-sizing:border-box;background:#fff8e9f7;border:3px solid #efc276;box-shadow:0 8px 32px #54334355;padding:18px;color:#663a35;text-shadow:none;border-radius:24px}
+.flight-ui h2{margin:0;color:#ba3745;font-size:23px}
+.flight-ui p{white-space:pre-line;font-size:15px}
+.flight-guide,.flight-ui strong,.flight-ui footer{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+.flight-guide{top:calc(var(--top) + 65px);font-size:24px;width:42px;line-height:42px;padding:0}
+.flight-ui strong{top:32%;font-size:22px;color:#fff6a4;text-shadow:0 2px 5px #621d28,0 0 8px #a55d14}
+.flight-ui footer{bottom:max(5%,env(safe-area-inset-bottom));font-size:clamp(11px,3.5vw,16px)}
+
+/* Night flight */
+.flight-ui [hidden],.flight-ui.arrived>:not(.finish){display:none!important}
+.flight-ui button{cursor:pointer;touch-action:none}
+.flight-ui section{width:min(92%,420px);max-height:78%;padding:18px 16px;top:53%;background:#fff7eafa;border:2px solid #ffe2a2}
+.flight-ui section h2{margin-bottom:12px}
+.flight-ui section p{font-size:14px;margin:10px auto;line-height:1.55}
+.flight-ui section small{display:block;font-size:12px;color:#8e5c55;margin-top:6px}
+.flight-ui section b{display:block;color:#b53349;font-size:13px}
+.flight-ui section .main{display:block;width:86%;margin:12px auto 8px}
+.flight-ui summary{font-size:13px;cursor:pointer}
+.flight-top{gap:4px}
+.flight-top>*{padding:7px clamp(6px,2.5vw,14px);font-size:clamp(12px,3.6vw,16px);font-variant-numeric:tabular-nums}
+.flight-top i{font-style:normal;background:#982b4dd9}
+.flight-ui .steer,.flight-ui .stick-knob{position:absolute;border-radius:50%;touch-action:none}
+.flight-ui .stick-knob{pointer-events:none}
+.flight-ui .magic{touch-action:none}
+.flight-ui .magic small{position:absolute;top:-6px;right:-3px;min-width:23px;border:1px solid var(--line);padding:2px 4px;border-radius:14px;background:var(--plum);font:bold 12px/1.15 system-ui;color:var(--cream)}
+.flight-ui .magic:disabled{opacity:.68}
+.flight-ui .magic:active{background:rgba(255,226,168,.38)}
+.race-badge{display:inline-block;width:1.65em;height:1.65em;vertical-align:middle;flex:none;filter:drop-shadow(0 1px 1px #36152566)}
+.flight-top b,.flight-top i:not([hidden]),.photo-count{display:inline-flex;align-items:center;gap:4px}
+.flight-top b,.flight-top i{padding-block:5px}
+.flight-ui .photo-count{font-size:15px;color:var(--cream)}
+.flight-ui footer:not(:empty){bottom:26%;font-size:14px;color:#ffe9a1;white-space:normal;min-width:155px}
+.flight-ui .finish{position:absolute;inset:0;pointer-events:none}
+.finish h2,.finish p{margin:0;color:#fff3b7;text-shadow:0 2px 5px #361c46}
+.finish h2{margin-top:max(7vh,env(safe-area-inset-top));font-size:clamp(19px,5.7vw,32px)}
+.finish p{font-size:clamp(12px,3.5vw,17px)}
+.finish b{position:absolute;bottom:18%;left:5%;width:90%;white-space:pre-line}
+.finish button{position:relative;pointer-events:auto;margin:0 4px;top:calc(80% - 60px);font-size:15px}
+@media(pointer:coarse){.flight-ui section small{display:none}}
+@media(max-height:520px){.flight-ui section{max-height:80%;top:55%}.flight-ui .finish h2{margin-top:3vh}.finish b{bottom:20%}.finish button{top:calc(75% - 44px)}.flight-guide{top:58px}}
+.finish .photo{background:#473353ed;border:1px solid #ffe79c;color:#fff2c8}
+.finish b{color:#fff5d1;text-shadow:0 1px 4px #290e31,0 0 7px #290e31}
+.flight-ui .finish{background:linear-gradient(#1d103f66,transparent 28%,transparent 67%,#180e3877)}
+.finish p{white-space:pre-line}
+.finish button{position:absolute;top:auto;bottom:max(6%,env(safe-area-inset-bottom));margin:0}
+.finish .photo{right:51%}
+.finish .main{left:51%}
+@media(max-height:520px){.finish button{bottom:3%}.finish b{bottom:17%;font-size:13px}.flight-ui .finish h2{font-size:18px}}
+.flight-ui .fireworks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.flight-ui .finish{isolation:isolate}
+.race-photo{color-scheme:light;box-sizing:border-box;width:fit-content;max-width:95vw;max-height:96dvh;margin:auto;padding:14px 16px 10px;background:#fff8e9;color:#683443;border:2px solid #eec478;border-radius:23px;text-align:center;box-shadow:0 12px 80px #130f2a66}
+.race-photo::backdrop{background:#160f2ddb}
+.race-photo h2{font-size:17px;margin:0 0 10px;color:#89384a}
+.race-photo img{display:block;margin:auto;object-fit:contain;max-width:85vw;max-height:calc(93dvh - 176px);border-radius:10px;box-shadow:0 2px 8px #34122e33}
+.race-photo div{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:12px}
+.race-photo button,.race-photo a{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font:bold clamp(13px,3.6vw,15px) system-ui;min-height:44px;padding:7px 15px;border-radius:25px;color:#7b3d42;background:#fff2d7;border:1px solid #e0b883;text-decoration:none}
+.race-photo a{background:#b73750;color:white;border-color:#a82342}
+.race-photo .skip{border:0;background:none;font-size:13px}
+
+.flight-ui .flight-reset{position:absolute;top:calc(var(--top) + 65px);right:max(12px,env(safe-area-inset-right));display:flex;align-items:center;gap:3px;min-height:44px;background:#382739de;color:#ffefc7;border:1px solid #ffe3ab;border-radius:24px;padding:4px 11px;font:bold 12px system-ui}
+.flight-reset svg.mk-ic{width:23px;height:23px}
+.flight-ui .flight-menu b{margin-top:12px}
+.flight-ui .summary:empty{display:none}
+.flight-ui .flight-help,.flight-ui .lesson-prev,.flight-ui .lesson-close{background:#fffaf4;border:1px solid #dfbc8d;color:#823948;font:bold 15px system-ui;border-radius:24px;min-height:44px}
+.flight-ui .flight-help{display:flex;align-items:center;justify-content:center;gap:7px;margin:12px auto 0;width:86%}
+.flight-help svg{width:22px;fill:#ffedbc;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.flight-ui .lesson-top,.flight-ui .lesson-nav{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.flight-ui .lesson-top{margin:-8px -6px 0 0}
+.flight-ui .lesson-count{color:#9f4356;background:#ffe8d3;border-radius:20px;padding:3px 15px;font-size:14px}
+.flight-ui .lesson-close{width:44px;font-size:23px;background:none;border:none}
+.flight-ui .lesson-art{position:relative;width:min(100%,72vh);margin:auto}
+.lesson-art img{display:block;width:100%;aspect-ratio:2;border-radius:16px}
+.flight-ui .flight-lessons p{font-size:clamp(12px,3.5vw,15px);min-height:3.2em;text-wrap:balance}
+.flight-ui .lesson-swipe{touch-action:pan-y;user-select:none;cursor:grab}
+.flight-ui .lesson-swipe:active{cursor:grabbing}
+.flight-ui .lesson-copy{white-space:pre-line}
+.flight-ui .lesson-nav button{flex:1;min-height:44px;font-size:16px;margin:0;padding:8px}
+.flight-ui .lesson-prev:disabled{visibility:hidden}
+.flight-lessons:is([data-lesson="dash"],[data-lesson="magnet"]) .lesson-art{aspect-ratio:2;background:#2d2348;border-radius:16px}
+.flight-lessons:is([data-lesson="dash"],[data-lesson="magnet"]) .lesson-picture{position:relative;overflow:hidden;height:100%;aspect-ratio:1;margin:auto}
+.flight-lessons:is([data-lesson="dash"],[data-lesson="magnet"]) .lesson-art img{width:200%;height:100%;max-width:none;border-radius:0}
+.flight-lessons[data-lesson="magnet"] .lesson-art img{transform:translateX(-50%)}
+@media(max-height:540px) and (orientation:landscape){
+ .flight-ui section:has(.flight-lessons:not([hidden])){top:50%;width:min(90%,630px);max-height:98%;padding:8px 14px}
+ .flight-ui .lesson-top{height:44px}
+ .flight-ui .lesson-art{float:left;width:44%;margin-right:10px}
+ .flight-ui .flight-lessons h2{font-size:18px;margin:-33px 44px 12px;pointer-events:none}
+ .flight-ui .lesson-nav{margin-top:4px}
+ .flight-ui .flight-lessons p{font-size:12px;min-height:0}
+}
+.flight-ui .lesson-next{background:linear-gradient(#ffe9a8,#ffc95e);color:#563a43;border-color:#f4bc59;box-shadow:0 3px 0 #c98a2e}
+.flight-ui .steer,.flight-ui .stick-knob { position:absolute; border-radius:50%; touch-action:none; }
+.flight-ui .stick-knob { pointer-events:none; }
+.flight-ui .steer { width:118px; height:118px; left:max(22px,env(safe-area-inset-left)); bottom:max(26px,env(safe-area-inset-bottom));
+  background:rgba(255,255,255,.06); border:1.5px solid rgba(255,255,255,.5); }
+.flight-ui .stick-knob { width:46px; height:46px; top:50%; left:50%; margin:-23px 0 0 -23px; background:rgba(255,255,255,.45); border:1.5px solid rgba(255,255,255,.8);
+  transition:background .12s,border-color .12s; }
+.flight-ui .steer.act { border-color:rgba(255,226,168,.85); }
+.flight-ui .steer.act .stick-knob { background:rgba(255,226,168,.7); border-color:var(--warm); box-shadow:0 0 12px rgba(255,226,168,.55); }
+.flight-ui .steer.fast { box-shadow:0 0 0 4px rgba(255,226,168,.25); }
+.flight-ui .steer .chev { position:absolute; width:8px; height:8px; border:solid rgba(255,255,255,.55); border-width:0 2px 2px 0; pointer-events:none; }
+.flight-ui .steer .chev.u { top:9px; left:50%; margin-left:-4px; transform:rotate(-135deg); }
+.flight-ui .steer .chev.d { bottom:9px; left:50%; margin-left:-4px; transform:rotate(45deg); }
+.flight-ui .steer .chev.l { left:9px; top:50%; margin-top:-4px; transform:rotate(135deg); }
+.flight-ui .steer .chev.r { right:9px; top:50%; margin-top:-4px; transform:rotate(-45deg); }
+.flight-ui .dash{width:62px;height:62px;right:max(20px,env(safe-area-inset-right));bottom:max(28px,calc(env(safe-area-inset-bottom) + 22px))}
+.flight-ui .pull{width:54px;height:54px;right:calc(max(20px,env(safe-area-inset-right)) + 74px);bottom:max(22px,calc(env(safe-area-inset-bottom) + 16px))}
+.flight-ui .dash .mk-ic{width:34px;height:34px}
+.flight-ui .tb{background:#38273966}
+@media(orientation:landscape) and (max-height:540px){
+ .flight-ui .steer{width:100px;height:100px;left:max(28px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom))}
+ .flight-ui .stick-knob{width:40px;height:40px;margin:-20px 0 0 -20px}
+ .flight-ui .dash{width:54px;height:54px;bottom:max(18px,env(safe-area-inset-bottom))}
+ .flight-ui .pull{width:48px;height:48px;right:calc(max(20px,env(safe-area-inset-right)) + 66px);bottom:max(14px,env(safe-area-inset-bottom))}
+}
+@media(pointer:coarse) and (min-height:541px){
+ .flight-ui .dash{width:66px;height:66px;right:calc(13px + env(safe-area-inset-right));bottom:max(21px,calc(env(safe-area-inset-bottom) + 15px))}
+ .flight-ui .pull{width:56px;height:56px;right:calc(98px + env(safe-area-inset-right));bottom:max(26px,calc(env(safe-area-inset-bottom) + 20px))}
+}
+
+/* お正月だけ */
+.flight-ui .levels{display:flex;gap:6px;justify-content:center;margin:0}
+.flight-ui .levels button{flex:1;min-height:44px;border:1px solid #dfbc8d;border-radius:16px;padding:9px 6px;background:#fffaf4;color:#713548;font:bold 14px/1.35 system-ui}
+.flight-ui .levels button[aria-pressed=true]{background:#bc354d;border-color:#952c47;color:#fff;box-shadow:inset 0 -3px #7e203433}
+.flight-ui .flight-menu{gap:10px}
+.flight-ui .flight-menu>*{margin:0 auto}
+.flight-ui .flight-menu .levels{width:100%}
+.flight-ui .flight-menu .flight-kicker{font-size:15px}
+.flight-ui .flight-menu .flight-help{width:86%}
+.flight-ui .race-wins{font-size:12px;color:#8e5c55}
+.race-faces{display:flex;justify-content:center;gap:10px}
+.race-faces .race-badge{width:44px;height:44px}
+.flight-top .race-place{font-size:clamp(17px,5vw,22px);min-width:2.2em;justify-content:center;background:#b9303fe8}
+.flight-top .race-place:empty{visibility:hidden}
+.flight-top i:not([hidden]){background:#382739df}
+.race-line{position:relative;width:min(82%,440px);height:26px;margin:4px auto 0}
+.race-line>span{position:absolute;inset:11px 0 auto;height:5px;border-radius:5px;background:#382739b0;box-shadow:0 0 0 1px #ffe3ab88}
+.race-line em{position:absolute;top:0;left:0;width:26px;margin-left:-13px;transition:none}
+.race-line .race-badge{display:block;width:26px;height:26px}
+.race-line em[data-who=piyo]{z-index:2}
+.race-line em[data-who=piyo] .race-badge{width:30px;height:30px;margin:-2px}
+.flight-ui:not(.flying) :is(.race-line,.flight-top i){visibility:hidden}
+.flight-ui .finish{background:linear-gradient(#4a1f2b8c,transparent 30%,transparent 66%,#4a1f2b99)}
+.flight-ui .finish h2{color:#fff3b7;font-size:clamp(22px,6.4vw,36px)}
+.flight-ui .finish button{text-shadow:none}
+.flight-ui .flight-guide{margin-top:34px}
+@media(max-height:540px) and (orientation:landscape){
+ .race-faces{display:none}
+ .flight-ui .flight-menu{gap:7px}
+ .flight-ui .finish h2{font-size:22px;margin:0}
+ .flight-ui .finish :is(p,.photo-count,b){font-size:13px;margin:0}
+}
+.ny-racing .icon-tutorial{visibility:hidden}

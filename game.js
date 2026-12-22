@@ -704,13 +704,25 @@ async function play() {
   }
   if(NEW_YEAR)newYear=createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfit,album,pose,showHintBanner,clearHint,hintTrail,markMenuNew,
     free:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!season.flying()&&season.height()<.10&&jumpY===0,
-    otherAction:()=>!tailorButton.hidden});
+    otherAction:()=>!tailorButton.hidden,rideBroom:season.RIDE_BROOM});
   rig.update(0,true);
   status.hidden=true;
   let start=performance.now(),previous=start,perfTime=0,perfN=0;
   function update(now){
     const elapsed=(now-previous)*.001,dt=Math.min(.045,elapsed),t=(now-start)*.001;
     previous=now;
+    // The New Year race flies over the village and takes the camera, so the walking village waits.
+    if(!document.hidden&&newYear?.race.active()){
+      velocity.set(0,0);jumpY=jumpV=0;flightGround=null;
+      ride=newYear.race.landed()?0:1;
+      walkPose(dt,'idle',bob,t,0,ride,0);outfit.tuck(ride,true);outfit.ride(ride);outfit.wand(0);
+      outfit.update(dt);body.position.y=0;town.time.value=t;
+      newYear.race.frame(Math.min(.15,elapsed));
+      newYear.village.update(dt,t,camera,player);
+      town.snow.update(dt,t,player.position);
+      renderer.render(scene,camera);newYear.race.capture(canvas);
+      requestAnimationFrame(update);return;
+    }
     if(!document.hidden){
       if(santa.active()||season.meeting.active()||newYear?.busy()){velocity.set(0,0);jumpY=jumpV=0;hud.input.jump=false;}
       else move(dt,t);
