@@ -71,7 +71,7 @@ export function createEaster({town,renderer,scene,camera,player,walkHeight,hud,o
   const [no,yes]=modal.querySelectorAll('button');let onYes=null,onNo=null;no.onclick=()=>{hud.closeModal('mEaster');sfx('talk');onNo?.();};yes.onclick=()=>{hud.closeModal('mEaster');onYes?.();};
   function ask(name,text,y,n,go,other=null){modal.querySelector('b').textContent=name;modal.querySelector('p').textContent=text;yes.textContent=y;no.textContent=n;no.hidden=!n;onYes=go;onNo=other;button.hidden=true;hud.resetStick();hud.openModal('mEaster');sfx('talk');}
   const book=mountBook({hud,href:id=>`./easter/?play=${id}&back=village`,found});
-  let near=null,catching=null,greetT=0,quiet=0;const count=()=>found().length,visited=id=>({paint:()=>save.get().made,run:()=>save.get().runDone,carry:()=>save.get().carryDone})[id]?.();
+  let near=null,catching=null,greetT=0,quiet=0;const count=()=>found().length,visited=id=>({paint:()=>save.get().eggs,run:()=>save.get().runDone,carry:()=>save.get().carryDone})[id]?.();
   const nearest=()=>hidden.filter(h=>!h.got).sort((a,b)=>Math.hypot(a.x-player.position.x,a.z-player.position.z)-Math.hypot(b.x-player.position.x,b.z-player.position.z))[0];
   function act(){if(!near||catching||!free())return;clearHint?.();const s=near;
     if(s.id==='hunt'){const n=count();ask(s.name,n>=12?'すごい！ 12この たまごを ぜんぶ みつけたね！ 図鑑が ぴかぴかだ！':n?`いま ${n}こ みつけたね。${n<6?`あと ${6-n}こで 春の お洋服を あげよう！`:`ぜんぶ みつけたら もう1着 あげよう！`}`:'村の あちこちに、もようの ちがう たまごが 12こ かくれておる。みつけたら 図鑑に のせておくれ！',n>=12?'図鑑を みる':'さがしに いく',n>=12?'またね':'図鑑を みる',()=>n>=12?book.open():hint(true),()=>n<12&&book.open());return;}

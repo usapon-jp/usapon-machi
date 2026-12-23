@@ -14,6 +14,6 @@ export default async function(){
   const pet=createPetals(scene,140),v=new T.Vector3(),w=new T.Vector3();
   stage.start((dt,t)=>{wind.t.value=t;sky.userData.t.value=t;(t%6)<2.2?P.cheer(dt):P.idle(dt);row.forEach(m=>m.rotation.y+=dt*.5);if(Math.random()<dt*7)pet.add(v.set(rnd(-6,4),rnd(4,7),rnd(-5,3)),w.set(.6,-.3,0),{s:.13,life:8});pet.update(dt,.5);const p=stage.portrait;camera.position.set(Math.sin(t*.2)*.6,2.2,p?10.4:8);camera.lookAt(0,p?-1:.3,0);});
   const box=el('div','sheet lobby on',`<h1>うさぽん村の イースター</h1><p>テスト用の入口（2027）</p><div class="m"></div>`);root.append(box);
-  for(const [id,t,ok] of [['paint','たまごの絵つけ',1],['run','お花ばたけダッシュ',1],['shelf','たまごの たな',1],['hunt','たまごさがし',0],['carry','たまごはこび',0]]){const b=el('button',ok?'big':'sub',t+(ok?'':'（これから）'));b.disabled=!ok;b.onclick=()=>{audio.wake();sfx('tap');location.href='./?play='+id;};box.querySelector('.m').append(b);}
+  for(const [id,t,ok] of [['paint','たまごの絵つけ',1],['run','お花ばたけダッシュ',1],['shelf','たまごの たな',1],['carry','たまごはこび競争',1],['hunt','たまごさがし（村で）',1]]){const b=el('button',ok?'big':'sub',t+(ok?'':'（これから）'));b.disabled=!ok;b.onclick=()=>{audio.wake();sfx('tap');location.href=id==='hunt'?'../?season=easter':'./?play='+id;};box.querySelector('.m').append(b);}
   window.V={stage};
 }
