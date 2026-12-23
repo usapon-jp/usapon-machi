@@ -29,8 +29,8 @@ export function springSky({sun=SUN,top=0x57b4ee,mid=0xa9def6,low=0xfff1da,r=520}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       float fbm(vec2 p){float v=0.,k=.5;for(int i=0;i<4;i++){v+=k*n(p);p=p*2.03+17.;k*=.5;}return v;}
       void main(){vec3 q=normalize(d);float y=q.y;vec3 k=mix(c,b,smoothstep(-.06,.2,y));k=mix(k,a,smoothstep(.16,.8,y));
-        float s=max(0.,dot(q,S));k+=vec3(1.,.86,.62)*(pow(s,6.)*.18+pow(s,60.)*.35+smoothstep(.9988,.9994,s)*2.);
-        if(y>.0){vec2 p=q.xz/(y+.22)*1.35+vec2(t*.006,0.);float e=fbm(p*1.6);float w=smoothstep(.5,.74,e);float l=smoothstep(.5,.8,fbm(p*1.6+S.xz*.16));vec3 cl=mix(vec3(1.02,1.,.98),vec3(.84,.88,.98),l*.8);cl+=vec3(.3,.2,.1)*pow(s,5.)*(1.-l);k=mix(k,cl,w*.9*smoothstep(.02,.2,y));}
+        float s=max(0.,dot(q,S));k+=vec3(1.,.86,.62)*(pow(s,6.)*.12+pow(s,60.)*.26+smoothstep(.9988,.9994,s)*2.);
+        if(y>.0){vec2 p=q.xz/(y+.22)*1.35+vec2(t*.006,0.);float e=fbm(p*1.6);float w=smoothstep(.5,.74,e);float l=smoothstep(.5,.8,fbm(p*1.6+S.xz*.16));vec3 cl=mix(vec3(1.02,1.,.98),vec3(.84,.88,.98),l*.8);cl+=vec3(.10,.03,-.06)*pow(s,5.)*(1.-l);k=mix(k,cl,w*.9*smoothstep(.02,.2,y));}
         gl_FragColor=vec4(k,1.);
         #include <colorspace_fragment>
       }`}));m.frustumCulled=false;m.renderOrder=-10;m.userData.t=u.t;return m;

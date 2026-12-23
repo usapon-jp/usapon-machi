@@ -26,7 +26,7 @@ export function giantDandelion(R=4.4){
     void main(){vU=uv;vK=kk;vL=length(uv-.5)*2.;vec3 d=aD.xyz;float r=aD.w,b=B<0.?0.:max(0.,B-r*.55-(d.y+1.)*.12),e=1.-exp(-b*1.5);vec3 sway=vec3(sin(t*1.5+r*9.),sin(t*1.1+r*17.),cos(t*1.3+r*13.));
       vec3 dir=normalize(mix(d+sway*.035,normalize(vec3(0.,1.,0.)+sway*.32),smoothstep(0.,1.6,b)));vec3 q=position*R*.62;q=up2(dir)*q;
       vec3 o=d*R*.34+d*e*(7.+13.*r)+vec3(-.6,0.,-.8)*b*(.7+1.6*r)+vec3(0.,1.,0.)*b*(1.1+1.7*r)+sway*e*1.6;vA=1.-smoothstep(13.,20.,b);
-      vec4 w=modelMatrix*vec4(q+o,1.);vP=w.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*w;}`,u));m.frustumCulled=false;m.renderOrder=4;g.add(m);
+      vec4 w=modelMatrix*vec4(q+o,1.);vP=w.xyz-cameraPosition;vA*=mix(1.,smoothstep(2.5,7.,length(vP)),step(0.,B));gl_Position=projectionMatrix*viewMatrix*w;}`,u));m.frustumCulled=false;m.renderOrder=4;g.add(m);
   const core=new T.Mesh(new T.IcosahedronGeometry(R*.33,3),new T.MeshStandardMaterial({color:0xd8c48e,roughness:.9}));g.add(core);g.userData={u,core,mesh:m};return g;}
 /* ---------- ピヨが つかまる 1本 ---------- */
 export function rideSeed(s=2.6){const u={t:{value:0}},m=new T.Mesh(inst(3,i=>[0,0,0,i/3]),mat(`attribute vec4 aD;attribute float kk;uniform float t;varying vec2 vU;varying float vK,vA,vL;varying vec3 vP;void main(){vU=uv;vK=kk;vL=length(uv-.5)*2.;vA=aD.w>.1?step(.8,kk)*.8:1.;vec3 q=position;float a=aD.w*2.1,c=cos(a),z=sin(a);q.xz=mat2(c,-z,z,c)*q.xz;q.xz*=1.+aD.w*-.35;q.y+=aD.w*.16*step(.8,kk);q.y+=.02*sin(t*5.+q.x*6.)*step(.8,kk);vec4 w=modelMatrix*vec4(q,1.);vP=w.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*w;}`,u));m.scale.setScalar(s);m.frustumCulled=false;m.renderOrder=5;m.userData.u=u;return m;}
