@@ -2,7 +2,7 @@
 // game.js が お正月のときだけ よぶ。クリスマスの村では つかわない。
 import * as T from 'three';
 import {buildNewYearVillage,shrineAt,shrinePoint,spots} from './shrine.js';
-import {createOmikuji,today,OUTFITS} from './omikuji.js';
+import {createOmikuji,today,isOpen,OUTFITS} from './omikuji.js';
 import {owns} from '../wardrobe.js';
 import {decorateStreets} from './street.js';
 import {createRace} from './race.js';
@@ -40,7 +40,7 @@ export function createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfi
   function act(){
     if(!near||scenePlay||!free())return;
     if(near==='pray')pray();
-    else if(near==='omikuji'){if(omikuji.drawnToday())omikuji.show(false);else shake();}
+    else if(near==='omikuji'){if(!isOpen())hud.toast('おみくじは 1月1日の 0時から ひけるよ\nたのしみに まっててね',3600);else if(omikuji.drawnToday())omikuji.show(false);else shake();}
     else if(near==='race')fly();
     else location.href='./omamori/?back=village';
   }
@@ -75,7 +75,7 @@ export function createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfi
         const first=prayed.count===0,day=prayed.last!==today();
         if(day){prayed={last:today(),count:prayed.count+1};NY.write('omairi-v1',prayed);markMenuNew();}
         hud.toast(WISHES[Math.floor(Math.random()*WISHES.length)],3600);
-        if(first&&!omikuji.drawn())setTimeout(()=>{if(!scenePlay&&!hud.anyModal())showHintBanner('となりの つくえで\nおみくじが ひけるよ（むりょう）',spots.omikuji,8000);},3700);
+        if(first&&!omikuji.drawn())setTimeout(()=>{if(!scenePlay&&!hud.anyModal())showHintBanner(isOpen()?'となりの つくえで\nおみくじが ひけるよ（むりょう）':'となりの つくえの おみくじは\n1月1日から ひけるよ（むりょう）',spots.omikuji,8000);},3700);
       }});
   }
   function shake(force=false){
@@ -98,20 +98,22 @@ export function createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfi
   omikuji.onAgain(shake);
 
   const raced=()=>NY.read('race-v1',null)!==null;
-  const steps=()=>[prayed.count>0,omikuji.drawn(),works>0,raced()];
-  const next=()=>!prayed.count?'pray':!omikuji.drawn()?'omikuji':works===0?'omamori':!raced()?'race':prayed.last!==today()?'pray':!omikuji.drawnToday()?'omikuji':null;
+  // おみくじが はじまるまでは、やることの 数にも 案内の 順番にも 入れない
+  const steps=()=>[prayed.count>0,...(isOpen()?[omikuji.drawn()]:[]),works>0,raced()];
+  const next=()=>!prayed.count?'pray':isOpen()&&!omikuji.drawn()?'omikuji':works===0?'omamori':!raced()?'race':prayed.last!==today()?'pray':isOpen()&&!omikuji.drawnToday()?'omikuji':null;
   const GUIDE={pray:'山の上の うさぽん神社へ\n初もうでに いこう',omikuji:'神社の つくえで\nおみくじが ひけるよ（むりょう）',omamori:'神社の よこの お店で\nお守りを つくれるよ',race:'門松の広場から 神社まで\nだるまさんと ほうきレース！'};
+  const doneText=()=>isOpen()?'きょうの おまいりは おしまい！\nまた あした きてね':'きょうの おまいりは おしまい！\nおみくじは 1月1日から ひけるよ';
   function hint(){
     const id=next();
-    if(!id){showHintBanner('きょうの おまいりは おしまい！\nまた あした きてね',null,6000);return;}
+    if(!id){showHintBanner(doneText(),null,6000);return;}
     showHintBanner(GUIDE[id],spots[id],10000);
     hintTrail.show(player.position,spots[id],{duration:12,beacon:true});
   }
   let greeted=prayed.count>0||omikuji.drawn(),quiet=0;
 
   return {
-    hint,counts:()=>({done:steps().filter(Boolean).length,total:4}),
-    note:()=>{const id=next();return id?GUIDE[id].replace('\n',' '):'きょうの おまいりは おしまい！ また あした きてね';},
+    hint,counts:()=>({done:steps().filter(Boolean).length,total:steps().length}),
+    note:()=>{const id=next();return (id?GUIDE[id]:doneText()).replace('\n',' ');},
     busy:()=>!!scenePlay,actionVisible:()=>!button.hidden,village,omikuji,race,
     test:{pray,shake,fly,skip:()=>{if(scenePlay)scenePlay.t=scenePlay.length;}},
     frameCamera(dt){
@@ -144,7 +146,7 @@ export function createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfi
       }
       near=free()&&!otherAction()?nearest():null;
       button.hidden=!near;
-      const text=near==='omikuji'&&omikuji.drawnToday()?'きょうの おみくじを みる':LABEL[near];
+      const text=near!=='omikuji'?LABEL[near]:!isOpen()?'おみくじは 1日から':omikuji.drawnToday()?'きょうの おみくじを みる':LABEL[near];
       if(near&&button.textContent!==text)button.textContent=text;
     }
   };

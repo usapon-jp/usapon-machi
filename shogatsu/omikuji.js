@@ -6,6 +6,11 @@ export const RULE={daikichi:.25,sureAfter:3}; // 大吉の確率。大吉なし�
 export const OUTFITS=[['ny-haregi','はれぎケープ'],['ny-shimenawa','しめなわの くびかざり'],['ny-hachimaki','こうはく はちまき'],['ny-ume','うめの かみかざり']];
 // [id, 名前, ことば, 絵（id と ちがう時）]
 const CARDS=[['usa','うさ','のんびり いこうね','hitsuji-usa'],['pon','ぽん','いっしょに わらおう','pon-hitsuji'],['piyo','ピヨちゃん','はじめの いっぽ！'],['daruma-rabbit','だるまうさぎ','ころんでも だいじょうぶ']];
+// おみくじは 元日の 0時（日本時間）から。それまでは ひけず、「1日から」と 案内する。
+// テストページだけは ?omikuji=open で 先に ためせる
+export const OPENS=Date.parse('2027-01-01T00:00:00+09:00');
+const EARLY=!!window.USAPON_TEST_AREA&&new URLSearchParams(location.search).get('omikuji')==='open';
+export const isOpen=()=>EARLY||Date.now()>=OPENS;
 const OTHERS=['中吉','中吉','小吉','吉','末吉'];
 const LINES={
   大吉:['とびきりの いちねんの はじまり！\nえがおが えがおを つれてくるよ','ねがいごとが すくすく そだつ とし\nだいすきな ひとにも おすそわけ'],
