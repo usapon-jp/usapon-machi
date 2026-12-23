@@ -1,5 +1,6 @@
 // お花ばたけダッシュの 大地。お城の丘を まんなかに、うずまきの道が 外から内へ 約2周。
 // 「どこが いつ 咲いたか」は 道のり t（0〜1）ごとに 1列の絵（H）へ 記録し、花・草・木・地面の ぜんぶが それを見て 咲く。
+import {mergeVertices} from '../vendor/addons/utils/BufferGeometryUtils.js';
 import {T,clamp,lerp,smooth,rnd,seeded,merge,tint,coarse} from './kit.js';
 export const L=1250,N=1024,CASTLE={x:0,z:-L-96}; // お城の丘。走っている間は いつも 正面の とおくに見えて、おわりに ほんとうに たどりつく
 export const RSUN=new T.Vector3(-.2,.27,-.94).normalize();
@@ -27,8 +28,8 @@ uniform sampler2D uH;uniform float uTime,uAll;uniform vec2 uEnd;
 // 咲いてからの時間（まだなら 0いか）
 float bloomAge(vec2 p,vec2 tl){float q=clamp(tl.x,0.,.9985)*${f(N)}-.5,i=floor(q);vec4 h=texture2D(uH,vec2((i+.5)/${f(N)},.5)),h2=texture2D(uH,vec2((i+1.5)/${f(N)},.5));if(h2.r>-900.&&h.r>-900.)h=mix(h,h2,q-i);
   float l=abs(tl.y)+(ns(p*.35)-.5)*5.;float a=l<h.g&&tl.x<1.01?(uTime-h.r)-l*.03:-1.;float d=length(p-uEnd);return max(a,uAll>0.?(uAll-d)*.09:-1.);}
-vec3 zone(vec2 p){float n=ns(p*.043+3.)*.7+ns(p*.11)*.3;float k=mod(floor(n*9.5),6.);
-  return k<1.?vec3(1.,.27,.50):k<2.?vec3(1.,.70,.06):k<3.?vec3(.54,.33,1.):k<4.?vec3(1.,.90,.86):k<5.?vec3(1.,.36,.22):vec3(.28,.60,1.);}
+vec3 zc0(float k){k=mod(k,6.);return k<1.?vec3(1.,.30,.52):k<2.?vec3(1.,.70,.12):k<3.?vec3(.58,.38,1.):k<4.?vec3(1.,.80,.82):k<5.?vec3(1.,.42,.30):vec3(.36,.62,1.);}
+vec3 zone(vec2 p){float n=(ns(p*.043+3.)*.7+ns(p*.11)*.3)*9.5,i=floor(n);return mix(zc0(i),zc0(i+1.),smoothstep(.55,1.,n-i));}
 float gustAt(vec2 p){float a=dot(p,vec2(-.55,-.835));return smoothstep(.35,1.,sin(a*.095-uTime*2.+ns(p*.03)*5.)*.5+.5)*(.6+.4*ns(p*.08-uTime*.3));}`;
 export function createField(scene){
   const data=new Float32Array(N*4);for(let i=0;i<N;i++){data[i*4]=-1e3;data[i*4+1]=-9;}
@@ -45,19 +46,19 @@ export function createField(scene){
       // とおくの花: つぶつぶの 花の じゅうたん（遠いほど すきまなく）
       vec3 z=zone(p+vec2(ns(p*.5),ns(p*.5+9.))*3.);float lane=smoothstep(2.2,5.4,abs(tl.y)),in0=smoothstep(26.,44.,r0);
       vec2 q=p*1.9,ce=floor(q);vec2 o=vec2(hs(ce),hs(ce+7.7))*.6+.2;float d=length(fract(q)-o),w=fwidth(q.x)+fwidth(q.y);float dt=smoothstep(.34+w*.3,.2-w*.2,d)*step(.25,hs(ce+3.1));
-      float far=smoothstep(16.,75.,D);float cov=mix(dt*.9,.5+.42*ns(p*.7),far)*mix(.45,1.,lane)*in0;vec3 zc=mix(z,vec3(1.,.97,.93),step(.86,hs(ce+5.))*(1.-far));
+      float far=smoothstep(16.,75.,D);float cov=mix(dt*.55,.34+.4*ns(p*.7),far)*mix(.45,1.,lane)*in0;vec3 zc=mix(z,vec3(1.,.97,.93),step(.86,hs(ce+5.))*(1.-far));
       c=mix(c,zc*.95,cov*k);
       c+=c*gustAt(p)*.24*(.35+.65*k);
       // 道: ふみならされた 明るい 草
       float pa=smoothstep(5.6,4.2,abs(tl.y))*step(-.02,tl.x)*step(tl.x,1.01)*step(66.,r0);c=mix(c,mix(vec3(.42,.38,.20),vec3(.50,.70,.22),k)*(.9+.16*n2),pa*.5);
       float ring=smoothstep(.0,.09,age)*smoothstep(.34,.1,age);
-      diffuseColor.rgb=c;`)
+      c*=mix(.72+.2*n2,1.,smoothstep(10.,40.,D));diffuseColor.rgb=c;`)
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*(.04+.08*k)+vec3(1.,.86,.45)*ring*.5;');};
   const ground=new T.Mesh(g,gm);ground.frustumCulled=false;scene.add(ground);
   /* ---------- 草と 花（カメラの まわりを ぐるぐる つかいまわす） ---------- */
   const HEAD=`attribute vec4 aO;attribute float dye;uniform vec2 uC;uniform vec3 uSun;uniform float uWind;varying vec3 vSun;varying float vG;`+GLSL+`
     float popp(float t){t=max(t,0.);return t>1.4?1.:1.-exp(-5.5*t)*cos(t*10.5);}`;
-  function plantMaterial(kind,tx,tile,big){const m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
+  function plantMaterial(kind,tx,tile,big,hide=0){const m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+HEAD).replace('#include <color_vertex>','').replace('#include <begin_vertex>',`
       vec2 b=aO.xy+floor((uC-aO.xy)/vec2(${tx.toFixed(1)},${tile.toFixed(1)})+.5)*vec2(${tx.toFixed(1)},${tile.toFixed(1)});vec2 tl=nearT(b);float age=bloomAge(b,tl),al=abs(tl.y),r0=length(b-uCas);float r1=aO.z,r2=aO.w;
       vec2 ed=abs(b-uC)/vec2(${tx.toFixed(1)},${tile.toFixed(1)});float edge=smoothstep(.5,.4,ed.x)*smoothstep(.5,.4,ed.y),laneK=s01(1.5,5.5,al);float k=clamp(age*1.4,0.,1.);
@@ -65,30 +66,30 @@ export function createField(scene){
       float ya=r2*40.;mat2 R=mat2(cos(ya),-sin(ya),sin(ya),cos(ya));vec3 q=position*S;q.xz=R*q.xz;
       float gu=gustAt(b),sw=sin(uTime*2.1+b.x*.6+b.y*.4)+.5*sin(uTime*3.7+b.x*1.4);float bend=q.y*q.y/(.4+q.y);
       q.xz+=(vec2(-.6,-.8)*(gu*.75+uWind*.35)+vec2(sw*.07,sw*.05))*bend;
-      vec3 transformed=vec3(b.x,heightAt(b,tl)-.03,b.y)+q;vSun=(viewMatrix*vec4(uSun,0.)).xyz;vG=gu;
+      vec3 transformed=vec3(b.x,heightAt(b,tl)-.03,b.y)+q;vSun=(viewMatrix*vec4(uSun,0.)).xyz;vG=gu;${hide?`transformed=mix(vec3(b.x,-60.,b.y),transformed,step(${hide.toFixed(1)}+r1*5.,distance(b,cameraPosition.xz)));`:''}
       {vec3 z=zone(b);vec3 pc=r1>.8?vec3(1.,.96,.92):r1<.12?vec3(1.,.72,.2):z;pc=mix(pc,vec3(1.),.1+.16*r2);${kind==='grass'?'vColor=mix(mix(vec3(.62,.68,.5),vec3(1.04,1.08,.92),k)*color,color*mix(vec3(1.),pc,.2*k),.5)*(1.+gu*.22);':'vColor=mix(color,color*pc,dye)*(1.+gu*.12);'}}`)
       .replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);');
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSun;varying float vG;').replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
       {float b=pow(max(0.,dot(-normalize(vViewPosition),normalize(vSun))),3.);totalEmissiveRadiance+=diffuseColor.rgb*(b*${kind==='grass'?'.85':'1.05'}+.13)*vec3(1.12,1.02,.8);}`);};
-    m.customProgramCacheKey=()=>'field'+kind+tile+tx+big;return m;}
-  function layer(geo,kind,tx,tile,big,count,seed){const R=seeded(seed),q=new T.InstancedBufferGeometry();for(const k of ['position','normal','color','dye'])q.setAttribute(k,geo.attributes[k]);q.setIndex(geo.index);const a=new Float32Array(count*4);for(let i=0;i<count;i++)a.set([R()*tx,R()*tile,R(),R()],i*4);q.setAttribute('aO',new T.InstancedBufferAttribute(a,4));q.instanceCount=count;const m=new T.Mesh(q,plantMaterial(kind,tx,tile,big));m.frustumCulled=false;scene.add(m);return m;}
+    m.customProgramCacheKey=()=>'field'+kind+tile+tx+big+hide;return m;}
+  const plants=[];function layer(geo,kind,tx,tile,big,count,seed,hide){const R=seeded(seed),q=new T.InstancedBufferGeometry();for(const k of ['position','normal','color','dye'])q.setAttribute(k,geo.attributes[k]);q.setIndex(geo.index);const a=new Float32Array(count*4);for(let i=0;i<count;i++)a.set([R()*tx,R()*tile,R(),R()],i*4);q.setAttribute('aO',new T.InstancedBufferAttribute(a,4));q.instanceCount=count;const m=new T.Mesh(q,plantMaterial(kind,tx,tile,big,hide));m.frustumCulled=false;scene.add(m);plants.push([q,count]);return m;}
   const c2=coarse?.7:1,n=k=>Math.round(k*c2);
-  layer(blades(5,.42,.04),'grass',34,46,1,n(3600),1);layer(blades(4,.4,.07),'grass',90,130,2,n(3000),2);
-  layer(bloomGeo('daisy'),'flower',30,46,1.25,n(2700),3);layer(bloomGeo('tulip'),'flower',30,46,1.2,n(1700),4);layer(bloomGeo('cup'),'flower',30,46,1.3,n(2100),5);
-  layer(bloomGeo('far'),'flower',84,150,2.1,n(7600),6);
+  layer(blades(7,.4,.03),'grass',22,30,1,n(4200),1);layer(blades(5,.42,.04),'grass',40,60,1.15,n(3600),7);layer(blades(4,.4,.06),'grass',90,130,1.9,n(3000),2,17);
+  layer(bloomGeo('daisy'),'flower',26,40,1.12,n(3000),3);layer(bloomGeo('tulip'),'flower',26,40,1.1,n(1900),4);layer(bloomGeo('cup'),'flower',26,40,1.15,n(2600),5);
+  layer(bloomGeo('far'),'flower',84,150,1.9,n(8600),6,15);
   /* ---------- 森 ---------- */
   const treeMat=(mode,tx,tz)=>{const m=new T.MeshLambertMaterial({vertexColors:true});m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aO;attribute float dye;uniform vec3 uSun;uniform vec2 uFar;varying vec3 vSun;'+GLSL).replace('#include <color_vertex>','')
       .replace('#include <beginnormal_vertex>',`vec2 TL=vec2(${tx.toFixed(1)},${tz.toFixed(1)});vec2 b=aO.xy+floor((uFar-aO.xy)/TL+.5)*TL;vec2 tl=nearT(b);float age=bloomAge(b,tl)-.12;vec2 ed=abs(b-uFar)/TL;float tS=aO.z*smoothstep(.5,.42,ed.x)*smoothstep(.5,.42,ed.y)*step(7.6,abs(tl.y)+step(1.02,tl.x)*9.)*smoothstep(64.,70.,length(b-uCas))*step(9.,length(b-uEnd));float ya=aO.w*40.;mat2 R=mat2(cos(ya),-sin(ya),sin(ya),cos(ya));vec3 objectNormal=normal;objectNormal.xz=R*objectNormal.xz;`)
       .replace('#include <begin_vertex>',`float k=clamp(age*2.6,0.,1.);${mode==='fir'?'vec3 g=vec3(mix(1.,1.25,k)*(1.-smoothstep(.55,1.,k)),mix(1.,.2,k)*(1.-smoothstep(.7,1.,k)),0.);g.z=g.x;':'float a2=max(0.,age-.22);float e=step(0.,age-.22)*(a2>1.6?1.:1.-exp(-4.2*a2)*cos(a2*8.));vec3 g=vec3(e,e*(1.+.2*exp(-a2*3.)*sin(a2*13.)),e);'}
       vec3 q=position*tS*g;q.xz=R*q.xz;float sw=sin(uTime*1.4+b.x*.3)*.02+gustAt(b)*.05;q.xz+=vec2(-.6,-.8)*sw*q.y;vec3 transformed=vec3(b.x,heightAt(b,tl)-.15,b.y)+q;vSun=(viewMatrix*vec4(uSun,0.)).xyz;
-      {vec3 z=aO.w<.45?vec3(1.,.62,.75):aO.w<.62?vec3(1.,.86,.90):aO.w<.76?vec3(1.,.83,.38):aO.w<.9?vec3(.80,.68,1.):vec3(.66,.88,.45);vColor=mix(color,color*z,dye);}`);
+      {vec3 z=aO.w<.45?vec3(1.,.50,.66):aO.w<.62?vec3(1.,.80,.86):aO.w<.76?vec3(1.,.80,.30):aO.w<.9?vec3(.74,.58,1.):vec3(.66,.90,.40);vColor=mix(color,color*z,dye);}`);
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSun;').replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-      {vec3 V=normalize(vViewPosition);float b=pow(max(0.,dot(-V,normalize(vSun))),4.),f=1.-max(0.,dot(V,normal));totalEmissiveRadiance+=diffuseColor.rgb*(${mode==='fir'?'.04':'.2'}+b*(.25+f*1.1))*vec3(1.1,1.,.86);}`);};m.customProgramCacheKey=()=>'tree'+mode+tx;return m;};
+      {vec3 V=normalize(vViewPosition);float b=pow(max(0.,dot(-V,normalize(vSun))),4.),f=1.-max(0.,dot(V,normal));totalEmissiveRadiance+=diffuseColor.rgb*(${mode==='fir'?'.04':'.42'}+b*(.25+f*1.1))*vec3(1.1,1.,.86);}`);};m.customProgramCacheKey=()=>'tree'+mode+tx;return m;};
   for(const [tx,tz,n0,seed] of [[90,170,coarse?190:250,5],[300,330,coarse?330:460,6]])for(const mode of ['fir','blossom']){const R=seeded(seed),A=[],P=[];while(P.length<n0){let x,z,k=0;do{x=R()*tx;z=R()*tz;}while(k++<30&&P.some(q=>{const a=Math.abs(q[0]-x),b=Math.abs(q[1]-z);return Math.min(a,tx-a)**2+Math.min(b,tz-b)**2<30;}));P.push([x,z]);A.push(x,z,.8+.75*R(),R());}
-    const geo=mode==='fir'?firGeo():blossomGeo(tx>200?1:2),q=new T.InstancedBufferGeometry();for(const k of ['position','normal','color','dye'])q.setAttribute(k,geo.attributes[k]);q.setIndex(geo.index);q.setAttribute('aO',new T.InstancedBufferAttribute(new Float32Array(A),4));q.instanceCount=n0;const m=new T.Mesh(q,treeMat(mode,tx,tz));m.frustumCulled=false;scene.add(m);}
+    const geo=mode==='fir'?firGeo():blossomGeo(tx>200||coarse?1:3,tx>200?6:9),q=new T.InstancedBufferGeometry();for(const k of ['position','normal','color','dye'])q.setAttribute(k,geo.attributes[k]);q.setIndex(geo.index);q.setAttribute('aO',new T.InstancedBufferAttribute(new Float32Array(A),4));q.instanceCount=n0;const m=new T.Mesh(q,treeMat(mode,tx,tz));m.frustumCulled=false;scene.add(m);}
   let last=0,count=0;
-  return {U,ground,
+  return {U,ground,thin(k){for(const [q,n] of plants)q.instanceCount=Math.round(n*k);}, // 重い端末では 草花を へらす
     reset(){for(let i=0;i<N;i++){data[i*4]=-1e3;data[i*4+1]=-9;}tex.needsUpdate=true;last=0;count=0;U.uAll.value=-1;},
     // t0→t1 を いま 走った。w: 花が ひろがる はば
     pass(t,w,now){const a=Math.max(0,Math.floor(last*N)),b=Math.min(N-1,Math.floor(t*N));for(let i=a;i<=b;i++){if(data[i*4]<-900){data[i*4]=now;count+=w*2*L/N*1.9;}data[i*4+1]=Math.max(data[i*4+1],w);}last=t;tex.needsUpdate=true;},
@@ -111,7 +112,7 @@ function bloomGeo(kind){const L=[],G=new T.Color(0x6db24c),h={daisy:.46,tulip:.5
   return pack(L);}
 const shadeY=(g,a,b,lo,hi)=>{const p=g.attributes.position,c=g.attributes.color;for(let i=0;i<p.count;i++){const k=lerp(a,b,clamp((p.getY(i)-lo)/(hi-lo)));c.setXYZ(i,c.getX(i)*k,c.getY(i)*k,c.getZ(i)*k);}return g;};
 function firGeo(){const L=[],t=new T.CylinderGeometry(.16,.22,.9,6);t.translate(0,.45,0);L.push(dye(tint(t,0x7b5a42),0));for(let i=0;i<4;i++){const c=new T.ConeGeometry(1.42-i*.31,1.7-i*.12,10,1),p=c.attributes.position;for(let j=0;j<p.count;j++)if(p.getY(j)<0){const a=Math.atan2(p.getX(j),p.getZ(j)),q=1+.09*sin(a*5+i);p.setX(j,p.getX(j)*q);p.setZ(j,p.getZ(j)*q);}c.computeVertexNormals();c.translate(0,1.5+i*.92,0);L.push(dye(shadeY(tint(c,[0x7d9f80,0x86a888,0x90b190,0x9bba99][i]),.62,1.12,.6+i*.92,2.3+i*.92),0));}return pack(L);}
-function blossomGeo(det=2){const L=[],t=new T.CylinderGeometry(.13,.24,2.1,7);t.translate(0,1.05,0);L.push(dye(tint(t,0xb58a66),0));const R=seeded(9);for(let i=0;i<9;i++){const a=i*2.4,d=i?.95*Math.sqrt(R()+.15):0,y=3.05+(i%3)*.62-d*.35,r=i?.78+.3*R():1.25,s=new T.IcosahedronGeometry(r,det),p=s.attributes.position,v=new T.Vector3();for(let j=0;j<p.count;j++){v.fromBufferAttribute(p,j);const n=v.clone().normalize();v.addScaledVector(n,r*.1*sin(n.x*9+i)*sin(n.y*8)*sin(n.z*10));p.setXYZ(j,v.x,v.y,v.z);}s.computeVertexNormals();s.translate(cos(a)*d,y,sin(a)*d);L.push(dye(shadeY(tint(s,0xffffff),.78,1.1,2.2,4.8),1));}return pack(L);}
+function blossomGeo(det=2,blobs=9){const L=[],t=new T.CylinderGeometry(.13,.24,2.1,7);t.translate(0,1.05,0);L.push(dye(tint(t,0xb58a66),0));const R=seeded(9);for(let i=0;i<blobs;i++){const a=i*2.4,d=i?.95*Math.sqrt(R()+.15):0,y=3.05+(i%3)*.62-d*.35,r=i?.78+.3*R():1.25,s=(()=>{const g=new T.IcosahedronGeometry(r,det);g.deleteAttribute('uv');g.deleteAttribute('normal');const m=mergeVertices(g,1e-3);m.setAttribute('normal',m.attributes.position.clone());return m;})(),p=s.attributes.position,v=new T.Vector3();for(let j=0;j<p.count;j++){v.fromBufferAttribute(p,j);const n=v.clone().normalize();v.addScaledVector(n,r*.1*sin(n.x*9+i)*sin(n.y*8)*sin(n.z*10));p.setXYZ(j,v.x,v.y,v.z);}{const m=s.attributes.normal,c=new T.Vector3(cos(a)*d,(y-3.4)*.6,sin(a)*d);for(let j=0;j<p.count;j++){v.fromBufferAttribute(p,j).normalize().addScaledVector(c,.35).normalize();m.setXYZ(j,v.x,v.y,v.z);}}s.translate(cos(a)*d,y,sin(a)*d);L.push(dye(shadeY(tint(s,0xffffff),.78,1.1,2.2,4.8),1));}return pack(L);}
 /* ---------- 城下町の おうち ---------- */
 export function cottages(scene,where){ // where: 'hill'（お城の丘）/ 'road'（道の りょうわき）
   const L0=[],R=seeded(where==='hill'?21:33),roof=[0xe07a5f,0x8d7bd0,0x63a9a0,0xe59a4c,0xd8697f,0x6f93cf],wall=[0xfff3df,0xfde6d8,0xf4ecd8,0xffeef0],P=[],max=where==='hill'?34:30;
