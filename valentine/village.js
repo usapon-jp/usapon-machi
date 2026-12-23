@@ -4,6 +4,7 @@ import {tree,streetLamps,court,castle,hillGate,bridge,bridgeHeight,houses,ground
 import {makePiyo,prop,heartGeo,swirlGeo,berryGeo,berryMat,mat,chocoMat,bow,save,COL,createConfetti,createSparks,glowTex} from './kit.js';
 import {plate} from './art.js';
 import {trade} from './invite.js';
+import {mountChocos} from './choco-bag.js';
 const HOSTS=[
   {id:'cake',name:'リボンの ココ',wear:'ribbon',x:5.9,z:-68.6,action:'ココと しょうぶする',hint:'広場の 巨大ケーキに\nリボンの ココが いるよ',line:'この 大きなケーキの てっぺんから ころがって しょうぶ！ かったら チョコを あげる♪',again:'また ころがる？ なんどでも あそぼう！'},
   {id:'shoot',name:'シルクハットの ショコラ',wear:'silk',x:12.9,z:-79.9,action:'ショコラと しょうぶする',hint:'商店街の 入口に\nシルクハットの ショコラが いるよ',line:'ごきげんよう。チョコ水鉄砲で うでくらべは いかが？ かったら チョコを さしあげよう。',again:'うでが なるね。もう一戦 どうだい？'},
@@ -40,6 +41,7 @@ export function createValentine({scene,camera,player,walkHeight,hud,outfit,hintT
   const modal=document.createElement('div');modal.className='modal';modal.id='mValentine';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.innerHTML='<div class="vt"><b></b><p></p><div class="r"><button class="n" type="button"></button><button class="y" type="button"></button></div></div>';document.querySelector('#game').append(modal);
   const [no,yes]=modal.querySelectorAll('button');let onYes=null;no.onclick=()=>{hud.closeModal('mValentine');sfx('talk');};yes.onclick=()=>{hud.closeModal('mValentine');onYes?.();};
   function ask(name,text,y,n,go){modal.querySelector('b').textContent=name;modal.querySelector('p').textContent=text;yes.textContent=y;no.textContent=n;no.hidden=!n;onYes=go;button.hidden=true;hud.resetStick();hud.openModal('mValentine');sfx('talk');}
+  mountChocos({href:id=>`./valentine/?play=${id}&back=village`,onLocked:t=>hud.toast(t)});
   let near=null,busy=false,opened=false;const got=id=>!!save.get().choco?.[id],count=()=>HOSTS.filter(h=>got(h.id)).length;
   const spots=[...HOSTS,{id:'door',x:DOOR.x,z:DOOR.z+.6,r:2.4}];
   const label=s=>s.id==='door'?(save.get().invite?'お城に はいる':count()>=3?'招待状と こうかんする':'お城の扉を みる'):s.action;

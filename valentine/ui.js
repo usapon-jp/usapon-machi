@@ -4,7 +4,7 @@ import {audio,sfx} from './audio.js';
 const el=(tag,cls,html='')=>{const e=document.createElement(tag);e.className=cls;e.innerHTML=html;return e;};
 const root=$('#ui');
 export const wait=ms=>new Promise(r=>setTimeout(r,window.__fast?Math.min(ms,30):ms));
-const HOME=()=>{const inVillage=new URLSearchParams(location.search).get('back')==='village';return inVillage?'../?season=valentine':'./';};
+const HOME=()=>({village:'../?season=valentine',castle:'./?play=castle&in&back=village'})[new URLSearchParams(location.search).get('back')]??'./';
 export const icons={
   choco:'<svg viewBox="0 0 40 40"><path d="M20 35C8 27 3 20 4.500 13 6 6 15 5 20 12 25 5 34 6 35.500 13 37 20 32 27 20 35z" fill="#6b321b" stroke="#3a170c" stroke-width="1.500"/><path d="M9 14c1-4 5-5 7-3" stroke="#c98a63" stroke-width="2.600" fill="none" stroke-linecap="round"/></svg>',
   berry:'<svg viewBox="0 0 40 40"><path d="M20 37C11 31 5 22 7 14c2-5 8-6 13-5 5-1 11 0 13 5 2 8-4 17-13 23z" fill="#e32642"/><path d="M9 11c4-1 6-5 11-3 5-2 7 2 11 3-4 3-8 1-11 4-3-3-7-1-11-4z" fill="#5fa845"/><g fill="#ffe0a0"><ellipse cx="14" cy="20" rx="1" ry="1.700"/><ellipse cx="21" cy="19" rx="1" ry="1.700"/><ellipse cx="27" cy="21" rx="1" ry="1.700"/><ellipse cx="17" cy="27" rx="1" ry="1.700"/><ellipse cx="24" cy="28" rx="1" ry="1.700"/></g></svg>'};
@@ -29,10 +29,10 @@ export async function countdown(){
 export function toast(text,cls=''){root.querySelectorAll('.pop').forEach(e=>e.remove());const c=el('div','pop '+cls,text);root.append(c);setTimeout(()=>c.remove(),1100);}
 export function floatAt(text,x,y,cls=''){const c=el('div','float '+cls,text);c.style.left=x+'px';c.style.top=y+'px';root.append(c);setTimeout(()=>c.remove(),800);}
 export function result({win,title,text,score,game,line=''}){
-  const first=win&&save.choco(game),n=save.count();sfx(win?'win':'lose');
+  const first=win&&save.choco(game),n=save.count(),invited=!!save.get().invite;sfx(win?'win':'lose');
   const pips=[0,1,2].map(i=>`<span class="${i<n?'got':''} ${first&&i===n-1?'new':''}">${icons.choco}</span>`).join('');
-  return new Promise(done=>{const c=el('div','sheet result '+(win?'win':'lose'),`<h1>${title}</h1><p>${text}</p><div class="score">${score}</div>${line}<div class="pips">${pips}</div><p class="note">${win?(n>=3?'チョコが 3つ そろった！<br>舞踏会の招待状と こうかんできるよ':'チョコを もらったよ。あと '+(3-n)+'つ！'):'なんどでも ちょうせんできるよ'}</p>
-    <div class="row">${win?`<button class="big go">${n>=3?'お城へ いく':'つぎへ'}</button><button class="sub again">もういちど</button>`:`<button class="big again">もういちど！</button><button class="sub go">もどる</button>`}</div>`);
+  return new Promise(done=>{const c=el('div','sheet result '+(win?'win':'lose'),`<h1>${title}</h1><p>${text}</p><div class="score">${score}</div>${line}<div class="pips">${pips}</div><p class="note">${win?(invited?'もちものの チョコから、いつでも あそべるよ':n>=3?'チョコが 3つ そろった！<br>舞踏会の招待状と こうかんできるよ':'チョコを もらったよ。あと '+(3-n)+'つ！<br>もちものの チョコから、また あそべるよ'):'なんどでも ちょうせんできるよ'}</p>
+    <div class="row">${win?`<button class="big go">${invited?'もどる':n>=3?'お城へ いく':'つぎへ'}</button><button class="sub again">もういちど</button>`:`<button class="big again">もういちど！</button><button class="sub go">もどる</button>`}</div>`);
     root.append(c);requestAnimationFrame(()=>c.classList.add('on'));
     c.querySelector('.again').onclick=()=>{sfx('tap');c.remove();done('again');};c.querySelector('.go').onclick=()=>{sfx('tap');location.href=HOME();done('go');};});
 }

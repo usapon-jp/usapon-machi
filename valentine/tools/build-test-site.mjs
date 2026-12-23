@@ -20,6 +20,9 @@ for(const name of await readdir(root))if(!skip.has(name))await cp(join(root,name
 // 保存の名前を お正月の テストページと 分ける
 const area=join(out,'shared/test-area.js');await writeFile(area,(await readFile(area,'utf8')).replace("'test-shogatsu:'","'test-valentine:'"));
 
+// ホーム画面のアプリは、本番のアプリと 別のものとして 入るように
+const app=join(out,'valentine/app.webmanifest'),m=JSON.parse(await readFile(app,'utf8'));m.id='/usapon-valentine-test/';m.name+='（テスト版）';m.related_applications[0].id='https://usapon-jp.github.io/usapon-valentine-test/';await writeFile(app,JSON.stringify(m,null,2)+'\n');
+
 const SITE='https://usapon-jp.github.io/usapon-valentine-test/',CARD={title:'うさぽん村のバレンタイン（テスト版）',text:'3羽のピヨちゃんと あそんで、チョコを3つ あつめよう。チョコレートのお城の とびらが ひらくよ。'};
 let pages=0;
 async function walk(dir){

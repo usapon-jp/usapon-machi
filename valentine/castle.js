@@ -7,6 +7,7 @@ import {THEMES,LOOKS,lookOf,owned,wearing,setWear,gain,putOn,dressMe} from './ou
 import {createDuel} from './duel.js';
 import {PW,PH,frameParts,frameGold,framePaint} from './frame.js';
 import {createPad} from './pad.js';
+import {mountChocos} from './choco-bag.js';
 import {decorShop,decorTower,decorHall} from './decor.js';
 const TAU=Math.PI*2,V3=(x,y,z)=>new T.Vector3(x,y,z);
 const UPY=4,TOPY=8.6; // おどり場・2階の高さ
@@ -213,6 +214,7 @@ export default async function(){
     {icon:'outfit',owned:true,name:'おきがえ',sub:`${owned().length} / ${LOOKS.length}着 もっているよ`,chev:'きがえる ›',go:()=>closet()},
     {icon:'tiara',owned:!!save.get().tiara,name:'ハートのティアラ',sub:'おきがえで つけられるよ',where:'塔の 宝物庫に あるみたい',chev:'つける ›',go:()=>{setWear({head:'tiara'});change();}},
     {icon:'box',owned:!!(save.get().boxes??[]).length,name:'チョコボックス',sub:`${(save.get().boxes??[]).length}こ　塔の たなに かざってあるよ`,where:'2階の チョコ工房で つくれるよ',chev:'',go:()=>{}}]}));
+  mountChocos({href:id=>`./?play=${id}&back=castle`,onLocked:t=>hud.toast(t)});
   document.getElementById('hint-button').addEventListener('click',()=>{sfx('tap');pad.hint(tip());});
   function closet(){busy=true;mode='closet';modeT=0;const p=me.root.position,c=el('div','wear');root.append(c);if(room==='hall'&&p.y<.5)me.root.rotation.y=Math.atan2(-p.x,Math.abs(p.z-6)<1&&Math.abs(p.x)<1?1:6-p.z);
     const fill=()=>{const w=wearing(),o=owned(),keep=[...c.querySelectorAll('.wl')].map(e=>e.scrollLeft);const cell=(id,img,name,on,has,kind)=>`<button class="${on?'on':''} ${has?'':'no'}" data-k="${kind}" data-id="${id}" data-has="${has?1:''}">${img?`<img src="./assets/wear/${img}.jpg" alt="">`:'<i>なし</i>'}<b>${has?name:'？'}</b></button>`;
@@ -295,5 +297,6 @@ export default async function(){
   async function ballMusic(){audio.wake();try{const list=await fetch('./songs/songs.json').then(r=>r.json()),c=list.find(x=>x.use==='castle');const f=await playFile('./songs/'+c.file);const go=()=>{tune=f.play(.1);tune.loop=setTimeout(go,(f.duration-.6)*1000);};go();}catch{tune=playTune('waltz');}}
   async function begin(){modeT=0;ballMusic();sfx('door');await wait(2300);conf.pop(V3(0,6,12),120,{speed:9,up:9,size:.16});sfx('win');await wait(3500);mode='walk';busy=false;yaw=Math.PI;camSnap=false;if(!save.get().sawHall){save.set({sawHall:true});await talk('舞踏会の おじさまピヨ','ようこそ、チョコレートのお城へ！ 今夜は ごゆっくり。');}hint(coarse?'左の まるで あるく・えは タップ':'WASD・矢印で あるく・えは クリック');}
   window.V={pad,cam:()=>({p:camera.position.toArray(),yaw:rig.yaw,cam:rig.camMode,selfie:rig.selfie}),get jump(){return jumpY;},duel,challenge,closet,pairs,gift,stage,me,enter,packing,openChest,dance,begin,gallery,rooms,get mode(){return mode;},go(x,y,z,ry){mode='walk';busy=false;me.root.position.set(x,y,z);yaw=ry;me.root.rotation.y=ry;camSnap=true;doors[0].rotation.y=doors[1].rotation.y=0;}};
-  const start=el('div','sheet intro on',`<h1>お城の とびらが ひらくよ</h1><p>今夜は チョコレートの舞踏会。<br>招待状を もって、さあ どうぞ！</p><button class="big">とびらを あける</button>`);if(!query.has('auto')){root.append(start);start.querySelector('button').onclick=()=>{start.remove();begin();};}
+  const start=el('div','sheet intro on',`<h1>お城の とびらが ひらくよ</h1><p>今夜は チョコレートの舞踏会。<br>招待状を もって、さあ どうぞ！</p><button class="big">とびらを あける</button>`);if(query.has('in')){window.V.go(0,0,12.5,Math.PI);addEventListener('pointerdown',()=>ballMusic(),{once:true});}else if(!query.has('auto')){ // in=ミニゲームから お城へ もどってきた
+    root.append(start);start.querySelector('button').onclick=()=>{start.remove();begin();};}
 }
