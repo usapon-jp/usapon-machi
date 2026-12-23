@@ -29,7 +29,8 @@ function render(){
   }));
   const row=madeBefore(work);
   $('price').textContent=row?.price?yen(row.price):'約'+yen(PRICE);
-  $('buy').hidden=!!row;$('buy').disabled=making;$('shop').hidden=!row;
+  $('buy').hidden=!!row&&!row.rehearsal; // 練習で作った物は、本番でもう一度おせる
+  $('buy').disabled=making;$('shop').hidden=!row;
   if(row){$('shop').href=row.url;$('status').textContent=row.rehearsal?'商品が できました！（いまは 練習中なので、SUZURIには まだ出ていません）':'商品が できました！';}
 }
 $('buy').onclick=()=>$('ask').showModal();

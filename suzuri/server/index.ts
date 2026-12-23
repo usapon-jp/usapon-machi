@@ -9,5 +9,5 @@ let ready:Promise<void>|null=null;
 const resvg=async()=>{ready??=get('https://cdn.jsdelivr.net/npm/@resvg/resvg-wasm@2.6.2/index_bg.wasm').then(initWasm).catch(error=>{ready=null;throw error;});await ready;return Resvg;};
 Deno.serve(serve({
   read:(path:string)=>get(HOME+path),resvg,salt:env('SUPABASE_SERVICE_ROLE_KEY'),
-  db:dbWith(env('SUPABASE_URL'),env('SUPABASE_SERVICE_ROLE_KEY')),suzuri:suzuriWith(env('SUZURI_API_KEY'))
+  db:dbWith(env('SUPABASE_URL'),env('SUPABASE_SERVICE_ROLE_KEY')),suzuri:suzuriWith(env('suzuri').trim())
 }));

@@ -17,4 +17,4 @@
 
 ## 鍵
 
-SUZURI の APIキーは Supabase の Edge Function の ひみつ `SUZURI_API_KEY` にだけ入れる。ここには絶対に置かない（だれでも読めるページなので）。
+SUZURI の APIキーは Supabase の Edge Function の ひみつ `suzuri` にだけ入れる。ここには絶対に置かない（だれでも読めるページなので）。

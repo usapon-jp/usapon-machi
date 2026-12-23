@@ -1,7 +1,7 @@
 // お守りをグッズにする受付。Supabase の Edge Function（omamori-goods）で動く。README.md を先に読む。
 //   POST {design,variant} → {status:'done',url,image,price,title,rehearsal}
 //                        ／ {status:'closed'|'full'|'busy'|'heavy'|'invalid'|'error'}
-// 鍵（SUZURI_API_KEY）は Supabase のひみつの場所にだけ置く。このファイルにも画面にも書かない。
+// 鍵（suzuri）は Supabase のひみつの場所にだけ置く。このファイルにも画面にも書かない。
 import {titleOf} from '../../omamori/parts.js';
 import {buildMaterial,PRICE} from '../goods.js';
 import {cleanDesign,cleanVariant,hash} from './design.js';
@@ -50,7 +50,7 @@ export function serve({db,read,resvg,suzuri,salt}){
 
 const unsure=(message,cause)=>Object.assign(new Error(message,{cause}),{unsure:true});
 export const suzuriWith=key=>async material=>{
-  if(!key)throw new Error('SUZURI_API_KEY がない');
+  if(!key)throw new Error('ひみつ suzuri がない');
   let response;
   try{response=await fetch('https://suzuri.jp/api/v1/materials',{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify(material),signal:AbortSignal.timeout(60000)});}
   catch(error){throw unsure('SUZURI から返事がない',error);}

@@ -47,7 +47,7 @@ test('断られたら やりなおせる。返事がない時は 二重に作ら
   assert.equal((await (await no.post({design:good(),variant:9246})).json()).status,'error');assert.deepEqual(statuses(no.calls),['sent','failed']);
   const lost=desk({suzuri:async()=>{throw Object.assign(new Error('x'),{unsure:true});}});
   await lost.post({design:good(),variant:9246});assert.deepEqual(statuses(lost.calls),['sent']);
-  await assert.rejects(suzuriWith('')({}),/SUZURI_API_KEY/);
+  await assert.rejects(suzuriWith('')({}),/ひみつ suzuri/);
 });
 test('大きなスタンプだらけは 時間が足りないので断る',async()=>{
   const d=desk(),design=good();design.layers=Array.from({length:24},()=>({kind:'stamp',id:'hitsuji-pon',x:368,y:600,scale:2.6,rot:0}));
