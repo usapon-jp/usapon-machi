@@ -3,7 +3,7 @@
 import sys,json,numpy as np,librosa
 W,src,dst=sys.argv[1:4];C=json.load(open(src));sr=22050;N=[n[:3] for n in C['notes']];b=np.array(C['beatTimes']);beat=float(np.median(np.diff(b)))
 y=librosa.load(W,sr=sr)[0];f0,_,_=librosa.pyin(y,fmin=160,fmax=1400,sr=sr,frame_length=2048,hop_length=256);m=librosa.hz_to_midi(f0);rms=librosa.feature.rms(y=y,frame_length=1024,hop_length=256)[0];fr=sr/256
-# 音の高さ: 歌が はっきりしている所は、ほんとうに歌っている音にそろえる（最後に keep と付けると さわらない）
+# 音の高さ: 歌が はっきりしている所は、ほんとうに歌っている音にそろえる（最後に keep と付けると、音の高さを かえず、長押しも 少なめにする）
 fix=0
 if 'keep' not in sys.argv:
     for n in N:
@@ -34,7 +34,7 @@ for i,n in enumerate(N):
     d=h[-1]-n[0]
     if d<max(.55,beat*(.95 if beat>.45 else 1.45)):continue
     c.append((d,i))
-c=sorted(c,key=lambda x:-x[0])[:round(N[-1][0]/6)] # 多すぎないよう、長いものから 6秒に1つくらいまで
+c=sorted(c,key=lambda x:-x[0])[:round(N[-1][0]/(12 if 'keep' in sys.argv else 6))] # 多すぎないよう、長いものから 6秒に1つくらいまで
 hold={};last=-9
 for d,i in sorted(c,key=lambda x:N[x[1]][0]):
     if N[i][0]-last<beat*3:continue
