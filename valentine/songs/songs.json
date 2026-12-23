@@ -4,7 +4,13 @@
   "name": "A5 アニメ声 1",
   "use": "dance",
   "file": "A5.mp3",
-  "chart": "A5.json"
+  "chart": "A5.json",
+  "title": "チョコ・チョコ・しょうたいじょう",
+  "mood": "げんき いっぱい",
+  "icon": "invite",
+  "color": "#ff9dba",
+  "level": 2,
+  "dance": true
  },
  {
   "id": "A6",
@@ -46,14 +52,26 @@
   "name": "B1 ぴよぴよ",
   "use": "dance",
   "file": "B1.mp3",
-  "chart": "B1.json"
+  "chart": "B1.json",
+  "title": "ぴよぴよハートビート",
+  "mood": "かわいく ドキドキ",
+  "icon": "chick",
+  "color": "#ffc46b",
+  "level": 1,
+  "dance": true
  },
  {
   "id": "C4",
   "name": "C4 ワルツ",
   "use": "castle",
   "file": "C4.mp3",
-  "chart": "C4.json"
+  "chart": "C4.json",
+  "title": "まよなかの チョコレートワルツ",
+  "mood": "おしろの ぶとうかい",
+  "icon": "moon",
+  "color": "#a98be0",
+  "level": 3,
+  "dance": true
  },
  {
   "id": "C3",

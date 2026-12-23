@@ -1,5 +1,6 @@
 // ③ チョコリズムダンス。曲の時計ですべてが動く（音符・カメラ・ふりつけ・照明）。れんぞくが つづくほど 派手になる。
 import {dressMe} from './outfits.js';
+import {songIcon} from './song-icons.js';
 import {T,createStage,makePiyo,createBlobs,createSparks,createConfetti,berryGeo,berryMat,heartGeo,mat,chocoMat,glowTex,prop,COL,clamp,lerp,smooth,damp,rnd,pick,seeded,calm,save,query,$} from './kit.js';
 import {audio,sfx,playTune,playFile,bell,clap,shaker,pad} from './audio.js';
 import {icing} from './art.js';
@@ -12,7 +13,7 @@ function demoChart(bpm=150){const b=60/bpm,notes=[],R=seeded(5),bars=32;let last
   return {title:'チョコ・チョコ・しょうたいじょう（仮の曲）',bpm,offset:0,beats:4,length:bars*4*b+1,notes,sections:[[0,.3],[8*4*b,.6],[16*4*b,.45],[20*4*b,1]]};}
 
 export default async function(){
-  const songs=await fetch('./songs/songs.json').then(r=>r.ok?r.json():[]).then(l=>l.filter(s=>s.use==='dance')).catch(()=>[]);
+  const songs=await fetch('./songs/songs.json').then(r=>r.ok?r.json():[]).then(l=>{const q=query.get('song'),one=l.find(s=>s.id===q);return one?[one,...l.filter(s=>s.dance&&s!==one)]:l.filter(s=>s.dance);}).catch(()=>[]); // ?song=A7 で えらぶ画面に出していない曲も ためせる
   const stage=createStage({fov:50,sky:[0x12081f,0x2b1038,0x4a1a3a],exposure:1.1,far:420}),{scene,camera,renderer}=stage;scene.environmentIntensity=.3;scene.fog=new T.Fog(0x2a0f33,26,80);
   const U={beat:{value:0},energy:{value:.2},t:{value:0},hype:{value:0},hue:{value:0}};
   scene.add(new T.HemisphereLight(0xffc6e0,0x40183a,.75));const front=new T.SpotLight(0xffeedd,190,40,.6,.6,1.6);front.position.set(0,11,13);front.target.position.set(0,1,0);scene.add(front,front.target);
@@ -99,7 +100,7 @@ export default async function(){
   const hsp=createSparks(hw,{max:260});hsp.points.renderOrder=9;
   // 指の ボタン（画面の下）
   const keysEl=el('div','lanes',[0,1,2].map(l=>`<button data-l="${l}" style="--c:#${LC[l].toString(16).padStart(6,'0')}" aria-label="${['ひだり','まんなか','みぎ'][l]}"></button>`).join(''));root.prepend(keysEl);
-  const st=document.createElement('style');st.textContent='.lanes{position:absolute;left:0;right:0;bottom:0;height:46%;display:flex;justify-content:center}.lanes button{flex:1;max-width:190px;background:none;border-radius:0;touch-action:none!important}.song{display:flex;gap:7px;margin:-4px 0 14px;flex-wrap:wrap;justify-content:center}.song button{padding:9px 13px;border-radius:18px;background:#f6d8c9;color:var(--choco);font-size:13px!important;font-weight:700!important}.song button.on{background:var(--gold)}.judge{position:absolute;left:0;right:0;top:39%;text-align:center;font-weight:900;font-size:27px;color:#fff;-webkit-text-stroke:6px #8f2440;paint-order:stroke fill;animation:jd .45s both}.judge small{display:block;font-size:17px}@keyframes jd{0%{transform:scale(1.4)}30%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}';document.head.append(st);
+  const st=document.createElement('style');st.textContent='.lanes{position:absolute;left:0;right:0;bottom:0;height:46%;display:flex;justify-content:center}.lanes button{flex:1;max-width:190px;background:none;border-radius:0;touch-action:none!important}.sheet.pick{padding:16px 16px 18px;max-height:calc(100% - 96px);display:flex;flex-direction:column}.sheet.pick h1{margin:2px 0 4px;font-size:22px}.sheet.pick p{margin:0 0 8px}.sheet.pick .how{order:3;margin:10px 0 12px;padding:8px 10px;font-size:13px}.sheet.pick .big{order:4;flex:none}.songs{display:grid;gap:7px;overflow-y:auto;min-height:0;padding:3px;overscroll-behavior:contain}.songs button{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;min-height:58px;padding:6px 12px 6px 7px;border-radius:18px;background:#fff6ec;color:var(--choco);text-align:left;box-shadow:inset 0 0 0 2px #f3d8cb;touch-action:pan-y}.songs button.on{background:color-mix(in srgb,var(--c) 26%,#fff8f0);box-shadow:inset 0 0 0 3px var(--c)}.songs i{width:44px;height:44px;border-radius:14px;background:var(--c);display:grid;place-items:center}.songs i svg{width:34px;height:34px}.sheet.pick .who{align-self:center}.songs b{display:block;word-break:keep-all;overflow-wrap:anywhere;font-size:14.5px;line-height:1.3}.songs small{font-size:11.5px;opacity:.75;font-weight:600}.songs em{font-style:normal;text-align:right;white-space:nowrap}.songs em small{display:block}.songs u{text-decoration:none;color:#e6cbbf;font-size:14px}.songs u.f{color:#e0446c}@media(orientation:landscape) and (max-height:520px){.sheet.pick{width:min(640px,calc(100% - 32px));max-height:calc(100% - 20px)}.songs{grid-template-columns:1fr 1fr}.sheet.pick .how{display:none}.sheet.pick .big{margin-top:8px}}.judge{position:absolute;left:0;right:0;top:39%;text-align:center;font-weight:900;font-size:27px;color:#fff;-webkit-text-stroke:6px #8f2440;paint-order:stroke fill;animation:jd .45s both}.judge small{display:block;font-size:17px}@keyframes jd{0%{transform:scale(1.4)}30%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}';document.head.append(st);
   stage.onsize=(w,h)=>{hc.aspect=w/h;hc.fov=h>w?50:34;const wide=clamp((w/h)/(390/844),.8,3);hc.position.set(0,h>w?6.4:5.4,h>w?8.1/Math.min(1.15,wide):7.4);hc.lookAt(0,h>w?2.35:.55,-4);hc.updateProjectionMatrix();};stage.onsize(innerWidth,innerHeight);
   stage.render=()=>{renderer.autoClear=true;renderer.render(scene,camera);if(state==='run'||state==='ready'){renderer.autoClear=false;renderer.clearDepth();renderer.render(hw,hc);renderer.autoClear=true;}};
 
@@ -114,10 +115,10 @@ export default async function(){
   const chordAt=t=>{const c=chart.chords;if(!c?.length)return null;let k=0;while(k+1<c.length&&c[k+1][0]<=t+.03)k++;const [,r,m]=c[k];return [0,m?3:4,7].map(x=>r+x);};
   function layers(){ // 音の時計で 少し先まで 予約する（指の おくれに かかわらず ぴったり重なる）
     const b=chart.beatTimes,cx=audio.ctx;if(!b||!cx||!play_?.start)return;const a=cx.currentTime-play_.start;
-    while(li+1<b.length&&b[li]<a+.12){const i=li++,t=b[i];if(t<a-.02||t>chart.length-1.2||!lv)continue;const at=play_.start+t,h=(b[i+1]-t)/2,c=chordAt(t),g=i%(chart.beats||4);
+    while(li+1<b.length&&b[li]<a+.12){const i=li++,t=b[i];if(t<a-.02||t>chart.length-1.2||!lv)continue;const at=play_.start+t,h=(b[i+1]-t)/2,c=chordAt(t),g=i%(chart.beats||4),w=chart.beats===3;
       if(c){const up=[c[0]+72,c[1]+72,c[2]+72,c[0]+84];bell(up[i*2%4],at,.08,audio.music());bell(up[(i*2+1)%4],at+h,.065,audio.music());}
-      if(lv>1){if(g===1||g===3)clap(at,.2);shaker(at,.03);shaker(at+h,.055);}
-      if(lv>2&&c){if(g===0)pad(c.map(x=>x+60),at,h*3.4,.03);if(g===2)pad(c.map(x=>x+60),at+h,h*2.6,.027);bell(c[i%3]+84,at+h,.03,audio.music());}}
+      if(lv>1){if(w?g>0:g===1||g===3)clap(at,w?.13:.2);shaker(at,.03);shaker(at+h,.055);}
+      if(lv>2&&c){if(g===0)pad(c.map(x=>x+60),at,h*(w?5.4:3.4),.03);if(!w&&g===2)pad(c.map(x=>x+60),at+h,h*2.6,.027);bell(c[i%3]+84,at+h,.03,audio.music());}}
   }
   // 指のくせ: いつも同じだけ早い・おそい人は、判定の まんなかを そっと よせる（この端末に おぼえる）
   let adj=clamp(+(save.get().tapAdj??0)||0,-.09,.09),errs=[];
@@ -144,7 +145,7 @@ export default async function(){
     await countdown();await wait(250);play_=file?file.play(.15):playTune('dance',{gain:1.15});state='run';hint('チョコが <b>わっか</b>に かさなったら タップ！',3200);
   }
   async function finish(){
-    state='end';play_?.stop(.8);save.set({tapAdj:+adj.toFixed(3)});const total=notes.length,rate=ok/total,win=score>=rival,s=save.get();save.set({danceBest:Math.max(s.danceBest??0,score),danceLost:win?0:(s.danceLost??0)+1});
+    state='end';play_?.stop(.8);save.set({tapAdj:+adj.toFixed(3)});const total=notes.length,rate=ok/total,win=score>=rival,s=save.get(),bests={...(s.songBest??{})};if(song)bests[song.id]=Math.max(bests[song.id]??0,Math.round(score/(total*3)*100));save.set({songBest:bests,danceBest:Math.max(s.danceBest??0,score),danceLost:win?0:(s.danceLost??0)+1});
     if(win){for(let i=0;i<5;i++)setTimeout(()=>conf.pop(new T.Vector3(rnd(-4,4),1,1),60,{speed:8,up:13,size:.15}),i*260);}
     await wait(2100);const r=await result({win,game:'dance',title:win?(rate>.93?'パーフェクト ダンス！':'ピヨの かち！'):'もうちょっと！',text:win?'マカロン「すっごい ノリノリ！ チョコ、あげるっ♪」':'マカロン「サビから いっしょに とぼうよ！」',score:`${score}<small> てん　／　マカロン ${rival} てん</small>`,line:`<p>さいこう ${hits[0]}・いいね ${hits[1]}・みおくり ${total-ok}／さいだい ${best} れんぞく</p>`});if(r==='again')play();
   }
@@ -160,7 +161,7 @@ export default async function(){
   ];
   const co={p:new T.Vector3(),l:new T.Vector3()},order=[0,1,3,2,6,1,4,5,3,0,4,6,1,2,5,4],O=new T.Object3D(),tmp=new T.Color(),v=new T.Vector3();
   stage.start((dt,now)=>{
-    U.t.value=now;const bpm=chart?.bpm??150,t=state==='run'?now_():0,meter=chart?.beats??4;let beat=state==='run'?beatAt(t):state==='end'?now*2.2:now*2;
+    U.t.value=now;const bpm=chart?.bpm??150,t=state==='run'?now_():0,meter=chart?.beats??4;let beat=state==='run'?beatAt(t):state==='end'?now*2.2:now*2;const step=meter===3&&state==='run'?beat/3:beat; // ワルツは 1小節で 1歩
     const secE=state==='run'?(chart.sections??[[0,.6]]).filter(s=>s[0]<=t+.2).at(-1)?.[1]??.3:state==='end'?1:.45;hype=damp(hype,state==='run'?hype:.4,.5,dt);energy=damp(energy,clamp(secE*.55+hype*.6,0,1.1),3,dt);
     U.beat.value=Math.max(0,beat);U.energy.value=energy;U.hype.value=hype;U.hue.value=.02*Math.sin(now*.3);const f=((beat%1)+1)%1,pu=Math.exp(-f*4.5);
     if(state==='run'){
@@ -175,13 +176,13 @@ export default async function(){
     pool.forEach((a,l)=>a.forEach((g,i)=>{if(i>=used[l])g.visible=false;}));
     pads.forEach((p,l)=>{p.k=damp(p.k,0,9,dt);laneU.p.value.setComponent(l,damp(laneU.p.value.getComponent(l),0,8,dt));p.g.scale.setScalar(1+.05*pu+p.k*.22);p.r.material.emissiveIntensity=.35+p.k*2+pu*.25;p.d.material.opacity=.2+p.k*.6;});
     // おどり
-    team.forEach((P,i)=>{if(state==='end'){P.rest();const w=score>=rival;(i===0?(w?P.cheer:P.sad):i===1?(w?P.idle:P.cheer):P.cheer)(dt);}else choreo(P,state==='run'?beat+(i>1?0:0):beat*.5,energy,i,dt);shs[i].position.x=P.root.position.x+P.body.position.x;shs[i].position.z=P.root.position.z+P.body.position.z;shs[i].material.opacity=.6*clamp(1-P.body.position.y*.5);});
+    team.forEach((P,i)=>{if(state==='end'){P.rest();const w=score>=rival;(i===0?(w?P.cheer:P.sad):i===1?(w?P.idle:P.cheer):P.cheer)(dt);}else choreo(P,state==='run'?step:beat*.5,energy,i,dt);shs[i].position.x=P.root.position.x+P.body.position.x;shs[i].position.z=P.root.position.z+P.body.position.z;shs[i].material.opacity=.6*clamp(1-P.body.position.y*.5);});
     // 照明
     const lit=state==='run'?Math.round(2+hype*8):8;beams.forEach((m,i)=>{const rank=Math.abs(i-4.5)|0,on=rank*2<lit?1:0,s=i%2?1:-1;m.rotation.z=Math.sin(beat*Math.PI/4+i*.7)*.5+(i-4.5)*-.05;m.rotation.x=-.45+Math.cos(beat*Math.PI/8+i)*.28;tmp.setHSL((.93+i*.035+Math.floor(beat/8)*.13)%1,.85,.6);m.material.uniforms.c.value.lerp(tmp,.1);m.material.uniforms.a.value=damp(m.material.uniforms.a.value,on*(.3+energy*.5+pu*.4*energy),8,dt);});
     const L=hype>.45&&state==='run'?12:0;lasers.count=L;for(let i=0;i<L;i++){O.position.set((i%2?1:-1)*8,9.5,-8);O.rotation.set(-.32-.12*Math.sin(beat*.8+i),(i%2?-1:1)*(.15+.5*((i>>1)/6)+.2*Math.sin(beat*Math.PI/4)),0,'YXZ');O.scale.set(1,1,1);O.translateZ(15);O.updateMatrix();lasers.setMatrixAt(i,O.matrix);lasers.setColorAt(i,tmp.setHSL((.9+i*.03)%1,1,.32+.2*pu));}lasers.instanceMatrix.needsUpdate=true;if(lasers.instanceColor)lasers.instanceColor.needsUpdate=true;
     front.intensity=130+energy*90+pu*60*energy;back1.intensity=40+energy*150*(.5+pu);back2.intensity=40+energy*150*(.5+Math.exp(-((f+.5)%1)*4.5));tmp.setHSL((.93+Math.floor(beat/4)*.07)%1,.9,.6);back1.color.lerp(tmp,.08);tmp.setHSL((.7+Math.floor(beat/4)*.07)%1,.8,.65);back2.color.lerp(tmp,.08);
     for(let i=0;i<40;i++)bulbs.setColorAt(i,tmp.setHSL(.1+.03*Math.sin(i),1,(i+Math.floor(beat*2))%3===0?.86:.32));bulbs.instanceColor.needsUpdate=true;
-    crowd.forEach((c,i)=>{const j=Math.abs(Math.sin((beat+(i%2)*.5)*Math.PI*.5))*(.15+energy*.55);O.position.set(c.x,c.y+j,c.z);O.rotation.set(0,0,Math.sin(beat*Math.PI*.5+c.p)*.09);O.scale.setScalar(1);O.updateMatrix();crowd.mesh.setMatrixAt(i,O.matrix);O.position.set(c.x+.5,c.y+j+1.05,c.z);O.rotation.z=Math.sin(beat*Math.PI*.5)*.55;O.updateMatrix();crowd.stick.setMatrixAt(i,O.matrix);});crowd.mesh.instanceMatrix.needsUpdate=crowd.stick.instanceMatrix.needsUpdate=true;
+    crowd.forEach((c,i)=>{const sw=meter===3?step*2:beat,j=Math.abs(Math.sin((sw+(i%2)*.5)*Math.PI*.5))*(.15+energy*.55);O.position.set(c.x,c.y+j,c.z);O.rotation.set(0,0,Math.sin(sw*Math.PI*.5+c.p)*.09);O.scale.setScalar(1);O.updateMatrix();crowd.mesh.setMatrixAt(i,O.matrix);O.position.set(c.x+.5,c.y+j+1.05,c.z);O.rotation.z=Math.sin(sw*Math.PI*.5)*.55;O.updateMatrix();crowd.stick.setMatrixAt(i,O.matrix);});crowd.mesh.instanceMatrix.needsUpdate=crowd.stick.instanceMatrix.needsUpdate=true;
     if(stage.chan){stage.chan.rotation.y=now*.3;stage.chan.position.y=10.8+pu*.12*energy;}
     if(Math.random()<dt*(3+hype*46))sparks.add(v.set(rnd(-7,7),rnd(3,9),rnd(-5,4)),new T.Vector3(0,-.6,0),{size:.25+hype*.5,life:1.6,g:-.4});
     // カメラ
@@ -195,8 +196,11 @@ export default async function(){
     sparks.update(dt);conf.update(dt);blobs.update(dt);hsp.update(dt);
   });
   window.V={stage,play,press,get state(){return state;},get s(){return [score,rival,combo,hype,energy];},get mix(){return {lv,li,adj,t:now_()};},get notes(){return notes;},set hype(v){hype=v;}};
-  const pickSong=songs.length?`<div class="song">${songs.map((s,i)=>`<button data-i="${i}" class="${i?'':'on'}">${s.name}</button>`).join('')}</div>`:'';
-  const c=card({face:COL.mint,name:'うたひめ マカロン',title:'チョコリズム ダンス',text:'ステージで いっしょに おどろう！<br>チョコが おちてくるよ♪',how:'わっかに かさなったら <b>タップ</b><br>つづくほど ステージが キラキラに！',extra:pickSong});
-  root.querySelectorAll('.song button').forEach(b=>b.onclick=()=>{choice=+b.dataset.i;root.querySelectorAll('.song button').forEach(x=>x.classList.toggle('on',x===b));sfx('tap');});
+  /* 曲えらび: 絵・曲名・むずかしさ。まえに えらんだ曲を おぼえておく */
+  const keep=save.get().danceSong,sb=save.get().songBest??{};choice=query.get('song')?0:Math.max(0,songs.findIndex(s=>s.id===keep));
+  const pickSong=songs.length?`<div class="songs" role="radiogroup" aria-label="きょく">${songs.map((s,i)=>`<button data-i="${i}" role="radio" aria-checked="${i===choice}" class="${i===choice?'on':''}" style="--c:${s.color??'#f48aa4'}"><i>${songIcon(s.icon)}</i><span><b>${s.title??s.name}</b><small>${s.mood??''}</small></span><em aria-label="むずかしさ ${s.level??2}">${[1,2,3].map(n=>`<u class="${n<=(s.level??2)?'f':''}">♥</u>`).join('')}${sb[s.id]?`<small>${sb[s.id]}てん</small>`:''}</em></button>`).join('')}</div>`:'';
+  const c=card({face:COL.mint,name:'うたひめ マカロン',title:'チョコリズム ダンス',text:'どの きょくで おどる？',how:'わっかに かさなったら <b>タップ</b>！',go:'おどる！',extra:pickSong});
+  root.querySelector('.sheet')?.classList.add('pick');
+  root.querySelectorAll('.songs button').forEach(b=>b.onclick=()=>{choice=+b.dataset.i;save.set({danceSong:songs[choice].id});root.querySelectorAll('.songs button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-checked',x===b);});sfx('tap');});
   c.then(()=>play());
 }

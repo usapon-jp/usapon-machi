@@ -1,0 +1,10 @@
+// 曲えらびの 小さな絵（ひと目で どの曲か わかるように）
+const S='stroke="#5a2a17" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"',svg=x=>`<svg viewBox="0 0 40 40" aria-hidden="true">${x}</svg>`,heart=(x,y,k,f)=>`<path transform="translate(${x} ${y}) scale(${k})" d="M0 5C-9-1-6-8-2.5-7.5-1-7.3 0-5.5 0-5 0-5.5 1-7.3 2.5-7.5 6-8 9-1 0 5Z" fill="${f}"/>`;
+const I={
+  invite:svg(`<rect x="5" y="10" width="30" height="21" rx="4" fill="#fffaf2" ${S}/><path d="M6 12.5 20 23 34 12.5" fill="none" ${S}/>${heart(20,23,1,'#e0446c')}`),
+  chick:svg(`<circle cx="20" cy="21" r="13" fill="#ffd84f" ${S}/><path d="M17 9c1-4 3-4 3-1 1-3 4-3 3 1" fill="#ffd84f" ${S}/><circle cx="15" cy="19" r="1.9" fill="#3c190d"/><circle cx="25" cy="19" r="1.9" fill="#3c190d"/><path d="M17.5 22.5h5L20 25.5Z" fill="#f58a2c"/>${heart(31,10,.75,'#e0446c')}`),
+  moon:svg(`<path d="M25 6A15 15 0 1 0 34 27 13 13 0 0 1 25 6Z" fill="#ffe08a" ${S}/><path d="m30 9 1.3 3 3 1.3-3 1.3L30 17.6l-1.3-3-3-1.3 3-1.3Z" fill="#fff"/>`),
+  berry:svg(`<path d="M20 35C10 30 6 21 8 15c2-4 8-4 12-2 4-2 10-2 12 2 2 6-2 15-12 20Z" fill="#e32642" ${S}/><path d="M20 13c-4 3-8 2-10-1 3-1 5-3 7-4l3-4 3 4c2 1 4 3 7 4-2 3-6 4-10 1Z" fill="#58a54b" ${S}/><g fill="#ffe08a"><circle cx="15" cy="20" r="1.2"/><circle cx="25" cy="20" r="1.2"/><circle cx="20" cy="24" r="1.2"/><circle cx="16" cy="27" r="1.2"/><circle cx="24" cy="27" r="1.2"/></g>`),
+  macaron:svg(`<path d="M6 18C6 10 13 7 20 7s14 3 14 11Z" fill="#ff9dba" ${S}/><path d="M6 24h28c0 7-7 9-14 9S6 31 6 24Z" fill="#ff9dba" ${S}/><rect x="5" y="17.5" width="30" height="7" rx="3.5" fill="#fffaf2" ${S}/><path d="M12 13c2-2 4-2.5 6-2.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`),
+  cocoa:svg(`<path d="M28 18h3a5 5 0 0 1 0 10h-4" fill="none" ${S}/><path d="M7 15h22v11a8 8 0 0 1-8 8h-6a8 8 0 0 1-8-8Z" fill="#fffaf2" ${S}/><ellipse cx="18" cy="15.5" rx="11" ry="3.6" fill="#7a3b1c" ${S}/><rect x="13" y="12.3" width="5" height="4" rx="1.5" fill="#fff"/><path d="M13 8c-2-2 2-3 0-5M21 8c-2-2 2-3 0-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>${heart(18,27,.8,'#e0446c')}`)};
+export const songIcon=k=>I[k]??I.invite;

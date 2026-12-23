@@ -1,4 +1,4 @@
-# 声・ドラム・ベース・ほか に分けた音から、歌に合わせた譜面を作る（demucs で分けたフォルダ, もとの譜面json, 出力json）
+# 声・ドラム・ベース・ほか に分けた音から、歌に合わせた譜面を作る（demucs で分けたフォルダ, もとの譜面json, 出力json, [いちばん短い間の秒]）
 # notes=[秒, レーン, 音の高さ(midi)] / chords=[秒, 根音, 0長調 1短調]（タップ音と かさねる楽器が 曲と同じ音になる）
 import sys,json,numpy as np,librosa
 D,src,dst=sys.argv[1:4];C=json.load(open(src));sr=22050;hop=128;END=C['notes'][-1][0]+.05
@@ -17,10 +17,10 @@ ch=librosa.feature.chroma_cqt(y=ot+ba*.7+voc*.5,sr=sr,hop_length=512);cb=librosa
 MAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];MIN=[6.33,2.68,3.52,5.38,2.6,3.53,2.54,4.75,3.98,2.69,3.34,3.17]
 tot=ch.mean(1);ks=[(np.corrcoef(np.roll(p,k),tot)[0,1],k,i) for i,p in enumerate((MAJ,MIN)) for k in range(12)];_,key,mn=max(ks);scale={(key+x)%12 for x in ([0,2,3,5,7,8,10] if mn else [0,2,4,5,7,9,11])}
 snap=lambda m:min((x for x in range(int(m)-2,int(m)+4) if x%12 in scale),key=lambda x:abs(x-m))
-chords=[];pre=None
-for i in range(0,len(b)-2,2):
+chords=[];pre=None;ST=3 if C['beats']==3 else 2 # 3拍子は 1小節に 1つ
+for i in range(0,len(b)-ST,ST):
     if b[i]>END+3:break
-    f=slice(int(b[i]*sr/512),int(b[i+2]*sr/512));c=ch[:,f].mean(1);c=c/(c.max()+1e-6);q=cb[:,f].mean(1);q=q/(q.max()+1e-6)
+    f=slice(int(b[i]*sr/512),int(b[i+ST]*sr/512));c=ch[:,f].mean(1);c=c/(c.max()+1e-6);q=cb[:,f].mean(1);q=q/(q.max()+1e-6)
     best=max((c[r]+c[(r+(3 if m else 4))%12]+c[(r+7)%12]+.8*q[r]+(.25 if pre==(r,m) else 0),r,m) for r in range(12) for m in (0,1) if {r,(r+(3 if m else 4))%12,(r+7)%12}<=scale)
     pre=best[1:];chords.append([round(float(b[i]),3),int(best[1]),int(best[2])])
 def pitch(t):
@@ -37,11 +37,11 @@ for i in range(len(b)-1):
 mv=np.median([c['v'] for c in cand if c['v']]);ma=np.median([c['a'] for c in cand if c['a']]);B=C['beats']
 sing=lambda t:rms[int(max(0,t-.8)*sr/hop):int((t+.8)*sr/hop)].max()>.03
 for c in cand:
-    g=c['i']%B;c['w']=(2+min(2,c['v']/mv) if c['v'] else 0)+(.35*min(2,c['a']/ma))+(.5 if c['h']==0 else 0)+(.4 if c['h']==0 and g==0 else .15 if c['h']==0 and g==2 else 0)
-    if not c['v']:c['w']-=0 if (c['h']==0 and (g in(0,2) or en(c['t'])>.7)) else 9
-    if not c['v'] and sing(c['t']) and g in(1,3):c['w']-=9
+    g=c['i']%B;c['w']=(2+min(2,c['v']/mv) if c['v'] else 0)+(.35*min(2,c['a']/ma))+(.5 if c['h']==0 else 0)+(.4 if c['h']==0 and g==0 else .15 if B==4 and c['h']==0 and g==2 else 0)
+    if not c['v']:c['w']-=0 if (c['h']==0 and (g in((0,2) if B==4 else (0,)) or en(c['t'])>.7)) else 9
+    if not c['v'] and sing(c['t']) and g in((1,3) if B==4 else (1,2)):c['w']-=9
 # 強い所から えらぶ。となりとは 1拍ちかく あける（片手で おせる速さ）
-beat=np.median(np.diff(b));pick=[]
+beat=max(np.median(np.diff(b)),float(sys.argv[4]) if len(sys.argv)>4 else 0);pick=[]
 for c in sorted(cand,key=lambda c:-c['w']):
     if c['w']<.6:break
     if all(abs(c['t']-p['t'])>beat*.93 for p in pick):pick.append(c)
