@@ -19,7 +19,10 @@ const TAU = Math.PI * 2;
 // お正月の村（shogatsu/）では クリスマスの リースや ツリーの飾りを 出さない
 const NEW_YEAR = document.documentElement.dataset.season==='newyear';
 // バレンタインの村: クリスマスの リース・もみの葉・ツリーを しまう（飾りは valentine/village.js）
-const VALENTINE = document.documentElement.dataset.season==='valentine';
+// イースターも 同じく しまう。じめんは 若草、森の木の半分は 花の木に かわる（easter/village.js）
+const EASTER = document.documentElement.dataset.season==='easter';
+const VALENTINE = EASTER||document.documentElement.dataset.season==='valentine';
+export const blossomSpots=[];
 function rng(seed) {
   let value = seed;
   return () => ((value = (Math.imul(1664525, value) + 1013904223) >>> 0) / 4294967296);
@@ -201,7 +204,7 @@ function terrain(textures,snowCover) {
   const group=new T.Group();
   for(let startZ=-174;startZ<-27;startZ+=20) for(let startX=-66;startX<65;startX+=20) {
     const pos=[],uv=[],col=[],idx=[],snow=[],count=startZ<-134?20:32;
-    const low=new T.Color(0x869076),high=new T.Color(0x657752),bank=new T.Color(0x8a725b),verge=new T.Color(0xb3a092);
+    const low=new T.Color(EASTER?0xb4d878:0x869076),high=new T.Color(EASTER?0x92c260:0x657752),bank=new T.Color(0x8a725b),verge=new T.Color(0xb3a092);
     for(let j=0;j<=count;j++)for(let i=0;i<=count;i++) {
       const x=startX+i*20/count,z=startZ+j*20/count,y=groundHeight(x,z);
       pos.push(x,y,z);uv.push(x*.2,z*.2);
@@ -1351,7 +1354,7 @@ export const plazaTreeBase={y:0};
 export const townAwnings=[];
 function leaves(scene,batch,winter,G,M,props) {
   const rand=rng(8731);
-  const palette=[0x4f6b57,0x62795d,0x68886b,0x526e60,0x799176];
+  const palette=EASTER?[0x7fb05c,0x93bf68,0xa3cc78,0x86b566,0xb0d484]:[0x4f6b57,0x62795d,0x68886b,0x526e60,0x799176];
   batch.add(props.fir.geometry,props.fir.material,0xf6eee2,
     northFir.x,groundHeight(northFir.x,northFir.z)-.11,northFir.z,5.9,4.65,5.1,-.37);
   for(let i=0;i<210;i++) {
@@ -1370,6 +1373,7 @@ function leaves(scene,batch,winter,G,M,props) {
     if(shrineHill&&x>shrineHill.x+1&&Math.hypot(x-shrineHill.x,z-shrineHill.z)<shrineHill.foot-2&&z<-98)continue;
     const h=2.9+rand()*4.9, y=groundHeight(x,z), rot=rand()*TAU;
     const close=x>-40&&x<53&&z>court.z-11;
+    if(EASTER&&(i%2||!close)){blossomSpots.push({x,y,z,h,close});continue;}
     if(close){
       const sink=Math.min(.36,.04+Math.abs(groundHeight(x+.5,z)-groundHeight(x-.5,z))*.68);
       batch.add(props.fir.geometry,props.fir.material,0xffffff,x,y-sink,z,h,h,h,rot);

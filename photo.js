@@ -1,6 +1,7 @@
 // Camera mode, selfie, shutter and the photo card, ported from the Halloween 2026 game.
 const $ = id => document.getElementById(id);
 const store={get:k=>{try{return localStorage.getItem(k);}catch(e){return null;}},set:(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}}};
+const EASTER=document.documentElement.dataset.season==='easter'; // イースターの村（easter/）
 const LOVE=document.documentElement.dataset.season==='valentine'; // バレンタインの村と お城（valentine/）
 // winter keys: the Halloween game on the same site keeps its own
 const K_TOUR='usapon-winter-camtour', K_FRAME='usapon-winter-photo-frame', K_GUIDE='usapon-winter-photo-guide';
@@ -36,13 +37,15 @@ export function createPhoto({renderer,scene,currentScene=()=>scene,camera,rig,hu
     g.drawImage(src,0,0,src.width,src.height,60,60,IW,IH);
     g.strokeStyle='rgba(60,36,52,.25)';g.lineWidth=3;g.strokeRect(60,60,IW,IH);
     g.textAlign='center';g.textBaseline='alphabetic';
-    g.fillStyle='#4a3340';g.font='800 54px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif';g.fillText(LOVE?'うさぽん村の バレンタイン':'うさぽん村 城下町',OW/2,IH+150);
+    g.fillStyle='#4a3340';g.font='800 54px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif';g.fillText(LOVE?'うさぽん村の バレンタイン':EASTER?'うさぽん村の イースター':'うさぽん村 城下町',OW/2,IH+150);
     const d=new Date();
     g.fillStyle='#8a4b55';g.font='700 32px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif';
-    g.fillText((selfie?'ピヨちゃんの じどり　':LOVE?'ピヨちゃんの チョコさんぽ　':'ピヨちゃんの 冬さんぽ　')+d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate(),OW/2,IH+204);
+    g.fillText((selfie?'ピヨちゃんの じどり　':LOVE?'ピヨちゃんの チョコさんぽ　':EASTER?'ピヨちゃんの 春さんぽ　':'ピヨちゃんの 冬さんぽ　')+d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate(),OW/2,IH+204);
     if(LOVE)for(const x of [110,OW-110]){ // ハートの チョコ
       g.save();g.translate(x,IH+104);g.scale(1.5,1.5);g.fillStyle='#7a3b22';g.beginPath();g.moveTo(0,32);g.bezierCurveTo(-26,14,-26,-10,-12,-10);g.bezierCurveTo(-5,-10,0,-5,0,0);g.bezierCurveTo(0,-5,5,-10,12,-10);g.bezierCurveTo(26,-10,26,14,0,32);g.fill();
       g.strokeStyle='#f48aa4';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(-13,2);g.lineTo(-4,10);g.lineTo(3,3);g.lineTo(12,10);g.stroke();g.restore();
+    }else if(EASTER)for(const x of [110,OW-110]){ // いろんな色の たまご
+      g.save();g.translate(x,IH+128);g.rotate(x<OW/2?-.2:.2);g.beginPath();g.moveTo(0,-34);g.bezierCurveTo(22,-34,30,2,28,12);g.bezierCurveTo(26,34,-26,34,-28,12);g.bezierCurveTo(-30,2,-22,-34,0,-34);g.fillStyle=x<OW/2?'#f79bb6':'#8fd3f2';g.fill();g.clip();g.fillStyle='#fff8ea';g.beginPath();for(let i=-4;i<=4;i++)g.lineTo(i*9,i%2?-4:6);for(let i=4;i>=-4;i--)g.lineTo(i*9,(i%2?-4:6)+11);g.fill();g.fillStyle='#ffd45e';for(const k of [-14,0,14]){g.beginPath();g.arc(k,-14+Math.abs(k)*.2,4,0,7);g.arc(k,22-Math.abs(k)*.2,4,0,7);g.fill();}g.restore();
     }else for(const x of [110,OW-110]){ // holly: two leaves and three berries
       const y=IH+132;g.fillStyle='#4d7a55';
       for(const s of [-1,1]){g.save();g.translate(x+s*16,y);g.rotate(s*.5);g.beginPath();g.ellipse(0,0,22,10,0,0,Math.PI*2);g.fill();g.restore();}

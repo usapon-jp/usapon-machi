@@ -13,6 +13,10 @@ const FX=[
 const LOVE=document.documentElement.dataset.season==='valentine';
 if(LOVE)Object.assign(FX[2],{name:'ハート',icon:'<path d="M12 20C5 15 3 11.500 3 8.500a4.500 4.500 0 0 1 9-1.500 4.500 4.500 0 0 1 9 1.500c0 3-2 6.500-9 11.500z"/>'});
 
+// イースターの村では「はなびら」
+const EASTER=document.documentElement.dataset.season==='easter';
+if(EASTER)Object.assign(FX[2],{name:'はなびら',icon:'<path d="M12 21C5 15 5 8 9.500 3.500L12 6l2.500-2.500C19 8 19 15 12 21z"/>'});
+
 export function createCamEffects({scene,camera,rig,player,toast,shoot,live}) {
   let sel='none';try{sel=localStorage.getItem(KEY)||'none';}catch(e){}
   if(!FX.some(f=>f.id===sel))sel='none';
@@ -72,10 +76,11 @@ export function createCamEffects({scene,camera,rig,player,toast,shoot,live}) {
     g.fillStyle=k;g.beginPath();for(let i=0;i<8;i++){const a=i/8*Math.PI*2-Math.PI/2,r=i%2?6:31;g.lineTo(32+Math.cos(a)*r,32+Math.sin(a)*r);}g.closePath();g.fill();
     g.globalCompositeOperation='lighter';const h=g.createRadialGradient(32,32,0,32,32,12);h.addColorStop(0,'rgba(255,255,255,.9)');h.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=h;g.fillRect(0,0,64,64);});
   const flakeTex=tex(g=>{const k=g.createRadialGradient(32,32,0,32,32,30);k.addColorStop(0,'rgba(255,255,255,1)');k.addColorStop(.45,'rgba(255,255,255,.85)');k.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=k;g.fillRect(0,0,64,64);});
+  const petalTex=EASTER&&tex(g=>{g.fillStyle='#fff';g.beginPath();g.moveTo(32,60);g.bezierCurveTo(6,44,8,16,22,5);g.lineTo(32,15);g.lineTo(42,5);g.bezierCurveTo(56,16,58,44,32,60);g.fill();});
   const heartTex=LOVE&&tex(g=>{g.fillStyle='#fff';g.beginPath();g.moveTo(32,57);g.bezierCurveTo(0,35,4,8,20,8);g.bezierCurveTo(28,8,32,15,32,19);g.bezierCurveTo(32,15,36,8,44,8);g.bezierCurveTo(60,8,64,35,32,57);g.fill();});
   // raw sRGB values (the shader writes them straight to the screen, like the Halloween version)
   const C=h=>new T.Color().setHex(h,T.LinearSRGBColorSpace);
-  const KIRA=[C(0xfff2c4),C(0xffd77a),C(0xffb8d8),C(0xc8b8ff),C(0xbff2e0)],SNOW=LOVE?[C(0xff8fae),C(0xe8436a),C(0xffd3de)]:[C(0xffffff),C(0xf4f6ff),C(0xfff6ee)];
+  const KIRA=[C(0xfff2c4),C(0xffd77a),C(0xffb8d8),C(0xc8b8ff),C(0xbff2e0)],SNOW=LOVE?[C(0xff8fae),C(0xe8436a),C(0xffd3de)]:EASTER?[C(0xffb8cf),C(0xffffff),C(0xffd98a),C(0xd6c4ff)]:[C(0xffffff),C(0xf4f6ff),C(0xfff6ee)];
   function pool(map,N,soft){
     const pos=new Float32Array(N*3),col=new Float32Array(N*3),al=new Float32Array(N),sz=new Float32Array(N),rot=new Float32Array(N);
     const g=new T.BufferGeometry();
@@ -89,7 +94,7 @@ export function createCamEffects({scene,camera,rig,player,toast,shoot,live}) {
     const s2=new T.Vector2();P.onBeforeRender=(r,s,c)=>{r.getDrawingBufferSize(s2);m.uniforms.scale.value=s2.y*c.projectionMatrix.elements[5]/2;}; // also right for the bigger photo canvas
     scene.add(P);return {P,g,pos,col,al,sz,rot,N,list:[]};
   }
-  const stars=pool(starTex,240,false),flakes=pool(heartTex||flakeTex,120,true);
+  const stars=pool(starTex,240,false),flakes=pool(heartTex||petalTex||flakeTex,120,true);
   function add(p,o){if(p.list.length>=p.N)p.list.shift();p.list.push(Object.assign({x:0,y:0,z:0,vx:0,vy:0,vz:0,age:0,life:1,size:.1,tw:0,ph:Math.random()*6.28,r:0,vr:0,sway:0,col:KIRA[0]},o));}
   const v=new T.Vector3(),o=new T.Vector3();
   function at(nx,ny,d,out){v.set(nx,ny,.5).unproject(camera).sub(camera.position).normalize();return out.copy(camera.position).addScaledVector(v,d);}

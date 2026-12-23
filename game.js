@@ -23,6 +23,7 @@ import {createLoginBonus} from './login-bonus.js';
 import {createTreePresents} from './tree-presents.js?v=christmas-present-6';
 import {createNewYear} from './shogatsu/village.js';
 import {createValentine} from './valentine/village.js';
+import {createEaster} from './easter/village.js';
 import {createLookBack} from './shogatsu/look-back.js';
 import {
   bounds, bridge, canWalk, castle, clamp, court, groundHeight, houses, inHouse, northFir,
@@ -39,7 +40,7 @@ const TAILOR_PLAYER_SCALE=.57;
 // お正月の村（shogatsu/mode.js）。クリスマスの村では undefined
 const NEW_YEAR=window.VillageNewYear;
 // バレンタインの村（valentine/mode.js）も、クリスマスのあとの村として お正月と同じ道を とおる
-const VALENTINE=NEW_YEAR?.season==='valentine';
+const VALENTINE=NEW_YEAR?.season==='valentine', EASTER=NEW_YEAR?.season==='easter';
 
 async function play() {
   const renderer=new T.WebGLRenderer({canvas,antialias:!coarse,powerPreference:'high-performance'});
@@ -675,7 +676,7 @@ async function play() {
   // started again at the bridge). Only the last calm spot on open ground is kept, so a closed movie, the
   // tailor's room or a flight over the roofs comes back to a safe spot nearby. Starting at the gate
   // (?from=...) still starts there. The key starts with usapon-winter-, so はじめからやり直す clears it.
-  const RESUME_KEY=VALENTINE?'usapon-valentine-resume-v1':NEW_YEAR?'usapon-newyear-resume-v1':'usapon-winter-resume-v1';
+  const RESUME_KEY=EASTER?'usapon-easter-resume-v1':VALENTINE?'usapon-valentine-resume-v1':NEW_YEAR?'usapon-newyear-resume-v1':'usapon-winter-resume-v1';
   const introDone=()=>!!NEW_YEAR||window.VillageSeasons.owns('santa-outfit')||window.VillageSeasons.owns('letter-found');
   let resumeSpot=null,resumeTimer=0,resumeLast='';
   function noteResumeSpot(){
@@ -707,7 +708,7 @@ async function play() {
     }
     noteResumeSpot();
   }
-  if(NEW_YEAR)newYear=(VALENTINE?createValentine:createNewYear)({scene,camera,player,body,walkHeight,hud,rig,outfit,album,pose,showHintBanner,clearHint,hintTrail,markMenuNew,
+  if(NEW_YEAR)newYear=(EASTER?createEaster:VALENTINE?createValentine:createNewYear)({town,renderer,scene,camera,player,body,walkHeight,hud,rig,outfit,album,pose,showHintBanner,clearHint,hintTrail,markMenuNew,
     free:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!season.flying()&&season.height()<.10&&jumpY===0,
     otherAction:()=>!tailorButton.hidden,rideBroom:season.RIDE_BROOM});
   lookBack=createLookBack({scene,player,walkHeight,hud,
@@ -775,7 +776,7 @@ async function play() {
         const onTerrace=Math.hypot((x-upperTerrace.x)/upperTerrace.rx,(z-upperTerrace.z)/upperTerrace.rz)<1;
         const uphill=shrineHill?Math.hypot(x-shrineHill.x,z-shrineHill.z):1e3;
         const current=uphill<8?'うさぽん神社':uphill<21?'神社への 石段':z>-49?'北門':z>-54?'川辺の店並み':z>=bridge.a&&Math.abs(x-bridge.x)<2.35?'石のアーチ橋':
-          z>-64?'小川のほとり':z>-76?VALENTINE?'巨大ケーキの広場':NEW_YEAR?'門松の広場':'ツリー広場':onTerrace?'展望テラス':z>-92&&x>9.15?'商店街':
+          z>-64?'小川のほとり':z>-76?EASTER?'たまごの広場':VALENTINE?'巨大ケーキの広場':NEW_YEAR?'門松の広場':'ツリー広場':onTerrace?'展望テラス':z>-92&&x>9.15?'商店街':
           z>court.z+5?'城へ続く小道':'城前の広場';
         nearView=inTailor||rig.camMode?null:viewpoints.find(v=>Math.hypot(v.x-x,v.z-z)<=v.radius)??null;
         const otherAction=treePresents?.linksVisible()||newYear?.actionVisible()||lookBack?.actionVisible()||santa.talkVisible()||season.guideActionVisible()||!tailorButton.hidden||season.lightActionVisible();
@@ -869,7 +870,7 @@ function makeMap(){
   label('商店街',24,-81);
   b.beginPath();b.arc(...out(tree.x,tree.z),tree.radius*scale,0,Math.PI*2);
   b.fillStyle='#507154';b.fill();
-  label(VALENTINE?'ケーキの広場':NEW_YEAR?'門松の広場':'ツリー広場',-7,-65.1);label('北門',-8,-40);
+  label(EASTER?'たまごの広場':VALENTINE?'ケーキの広場':NEW_YEAR?'門松の広場':'ツリー広場',-7,-65.1);label('北門',-8,-40);
   label('N ↑',bounds.west+2,castle.z);
   for(const v of viewpoints){
     b.beginPath();

@@ -9,10 +9,11 @@
   let season=new URLSearchParams(location.search).get('season');
   try{
     if(season==='christmas')sessionStorage.setItem(KEY,season);
-    else if(season==='newyear'||season==='valentine')sessionStorage.removeItem(KEY);
+    else if(season==='newyear'||season==='valentine'||season==='easter')sessionStorage.removeItem(KEY);
     else season=sessionStorage.getItem(KEY);
   }catch{}
   if((season??now)==='valentine')html.season='valentine'; // バレンタイン（valentine/mode.js）
+  else if((season??now)==='easter')html.season='easter'; // イースター（easter/mode.js）
   else if((season??now)==='newyear')html.season='newyear';
   else if(season==='christmas')html.lookBack='christmas';
 })();
@@ -290,6 +291,7 @@ if(new URLSearchParams(location.search).has('movies'))try{
 <script src="./winter-coins.js"></script>
 <script src="./shogatsu/mode.js"></script>
 <script src="./valentine/mode.js"></script>
+<script src="./easter/mode.js"></script>
 <script src="./shogatsu/music.js"></script>
 <script type="module" src="./game.js?v=christmas-present-7"></script>
 <script type="module">

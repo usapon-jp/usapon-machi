@@ -10,7 +10,7 @@ export function springStage(o={}){
   s.scene.environment=springBox(s.renderer);s.scene.environmentIntensity=o.env??.55;return s;
 }
 // うつりこみ: 青空・白い雲・若草の じめん・大きな太陽の窓
-function springBox(renderer){
+export function springBox(renderer){
   const s=new T.Scene();
   s.add(new T.Mesh(new T.SphereGeometry(10,32,20),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:'varying vec3 d;void main(){vec3 n=normalize(d);float y=n.y;vec3 c=mix(vec3(.62,.80,.50),vec3(1.12,1.02,.92),smoothstep(-.12,.04,y));c=mix(c,vec3(.62,.86,1.14),smoothstep(.04,.75,y));float k=smoothstep(.35,.75,sin(n.x*5.+n.z*3.)*sin(n.z*6.-n.x*2.)*.5+.5)*smoothstep(.1,.3,y)*smoothstep(.9,.5,y);gl_FragColor=vec4(mix(c,vec3(1.5),k*.6),1.);}'})));
