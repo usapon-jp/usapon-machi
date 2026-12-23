@@ -5,7 +5,7 @@ import {el,root,topBar,card,toast,hint,countdown,wait,HOME} from './ui.js';
 import {EGGS,patternEgg} from './patterns.js';
 import {planting,plantMat,wind,ribbonBow,fence} from './garden.js';
 import {bloomGeo,blades,blossomGeo} from './field.js';
-import {gain} from './outfit-list.js';
+import {gain,dressMe} from './outfits.js';
 const LEN=330,X=z=>9*Math.sin(z*.021)+4*Math.sin(z*.05+1),Y=z=>1.1*Math.sin(z*.035)+.5*Math.sin(z*.09),HALF=3.3,EGG=.36,EH2=1.32*EGG;
 export default async function(){
   const stage=springStage({fov:52,far:420,env:.55}),{scene,camera}=stage;scene.fog=new T.Fog(0xd9eef0,38,150);
@@ -41,7 +41,7 @@ export default async function(){
   for(const p of pads){const sh=new T.Shape();for(const k of [0,1,2]){const y=k*.75;sh.moveTo(-1,y);}const L=[];for(let k=0;k<3;k++){const s=new T.Shape();s.moveTo(-1.05,0);s.lineTo(0,.75);s.lineTo(1.05,0);s.lineTo(1.05,.42);s.lineTo(0,1.17);s.lineTo(-1.05,.42);const g=new T.ShapeGeometry(s);g.translate(0,k*.85-1.2,0);g.rotateX(-Math.PI/2);L.push(g);}p.m=new T.Mesh(merge(L),new T.MeshBasicMaterial({color:0xff7a2e,transparent:true,opacity:.9}));put(p.s,p.o,.05,p.m.position);p.m.rotation.x=Math.atan(Y(-p.s-.5)-Y(-p.s+.5));scene.add(p.m);}
   /* ---------- みんな ---------- */
   const spoonG=(()=>{const L=[],b=new T.SphereGeometry(.3,24,12,0,Math.PI*2,Math.PI*.5,Math.PI*.5);b.scale(1,.42,1.12);L.push(tint(b,0xd9a968));const r=new T.TorusGeometry(.3,.035,8,28);r.rotateX(Math.PI/2);r.scale(1,1,1.12);L.push(tint(r,0xe9c183));const h=new T.CylinderGeometry(.04,.055,.85,10);h.rotateX(Math.PI/2+.1);h.translate(0,-.05,.72);L.push(tint(h,0xd9a968));return merge(L);})(),spoonM=new T.MeshStandardMaterial({vertexColors:true,roughness:.5,side:T.DoubleSide});
-  const racers=[];for(const [i,c] of [{wear:null,lane:0},{wear:'bowtie',lane:-2.1,spd:8.6,name:'コロン'},{wear:'ribbon',lane:2.1,spd:8.1,name:'ペイント'}].entries()){const P=await makePiyo({height:1.4,wear:c.wear,lite:i>0});scene.add(P.root);P.root.rotation.order='YXZ';const sp=new T.Group();sp.add(new T.Mesh(spoonG,spoonM));scene.add(sp);racers.push({...c,P,sp,s:0,o:c.lane,ov:0,eggs:[],v:0,fall:0,done:0,seed:i*3.3});}
+  const racers=[];for(const [i,c] of [{wear:null,lane:0},{wear:'bowtie',lane:-2.1,spd:8.6,name:'コロン'},{wear:'ribbon',lane:2.1,spd:8.1,name:'ペイント'}].entries()){const P=await makePiyo({height:1.4,wear:c.wear,lite:i>0});if(!i)dressMe(P);scene.add(P.root);P.root.rotation.order='YXZ';const sp=new T.Group();sp.add(new T.Mesh(spoonG,spoonM));scene.add(sp);racers.push({...c,P,sp,s:0,o:c.lane,ov:0,eggs:[],v:0,fall:0,done:0,seed:i*3.3});}
   const me=racers[0];const newEgg=k=>{const e=patternEgg(EGGS[k],[30,20]);e.scale.setScalar(EGG);scene.add(e);return {m:e,k,x:0,vx:0,z:0,vz:0};};
   const falling=[],babies=[],trail=[],sparks=createSparks(scene,{max:320}),petals=createPetals(scene,coarse?180:300);const pool=await Promise.all(Array.from({length:6},()=>makePiyo({height:.62,lite:true})));pool.forEach(P=>{P.root.visible=false;scene.add(P.root);});for(const d of ducks){d.P=await makePiyo({height:.6,lite:true});scene.add(d.P.root);}
   const crowd=[];for(let i=0;i<(coarse?6:9);i++){const P=await makePiyo({height:1.15,lite:true,wear:[null,'ribbon','lilac','bowtie'][i%4]}),s=i<3?-1+i*3.2:LEN-6+(i-3)*3,k=i%2?-1:1;put(s,k*(HALF+2.6),0,P.root.position);P.root.position.y=land(P.root.position.x,P.root.position.z);P.root.rotation.y=-k*Math.PI/2;scene.add(P.root);crowd.push(P);}
@@ -93,7 +93,7 @@ export default async function(){
     crowd.forEach((c,i)=>{if(c.root.position.distanceToSquared(camera.position)<2600)(now*.7+i)%3<2?c.cheer(dt):c.idle(dt);});
     if(state==='end')endT+=dt;
     /* カメラ */
-    let kp=9;if(state==='menu'){put(0,0,0,v);wP.set(v.x+.5,v.y+2,v.z+(P?6.2:5));wT.set(v.x-.1,v.y+(P?-.5:.7),v.z);}else if(state==='end'&&endT>.5){put(LEN+.4,1.5,3.1,wP);put(LEN+8,0,P?.2:1,wT);kp=2.6;}
+    let kp=9;if(state==='menu'){put(0,0,0,v);wP.set(v.x+.5,v.y+2,v.z+(P?6.2:5));wT.set(v.x-.1,v.y+(P?-.5:.7),v.z);}else if(state==='end'&&endT>.5){put(LEN+.4,1.5,3.1,wP);put(LEN+8,0,P?-.5:1,wT);kp=2.6;}
     else{const h=clamp((me.eggs.length-2)*.34,0,2.2),b=(P?6.3:5.6)+h*1.1;put(me.s-b,me.o*.6,2.9+h*.75,wP);put(me.s+7,me.o*.45,(P?.9:1.2)+h*.55,wT);}
     if(!camReady){camP.copy(wP);camT.copy(wT);camReady=true;}camP.lerp(wP,1-Math.exp(-kp*dt));camT.lerp(wT,1-Math.exp(-kp*dt));camera.position.copy(camP);camera.lookAt(camT);stage.setFov(damp(stage.fov,52+(boost>0?7:0),4,dt));
     if(me.eggs.length!==shown&&state==='run'){shown=me.eggs.length;num.nodeValue=shown;}racers.forEach((r,i)=>mk[i].style.left=clamp(r.s/LEN)*100+'%');bar.style.transform=`scaleX(${clamp(me.s/LEN)})`;if(run)tune?.heat(clamp(me.s/LEN*.7+me.eggs.length*.05));

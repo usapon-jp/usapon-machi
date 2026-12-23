@@ -12,9 +12,10 @@
    - temp:true は 仮の服（いまは なし）。 */
 
 import {LOOKS as BALL_LOOKS} from './valentine/outfit-list.js';
+import {LOOKS as SPRING_LOOKS} from './easter/outfit-list.js';
 const OWNED_KEY='usapon-winter-wardrobe-v1';
 // バレンタインの村では 着ている服の記録を 分ける（クリスマス・お正月の服は そのまま）
-const VALENTINE=window.VillageNewYear?.season==='valentine', SAVE=VALENTINE?'usapon-valentine-village-':'usapon-winter-';
+const VALENTINE=window.VillageNewYear?.season==='valentine', EASTER=window.VillageNewYear?.season==='easter', SAVE=EASTER?'usapon-easter-village-':VALENTINE?'usapon-valentine-village-':'usapon-winter-';
 const WEAR_KEY=SAVE+'cape';
 
 export const LOOKS=[
@@ -45,6 +46,9 @@ if(NEW_YEAR)LOOKS.push(
 // バレンタインの 舞踏会のお洋服（valentine/outfits.js）。お城で 踊りの勝負に かつと もらえる
 if(VALENTINE)LOOKS.push(...BALL_LOOKS.map(({id,name,colors})=>({id:'vt-'+id,name,ball:id,hat:false,swatch:'#'+colors[0].toString(16).padStart(6,'0'),card:`./valentine/assets/wear/${id}.jpg`,
   build:async mesh=>{const {buildClothes,buildHead}=await import('./valentine/outfits.js');return [...buildClothes(mesh,id),...buildHead(mesh,id)];}})));
+// イースターの 春のお洋服（easter/outfits.js）。たまごさがしと ミニゲームの ごほうび
+if(EASTER)LOOKS.push(...SPRING_LOOKS.map(({id,name,colors})=>({id:'ea-'+id,name,spring:id,hat:false,swatch:'#'+colors[0].toString(16).padStart(6,'0'),card:`./easter/assets/wear/${id}.jpg`,
+  build:async mesh=>{const {buildClothes,buildHead}=await import('./easter/outfits.js');return [...buildClothes(mesh,id),...buildHead(mesh,id)];}})));
 export const lookById=id=>LOOKS.find(look=>look.id===id);
 export const tailorLooks=()=>LOOKS.filter(look=>look.price!==undefined);
 
@@ -56,6 +60,7 @@ export function owns(id){
   const look=lookById(id);
   if(!look)return false;
   if(look.ball){try{return !!JSON.parse(localStorage.getItem('usapon-valentine-v1')).outfits?.includes(look.ball);}catch{return false;}}
+  if(look.spring){try{return !!JSON.parse(localStorage.getItem('usapon-easter-v1')).outfits?.includes(look.spring);}catch{return false;}}
   if(look.newyear)return NEW_YEAR.read('outfits-v1',[]).includes(id);
   if(look.price===undefined)return seasonOwns('santa-outfit'); // サンタ・トナカイは「ぽんっ！」でもらう
   return bought().includes(id);

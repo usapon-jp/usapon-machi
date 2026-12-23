@@ -3,7 +3,7 @@ import {T,springStage,springSky,SPRING,makePiyo,load,createSparks,createPetals,p
 import {audio,sfx,playTune} from './audio.js';
 import {el,root,topBar,card,toast,hint,countdown,wait,HOME} from './ui.js';
 import {createField,cottages,at,height,near,SPEEDLEN,L as LEN,CASTLE,RSUN} from './field.js';
-import {gain} from './outfit-list.js';
+import {gain,dressMe} from './outfits.js';
 import {giantDandelion,rideSeed,drifting,windPetals} from './dandelion.js';
 const GOAL=.992;
 export default async function(){
@@ -47,8 +47,8 @@ export default async function(){
   const streak=inst(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:0xfff7e2,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,fog:false}),34),SL=[...Array(34)].map(()=>({a:rnd(7),r:rnd(2.4,6),z:rnd(-46,0),l:rnd(3,8)}));streak.renderOrder=7;
   // 空の 光のわ
   const hoops=[];{const g=new T.TorusGeometry(2.6,.09,8,56);for(let i=0;i<9;i++){const m=new T.Mesh(g,new T.MeshBasicMaterial({color:0xffe08a,transparent:true,opacity:.9,toneMapped:false})),h=new T.Mesh(new T.TorusGeometry(2.6,.34,8,56),new T.MeshBasicMaterial({color:0xffb95e,transparent:true,opacity:.24,blending:T.AdditiveBlending,depthWrite:false}));m.add(h);m.visible=false;scene.add(m);hoops.push({m,q:.1+i*.082,o:[-2.6,2.4,0,-3,2.8,1,-2.4,3,0][i],h:[.6,-1,1.6,-.4,1.2,-1.4,1,0,.6][i],hit:0});}}
-  const me=await makePiyo({height:1.5});scene.add(me.root);me.root.rotation.order='YXZ';
-  {// 花かんむり
+  const me=await makePiyo({height:1.5}),worn=dressMe(me);scene.add(me.root);me.root.rotation.order='YXZ';
+  if(!worn){// 花かんむり（お洋服を きていない時）
     const L=[];for(let i=0;i<13;i++){const a=i/13*6.2832,c=[0xffffff,0xff9fbf,0xffd45e,0xcab0fa][i%4],s=.048;for(let k=0;k<5;k++){const b=k/5*6.2832,g=new T.SphereGeometry(s*.55,6,5);g.scale(1,.6,1);g.translate(Math.cos(b)*s*.8,0,Math.sin(b)*s*.8);g.rotateZ(-.7);g.rotateY(-a);g.translate(Math.cos(a)*.225,0,Math.sin(a)*.225);L.push(tint(g,c));}const q=new T.SphereGeometry(s*.42,6,5);q.translate(Math.cos(a)*.24,.02,Math.sin(a)*.24);L.push(tint(q,0xffc02e));}const r=new T.TorusGeometry(.215,.018,6,30);r.rotateX(Math.PI/2);L.push(tint(r,0x7dbb55));const m=new T.Mesh(merge(L),new T.MeshStandardMaterial({vertexColors:true,roughness:.6})),h=new T.Group();m.position.set(0,.895,-.02);m.rotation.set(-.14,0,.06);h.scale.setScalar(1.5);h.add(m);me.body.add(h);me.root.updateMatrixWorld(true);me.bones.Head.b.attach(h);}
   /* ---------- 画面 ---------- */
   const hud=topBar({title:'お花ばたけダッシュ'});hud.innerHTML='<div class="meter bloomy"><b>さいた お花</b><span>0<small> りん</small></span><div class="gauge"><s></s></div></div>';const num=hud.querySelector('span').firstChild,bar=hud.querySelector('.gauge s'),show=(e,on)=>e.classList.toggle('on',on),flash=el('div','flash');root.append(flash);
