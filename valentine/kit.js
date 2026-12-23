@@ -93,9 +93,17 @@ export function berryGeo(){ // 高さ1くらいの いちご（頂点の色つ�
   const g=new T.LatheGeometry(pts,18),p=g.attributes.position,c=new Float32Array(p.count*3),k=new T.Color(),v=new T.Vector3();
   for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);k.set(v.y>.46?0xf06a78:0xd9152f);c.set([k.r,k.g,k.b],i*3);}
   g.setAttribute('color',new T.BufferAttribute(c,3));
-  const leaf=[];for(let i=0;i<6;i++){const a=i/6*Math.PI*2,q=new T.ConeGeometry(.12,.42,4,1);q.scale(1,1,.35);q.translate(0,.2,0);q.rotateZ(-1.72);q.rotateY(a);q.translate(0,.525,0);leaf.push(q);}
-  const st=new T.CylinderGeometry(.035,.05,.22,6);st.translate(0,.55,0);leaf.push(st);
-  for(const q of leaf){const n=q.attributes.position.count,cc=new Float32Array(n*3);k.set(0x5fa845);for(let i=0;i<n;i++)cc.set([k.r,k.g,k.b],i*3);q.setAttribute('color',new T.BufferAttribute(cc,3));}
+  // へた: 幅の ある 葉っぱが 実に そって ひろがり、先が くるんと そる（外がわ 7まい・まんなか 5まい）
+  const top=r=>{let a=.72,b=1;for(let i=0;i<18;i++){const m=(a+b)/2;.737*Math.pow(m,.62)*Math.pow(1-m,.25)>r?a=m:b=m;}return a-.5;};
+  const leaf=[],EDGE=new T.Color(0x1f6b1c),BODY=new T.Color(0x3f9426),VEIN=new T.Color(0x86c552),NS=6;
+  const blade=(a,len,wid,curl,lift)=>{const P=[],C=[],I=[];
+    for(let f=0;f<2;f++)for(let i=0;i<=NS;i++){const s=i/NS,r=.02+len*s,w=i===NS?0:wid*(.3*(1-s)+Math.pow(Math.sin(Math.PI*Math.pow(s,.8)),.75)),y=top(Math.min(r,.37))+.036+lift*s+curl*Math.pow(Math.max(0,s-.45)/.55,2);
+      for(let u=-1;u<=1;u++){const x=u*w,h=y+Math.abs(u)*w*.22-f*.012;P.push(x*Math.cos(a)+r*Math.sin(a),h,-x*Math.sin(a)+r*Math.cos(a));k.copy(u?BODY:VEIN).lerp(u?EDGE:BODY,u?s*.75:s*.8);C.push(k.r,k.g,k.b);}}
+    const N=(NS+1)*3;for(let i=0;i<NS;i++)for(let u=0;u<2;u++){const q=i*3+u;I.push(q,q+3,q+1,q+1,q+3,q+4);const z=q+N;I.push(z,z+1,z+3,z+1,z+4,z+3);}
+    const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(P,3));q.setAttribute('color',new T.Float32BufferAttribute(C,3));q.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(P.length/3*2),2));q.setIndex(I);q.computeVertexNormals();leaf.push(q);};
+  [.13,-.045,.07,.17,-.03,.1,-.04].forEach((c,i)=>blade(i/7*Math.PI*2+(i%2)*.12,.42+(i%3)*.03,.108,c,0));
+  for(let i=0;i<5;i++)blade(i/5*Math.PI*2+.4,.21+(i%2)*.04,.06,.08,.07);
+  const st=new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(0,.48,0),new T.Vector3(0,.66,0),new T.Vector3(.07,.77,.02)),5,.032,6),sc=new Float32Array(st.attributes.position.count*3);k.set(0x6aa83c);for(let i=0;i<sc.length;i+=3)sc.set([k.r,k.g,k.b],i);st.setAttribute('color',new T.BufferAttribute(sc,3));leaf.push(st);
   return berryG=merge([g,...leaf]);
 }
 // いちごの つぶつぶ（種）を 描く材料
