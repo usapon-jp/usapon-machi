@@ -100,6 +100,19 @@
   "dance": true
  },
  {
+  "id": "F2",
+  "name": "F2 ホットチョコ",
+  "use": "dance",
+  "file": "F2.mp3",
+  "chart": "F2.json",
+  "title": "おやすみホットチョコ",
+  "mood": "ゆったり ぽかぽか",
+  "icon": "cocoa",
+  "color": "#c98a5e",
+  "level": 1,
+  "dance": true
+ },
+ {
   "id": "C3",
   "name": "C3 ワルツ 2",
   "use": "castle",
