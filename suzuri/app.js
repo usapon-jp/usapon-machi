@@ -2,7 +2,7 @@
 import {getWork} from '../shared/omamori-store.js';
 import {W,H,TOP,drawCharm} from '../omamori/draw.js';
 import {save,viaShare} from '../shared/save-picture.js';
-import {ITEM,PRICE,VARIANTS} from './goods.js';
+import {ALBUM,ITEM,PRICE,VARIANTS} from './goods.js';
 import {madeBefore,makeGoods} from './desk.js';
 const $=id=>document.getElementById(id),id=new URLSearchParams(location.search).get('work');
 let work=null,picture=null,variant=VARIANTS[0],making=false;
@@ -43,6 +43,7 @@ $('yes').onclick=async()=>{
   making=false;$('status').textContent='';render();
   if(trouble)$('status').textContent=trouble;
 };
+$('album').href=ALBUM.url;
 $('keep-hint').hidden=!viaShare;
 $('keep').onclick=async()=>{
   const file=new File([work.image],'usapon-omamori-print.png',{type:'image/png'});

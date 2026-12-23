@@ -3,7 +3,7 @@
 //                        ／ {status:'closed'|'full'|'busy'|'heavy'|'invalid'|'error'}
 // 鍵（suzuri）は Supabase のひみつの場所にだけ置く。このファイルにも画面にも書かない。
 import {titleOf} from '../../omamori/parts.js';
-import {buildMaterial,PRICE} from '../goods.js';
+import {buildMaterial,PRICE,ALBUM} from '../goods.js';
 import {cleanDesign,cleanVariant,hash} from './design.js';
 import {base64,prepare,toPng} from './picture.js';
 
@@ -49,6 +49,14 @@ export function serve({db,read,resvg,suzuri,salt}){
 }
 
 const unsure=(message,cause)=>Object.assign(new Error(message,{cause}),{unsure:true});
+// 「みんなのお守り」のページに足す。足せなくても 商品はできているので、記録だけして先へ進む
+export async function addToAlbum(key,product,variant){
+  try{
+    const response=await fetch('https://suzuri.jp/api/v1/choices/'+ALBUM.id,{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify({productId:product,itemVariantId:variant}),signal:AbortSignal.timeout(15000)});
+    if(!response.ok)throw new Error('SUZURI '+response.status);
+    return true;
+  }catch(error){console.error('album',product,error.message);return false;}
+}
 export const suzuriWith=key=>async material=>{
   if(!key)throw new Error('ひみつ suzuri がない');
   let response;
@@ -58,6 +66,7 @@ export const suzuriWith=key=>async material=>{
   if(!response.ok)throw new Error('SUZURI '+response.status);
   const {material:made,products}=await response.json().catch(error=>{throw unsure('SUZURI の返事が読めない',error);}),product=products?.[0];
   if(!product)throw unsure('商品ができていない material '+made?.id);
+  await addToAlbum(key,product.id,product.sampleItemVariant?.id??material.products[0].exemplaryItemVariantId);
   return {material_id:made.id,url:product.sampleUrl??product.url,image_url:product.sampleImageUrl??product.imageUrl,price:product.priceWithTax??null};
 };
 export const dbWith=(url,key)=>async(name,values)=>{

@@ -49,6 +49,17 @@ test('断られたら やりなおせる。返事がない時は 二重に作ら
   await lost.post({design:good(),variant:9246});assert.deepEqual(statuses(lost.calls),['sent']);
   await assert.rejects(suzuriWith('')({}),/ひみつ suzuri/);
 });
+test('商品ができたら「みんなのお守り」に足す。足せなくても 商品は渡す',async t=>{
+  for(const ok of [true,false]){
+    const calls=[];
+    t.mock.method(globalThis,'fetch',async(url,{body})=>{
+      calls.push([url,JSON.parse(body)]);
+      return url.endsWith('/materials')?Response.json({material:{id:7},products:[{id:70,sampleUrl:'https://suzuri.jp/x',sampleItemVariant:{id:9247},priceWithTax:1375}]}):Response.json({},{status:ok?200:500});
+    });
+    assert.equal((await suzuriWith('k')({products:[{exemplaryItemVariantId:9247}]})).url,'https://suzuri.jp/x');
+    assert.deepEqual(calls[1],['https://suzuri.jp/api/v1/choices/290206',{productId:70,itemVariantId:9247}]);
+  }
+});
 test('大きなスタンプだらけは 時間が足りないので断る',async()=>{
   const d=desk(),design=good();design.layers=Array.from({length:24},()=>({kind:'stamp',id:'hitsuji-pon',x:368,y:600,scale:2.6,rot:0}));
   assert.equal((await (await d.post({design,variant:9246})).json()).status,'heavy');assert.equal(d.calls.length,0);
