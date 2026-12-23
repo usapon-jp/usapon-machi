@@ -74,10 +74,12 @@ export function icing(text='',{w=1024,h=640,base='#4a2012',piyo=true,face=false,
   if(text){const L=text.split('\n'),u=piyo?w*.675:w/2,fs=Math.min(h*.22,(piyo?w*.5:w*.84)/Math.max(...L.map(t=>t.length)));for(const [q,col] of [[x,'#fff4e2'],[y,'#fff']]){q.font=`900 ${fs}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`;q.textAlign='center';q.textBaseline='middle';q.lineJoin='round';L.forEach((t,i)=>{const v=h/2+(i-(L.length-1)/2)*fs*1.3;q.fillStyle=q.strokeStyle=col;q.lineWidth=fs*.05;q.strokeText(t,u,v);q.fillText(t,u,v);});}}
   const [e,z]=cv(w,h);z.filter=`blur(${Math.max(2,h*.006)}px)`;z.drawImage(d,0,0);const b=new T.CanvasTexture(e);b.anisotropy=4;return {map:tex(c),bump:b};
 }
-export function plate(text,{w=3,h=1.9,d=.16,...o}={}){
+const backs={};
+export function plate(text,{w=3,h=1.9,d=.16,both=false,...o}={}){ // both=うらにも おなじ文字。 うらは 文字のない ピヨとハートの絵（文字が さかさまに 見えないように）
   const s=new T.Shape(),r=Math.min(w,h)*.14,a=w/2,b=h/2;s.moveTo(-a+r,-b);s.lineTo(a-r,-b);s.quadraticCurveTo(a-r*.2,-b+r*.2,a,-b+r);s.lineTo(a,b-r);s.quadraticCurveTo(a-r*.2,b-r*.2,a-r,b);s.lineTo(-a+r,b);s.quadraticCurveTo(-a+r*.2,b-r*.2,-a,b-r);s.lineTo(-a,-b+r);s.quadraticCurveTo(-a+r*.2,-b+r*.2,-a+r,-b);
   const g=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelThickness:d*.45,bevelSize:d*.4,bevelSegments:4,curveSegments:6});g.translate(0,0,-d/2);
-  const p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/w+.5,p.getY(i)/h+.5);
-  const t=icing(text,{w:1024,h:Math.round(1024*h/w),...o}),face=new T.MeshStandardMaterial({map:t.map,bumpMap:t.bump,bumpScale:5,roughness:.24,envMapIntensity:1.3}),side=new T.MeshStandardMaterial({color:0x4a2012,roughness:.22,envMapIntensity:1.4});
-  return new T.Mesh(g,[face,side]);
+  const p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,(p.getZ(i)<0?-1:1)*p.getX(i)/w+.5,p.getY(i)/h+.5);
+  const [lid,rim]=g.groups;g.clearGroups();g.addGroup(0,lid.count/2,2);g.addGroup(lid.count/2,lid.count/2,0);g.addGroup(rim.start,rim.count,1);
+  const skin=t=>new T.MeshStandardMaterial({map:t.map,bumpMap:t.bump,bumpScale:5,roughness:.24,envMapIntensity:1.3}),H=Math.round(1024*h/w),face=skin(icing(text,{w:1024,h:H,...o})),key=Math.round(h/w*20)+(o.ribbon?'r':'')+(o.base??''),back=text&&!both?backs[key]??=skin(icing('',{w:512,h:Math.round(512*h/w),...o})):face,side=new T.MeshStandardMaterial({color:0x4a2012,roughness:.22,envMapIntensity:1.4});
+  return new T.Mesh(g,[face,side,back]);
 }

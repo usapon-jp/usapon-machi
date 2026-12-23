@@ -90,7 +90,7 @@ export default async function(){
   instanced(swirlGeo(.92,1.05,1.6,14,8),mat(0xffffff,.62),lip,scene);
   const bm=berryMat();instanced(berryGeo(),bm,deco,scene);instanced(heartGeo(1,.4,6),mat(0xffffff,.25),deco2,scene);
   // チョコプレート: てっぺんと、道のわきの かべ
-  {const t=sign('ハッピー\nバレンタイン',{w:7.6,h:4.6,d:.34,ribbon:true});const o=at(2,0);t.position.set(0,TOP+2.9,0);t.rotation.set(-.12,2.2+Math.PI*0,0);t.position.x-=0;scene.add(t);const b=t.clone();b.rotation.y+=Math.PI;scene.add(b);
+  {const t=sign('ハッピー\nバレンタイン',{w:7.6,h:4.6,d:.34,ribbon:true,both:true});const o=at(2,0);t.position.set(0,TOP+2.9,0);t.rotation.set(-.12,2.2+Math.PI*0,0);scene.add(t);
     const words=['ころころ\nころがれ！','もっと\nあまく！','いちごが\nいっぱい','あと\nすこし！'];words.forEach((w,i)=>{const o=at(LENGTH*(.17+i*.24),HALF+1.35),m=sign(w,{w:4.6,h:2.8,d:.22,ribbon:i%2>0});m.position.copy(o.p);m.position.y+=3.9;m.lookAt(m.position.clone().addScaledVector(o.r,-6).addScaledVector(o.f,-5.4));scene.add(m);});}
   // コースの物
   const bInst=instanced(berryGeo(),bm,berries.map(b=>({p:new T.Vector3()})),scene);

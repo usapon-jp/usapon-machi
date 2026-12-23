@@ -75,7 +75,7 @@ export default async function(){
   table.position.set(-11,0,8);table.rotation.y=Math.PI/2;table2.position.set(11,0,8);table2.rotation.y=-Math.PI/2;wagon.position.set(-6.9,0,14.8);wagon.rotation.y=2.5;gifts.position.set(6.9,0,15);gifts.rotation.y=-2.6;H.add(table,table2,wagon,gifts);
   const thrones=[-1,1].map(k=>{const c=chair.clone();c.position.set(k*1.5,UPY,-12.4);H.add(c);return c;});
   cake.position.set(5.9,0,-6);cake.scale.setScalar(1.5);fount.position.set(-6,0,-6);H.add(cake,fount);
-  {const t=plate('ようこそ\n舞踏会へ',{w:3.6,h:2.2,d:.18});t.scale.setScalar(.8);t.position.set(-6.2,1.05,11.6);t.rotation.set(-.16,.75,0);H.add(t);const b=t.clone();b.rotation.y+=Math.PI;b.rotation.x=.2;b.visible=false;}
+  {const t=plate('ようこそ\n舞踏会へ',{w:3.6,h:2.2,d:.18});t.scale.setScalar(.8);t.position.set(-6.2,1.05,11.6);t.rotation.set(-.16,.75,0);H.add(t);}
   /* 肖像画 */
   const frames=[];{const loader=new T.TextureLoader(),slots=[];for(const k of [-1,1])for(let i=0;i<5;i++){const z=-7.35+i*4.05;slots.push({k,z,y:lerp(UPY,TOPY,clamp((z+9)/10.2))+2.85});}
     const o=new T.Object3D(),fm=[0,1].map(kind=>{const q=frameParts(kind);return [new T.InstancedMesh(q.gold,frameGold(),slots.length),new T.InstancedMesh(q.paint,framePaint(),slots.length)].map(m=>{m.count=0;m.frustumCulled=false;H.add(m);return m;});});
@@ -161,7 +161,7 @@ export default async function(){
   /* 歩ける場所: [x0,x1,z0,z1, 高さ(x,z)] */
   const AREA={hall:[[-W+.6,W-.6,-3.2,FZ-.8,()=>0],[-3,3,-9,-3.2,(x,z)=>lerp(0,UPY,clamp((-3.2-z)/5.8))],[-W+.6,W-.6,-13,-9,()=>UPY],[-W+.55,-W+3,-9,1.2,(x,z)=>lerp(UPY,TOPY,(z+9)/10.2)],[W-3,W-.55,-9,1.2,(x,z)=>lerp(UPY,TOPY,(z+9)/10.2)],[-W+.55,-W+3,1.2,FZ-.7,()=>TOPY],[W-3,W-.55,1.2,FZ-.7,()=>TOPY]],
     shop:[[-KW+.7,KW-.7,-KZ+.7,KZ-.7,()=>0]],tower:[[-QR,QR,-QR,QR,()=>0]]};
-  const BLOCK={hall:[[-11,8,1.7,4],[11,8,1.7,4],[6.9,15,1.2],[-6.9,14.8,1.2],[5.9,-6,1.5],[-6,-6,1.5],...[3.4,9.2,15].flatMap(z=>[[W-4.1,z,.85],[-W+4.1,z,.85]]),[3.2,12.6,.8],[-4.2,11.8,.8]],shop:[[-4.7,-3.6,2.3],[3.8,-2.4,5.8,1],[3.6,3,2.4,1.25],[-8,2.95,1.15,2.8],[6.7,2.2,.7]],tower:[[0,-1.6,1.9,1.4],[-3.7,-3.6,2.6],[3.8,-3.4,2.5],[0,-5.6,2.6],[5.3,.6,1.4],[-5.4,.4,1.4],[-2.9,.3,.7],[-4.7,-1.15,1],[4.75,-1.1,1],[-2.1,-1,.5],[2.1,-1,.5],[-5.9,3.3,1.1],[5.9,3.3,1.1]]};
+  const PAIR_R=1.75,BLOCK={hall:[[-6.2,11.6,1.1],[-11,8,1.7,4],[11,8,1.7,4],[6.9,15,1.2],[-6.9,14.8,1.2],[5.9,-6,1.5],[-6,-6,1.5],...[3.4,9.2,15].flatMap(z=>[[W-4.1,z,.85],[-W+4.1,z,.85]]),[3.2,12.6,.8],[-4.2,11.8,.8]],shop:[[-4.7,-3.6,2.3],[3.8,-2.4,5.8,1],[3.6,3,2.4,1.25],[-8,2.95,1.15,2.8],[6.7,2.2,.7]],tower:[[0,-1.6,1.9,1.4],[-3.7,-3.6,2.6],[3.8,-3.4,2.5],[0,-5.6,2.6],[5.3,.6,1.4],[-5.4,.4,1.4],[-2.9,.3,.7],[-4.7,-1.15,1],[4.75,-1.1,1],[-2.1,-1,.5],[2.1,-1,.5],[-5.9,3.3,1.1],[5.9,3.3,1.1]]};
   const ground=(x,z,y)=>{let best=null;for(const [a,b,c,d,h] of AREA[room]){if(x<a||x>b||z<c||z>d)continue;const g=h(x,z);if(Math.abs(g-y)<.75&&(best===null||g>best))best=g;}return best;};
   const free=(x,z,y)=>{if(room==='tower'&&Math.hypot(x,z)>QR-.7)return false;if(y<1)for(const [a,b,r,d] of BLOCK[room]){if(d!==undefined?Math.abs(x-a)<r+.3&&Math.abs(z-b)<d+.3:Math.hypot(x-a,z-b)<r+.15)return false;}return ground(x,z,y)!==null;};
   let room='hall',yaw=0,busy=true,mode='intro',modeT=0,vel=new T.Vector2(),near=null,tune=null,act=null;
@@ -244,7 +244,10 @@ export default async function(){
     if(mode==='walk'){
       let ix=0,iy=0;if(!busy){if(j&&j.m>10){const d=Math.hypot(j.dx,j.dy),k=Math.min(1,d/52)/Math.max(1,d);ix=j.dx*k;iy=-j.dy*k;}ix+=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);iy+=(keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1:0);if(window.__walk)[ix,iy]=window.__walk;}
       const m=Math.min(1,Math.hypot(ix,iy)),f=yaw;vel.x=damp(vel.x,(Math.sin(f)*iy-Math.cos(f)*ix)*4.9,10,dt);vel.y=damp(vel.y,(Math.cos(f)*iy+Math.sin(f)*ix)*4.9,10,dt);
-      const nx=p.x+vel.x*dt,nz=p.z+vel.y*dt;if(free(nx,nz,p.y)){p.x=nx;p.z=nz;}else if(free(nx,p.z,p.y))p.x=nx;else if(free(p.x,nz,p.y))p.z=nz;const g=ground(p.x,p.z,p.y);if(g!==null)p.y=damp(p.y,g,18,dt);
+      const ox=p.x,oz=p.z,nx=p.x+vel.x*dt,nz=p.z+vel.y*dt;if(free(nx,nz,p.y)){p.x=nx;p.z=nz;}else if(free(nx,p.z,p.y))p.x=nx;else if(free(p.x,nz,p.y))p.z=nz;
+      // おどる ふたり組は すりぬけず、まるく よける（くるくる 回っているので 1組を 1つの円で見る）
+      if(room==='hall'&&p.y<.6)for(const q of pairs){let dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz);if(d>=PAIR_R)continue;if(d<.01){dx=0;dz=d=1;}const ax=q.x+dx/d*PAIR_R,az=q.z+dz/d*PAIR_R;if(free(ax,az,p.y)){p.x=ax;p.z=az;}else if(d<Math.hypot(ox-q.x,oz-q.z)){p.x=ox;p.z=oz;}} // せまくて よけられない時は その場で とまる
+      const g=ground(p.x,p.z,p.y);if(g!==null)p.y=damp(p.y,g,18,dt);
       const sp=Math.hypot(vel.x,vel.y);if(m>.05){const h=Math.atan2(vel.x,vel.y);me.root.rotation.y+=Math.atan2(Math.sin(h-me.root.rotation.y),Math.cos(h-me.root.rotation.y))*(1-Math.exp(-11*dt));const da=Math.atan2(Math.sin(h-yaw),Math.cos(h-yaw));if(Math.abs(da)<2.5)yaw+=da*(1-Math.exp(-1.25*dt))*Math.min(1,sp/3);}
       if(sp>.4)me.walk(dt,sp/3.4);else{me.body.position.y=0;me.idle(dt);}
       near=busy?null:SPOT[room].filter(s=>Math.abs(s.y-p.y)<1&&Math.hypot(s.x-p.x,s.z-p.z)<s.r).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0]??null;setPlace();
