@@ -3,7 +3,8 @@ create table public.omamori_goods_setting(
   id boolean primary key default true check(id),
   mode text not null default 'rehearsal' check(mode in('off','rehearsal','live')), -- off：うけつけ中止／rehearsal：SUZURI に送らない／live：本番
   daily_cap int not null default 50,
-  visitor_cap int not null default 5
+  visitor_cap int not null default 1,
+  month_cap int not null default 90 -- SUZURI の規約 第7条：1か月に200点・一時点で100点以上の新規出品は 取り消されることがある
 );
 insert into public.omamori_goods_setting default values;
 create table public.omamori_goods(
@@ -40,8 +41,12 @@ begin
   select * into g from public.omamori_goods where mode=s.mode and hash=p_hash;
   if g.status='done' then return jsonb_build_object('result','done','mode',s.mode,'url',g.url,'image_url',g.image_url,'price',g.price); end if;
   if g.status='sent' or (g.status='making' and g.updated_at>now()-interval '2 minutes') then return jsonb_build_object('result','busy'); end if;
-  if (select count(*) from public.omamori_goods where mode=s.mode and created_at>=today)>=s.daily_cap
-    or (select count(*) from public.omamori_goods where mode=s.mode and created_at>=today and visitor=p_visitor)>=s.visitor_cap
+  -- 失敗した物と、いま やりなおしている このお守りは 数えない
+  if (select count(*) from public.omamori_goods where mode=s.mode and status<>'failed' and hash<>p_hash and created_at>=today and visitor=p_visitor)>=s.visitor_cap
+    then return jsonb_build_object('result','mine'); end if;
+  if (select count(*) from public.omamori_goods where mode=s.mode and status<>'failed' and hash<>p_hash and created_at>now()-interval '31 days')>=s.month_cap
+    then return jsonb_build_object('result','month'); end if;
+  if (select count(*) from public.omamori_goods where mode=s.mode and status<>'failed' and hash<>p_hash and created_at>=today)>=s.daily_cap
     then return jsonb_build_object('result','full'); end if;
   insert into public.omamori_goods(mode,hash,status,title,variant,design,visitor)
     values(s.mode,p_hash,'making',p_title,p_variant,p_design,p_visitor)

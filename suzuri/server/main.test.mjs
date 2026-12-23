@@ -31,7 +31,7 @@ test('練習中は SUZURI に送らない',async()=>{
   assert.equal(row.rehearsal,true);assert.equal(d.sent.length,0);
 });
 test('もうある物・受付中止・いっぱい・じゅんび中では作らない',async()=>{
-  for(const result of ['done','closed','full','busy']){
+  for(const result of ['done','closed','mine','month','full','busy']){
     const d=desk({result}),row=await (await d.post({design:good(),variant:9246})).json();
     assert.equal(row.status,result);assert.equal(d.sent.length,0);
   }

@@ -1,6 +1,6 @@
 // お守りをグッズにする受付。Supabase の Edge Function（omamori-goods）で動く。README.md を先に読む。
 //   POST {design,variant} → {status:'done',url,image,price,title,rehearsal}
-//                        ／ {status:'closed'|'full'|'busy'|'heavy'|'invalid'|'error'}
+//                        ／ {status:'closed'|'mine'|'month'|'full'|'busy'|'heavy'|'invalid'|'error'}
 // 鍵（suzuri）は Supabase のひみつの場所にだけ置く。このファイルにも画面にも書かない。
 import {titleOf} from '../../omamori/parts.js';
 import {buildMaterial,PRICE,ALBUM} from '../goods.js';
