@@ -1,4 +1,5 @@
 // ② お花ばたけダッシュ。お城の まわりの森を 疾走 → 走ったあとが お花ばたけに → 大きな たんぽぽへ ダイブ → わたげで 空へ。
+import {pastelCastle} from './castle.js';
 import {T,springStage,springSky,SPRING,makePiyo,load,createSparks,createPetals,petalGeo,glowTex,mat,merge,tint,clamp,lerp,smooth,damp,rnd,pick,calm,coarse,seeded,save,query} from './kit.js';
 import {audio,sfx,playTune} from './audio.js';
 import {el,root,topBar,card,toast,hint,countdown,wait,HOME} from './ui.js';
@@ -11,7 +12,7 @@ export default async function(){
   const sky=springSky({sun:RSUN,top:0x4fa9ea,mid:0xaee0f5,low:0xffeccb});scene.add(sky);
   const hemi=new T.HemisphereLight(0xe6f3ff,0xb9c68e,.95);scene.add(hemi);const key=new T.DirectionalLight(0xffdcae,2.4);key.position.copy(RSUN).multiplyScalar(60);scene.add(key);const fill=new T.DirectionalLight(0xf2f4ff,1.45);fill.position.set(30,40,50);scene.add(fill);
   const F=createField(scene),hill=new T.Group();scene.add(hill);cottages(hill,'hill');cottages(scene,'road');
-  load('../assets/castle.glb').then(s=>{const c=s.clone(true),b=new T.Box3().setFromObject(c),k=34/(b.max.y-b.min.y);c.scale.multiplyScalar(k);c.position.set(CASTLE.x,17-b.min.y*k-.6,CASTLE.z);hill.add(c);});
+  load('../assets/castle.glb').then(s=>pastelCastle(s.clone(true))).then(c=>{const s=c,b=new T.Box3().setFromObject(c),k=34/(b.max.y-b.min.y);c.scale.multiplyScalar(k);c.position.set(CASTLE.x,17-b.min.y*k-.6,CASTLE.z);hill.add(c);});
   // 太陽の にじみ と 光のすじ
   const sun=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,blending:T.AdditiveBlending,fog:false,uniforms:{t:{value:0},k:{value:1}},vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float t,k;varying vec2 u;void main(){float r=length(u),a=atan(u.y,u.x);float g=pow(max(0.,1.-r),3.4)*.36+smoothstep(.09,.03,r)*.35;float s=pow(.5+.5*sin(a*7.+t*.12),4.)*.5+pow(.5+.5*sin(a*11.-t*.17+2.),5.)*.4;g+=s*pow(max(0.,1.-r),2.)*.22;gl_FragColor=vec4(vec3(1.,.86,.6)*g*k,1.);}'}));sun.renderOrder=6;sun.scale.setScalar(300);scene.add(sun);
   /* ---------- コースに おく もの ---------- */

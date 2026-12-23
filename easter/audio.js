@@ -1,5 +1,6 @@
 // 音（イースター）。効果音の おおもとは バレンタインの audio.js。春の曲と、水・ぺたっ・きらきら を たす。
 import {audio,sfx as base,piyo,bell} from '../valentine/audio.js';
+import {SONGS,preload,playSong} from './songs.js';
 export {audio,piyo,bell};
 const hz=n=>440*2**((n-69)/12);let noise=null;
 const out=()=>{const c=audio.ctx;if(!c)return null;if(!out.g||out.c!==c){out.c=c;out.g=c.createGain();out.g.connect(c.destination);noise=c.createBuffer(1,c.sampleRate,c.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}out.g.gain.value=audio.on?Math.max(.3,audio.volume):0;return out.g;};
@@ -38,8 +39,13 @@ const TUNES={
     lead:['9.......c.......','b.......7.......','b.......e.......','c...............','9.......c...e...','g.......e...d...','c...............','................'],style:'sky'}
 };
 const deg=c=>'0123456789abcdefghijk'.indexOf(c);
-export function playTune(name,{gain=1}={}){
-  audio.wake();const c=audio.ctx,S=TUNES[name];if(!c)return {stop(){},heat(){},bpm:S.bpm,time:()=>0};out();
+// フミオさんの 前のイースターの曲（songs/）を鳴らす。読みこめない時だけ、下の 仮の曲。
+export function playTune(name,o={}){
+  audio.wake();const c=audio.ctx,s=SONGS[name];if(!c||!s)return synth(name,o);let spare=null,off=false;const h=playSong(name,c,audio.music(),{gain:.62,fail:()=>{if(!off)spare=synth(name,o);}});
+  return {bpm:TUNES[name]?.bpm??120,heat:v=>spare?.heat(v),stop(f=.4){off=true;h.stop(f);spare?.stop(f);},time:()=>c.currentTime};}
+preload(new URLSearchParams(location.search).get('play'));
+function synth(name,{gain=1}={}){
+  if(!TUNES[name])name='run';const c=audio.ctx,S=TUNES[name];if(!c)return {stop(){},heat(){},bpm:S.bpm,time:()=>0};out();
   const six=60/S.bpm/4,g=c.createGain();g.gain.value=.5*gain;g.connect(audio.music());const t0=c.currentTime+.1;let n=0,live=true,heat=0;
   const kick=(t,v=.5)=>tone('sine',140,t,.16,v,{to:44,dest:g}),sn=(t,v=.18)=>{hiss(t,.11,v,'highpass',1800,null,.7,g);tone('triangle',210,t,.07,v*.6,{to:140,dest:g});},hat=(t,v)=>hiss(t,.035,v,'highpass',7600,null,.7,g),pl=(m,t,d,v,type='triangle',lp=4200,to=null)=>tone(type,hz(m),t,d,v,{dest:g,lp,to});
   function put(i,t){const bar=Math.floor(i/16),s=i%16,[r,q]=S.ch[bar%S.ch.length],b=S.root+r,th=q==='m'?3:4,pass=Math.floor(bar/S.ch.length)%2,L=S.lead[bar%S.lead.length][s],k=L&&L!=='.'?S.root+12+deg(L):null;

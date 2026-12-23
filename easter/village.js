@@ -11,6 +11,7 @@ import {bloomGeo,blades,blossomGeo} from './field.js';
 import {windPetals} from './dandelion.js';
 import {mountBook} from './book.js';
 import {gain} from './outfit-list.js';
+import {pastelCastle} from './castle.js';
 const HOSTS=[
   {id:'paint',name:'えかきの ペイント',wear:'ribbon',x:5.9,z:-68.6,action:'たまごに 絵をつける',hint:'たまごの広場に\nえかきの ペイントが いるよ',line:'絵の具の 水鉄砲で、たまごを いろいろに ぬっちゃおう！ シールも いっぱい あるよ♪',again:'つぎは どんな たまごに する？ できた たまごは この広場に かざるよ！'},
   {id:'carry',name:'はこびやの コロン',wear:'bowtie',x:12.9,z:-79.9,action:'たまごはこびで きょうそう',hint:'商店街の 入口に\nはこびやの コロンが いるよ',line:'スプーンに たまごを のせて、おとさずに ゴールまで きょうそうだ！',again:'もう一回 きょうそう する？ こんどは まけないぞ！'},
@@ -27,7 +28,7 @@ export function createEaster({town,renderer,scene,camera,player,walkHeight,hud,o
   scene.traverse(o=>{if(o.isHemisphereLight){o.color.set(0xf4f8ff);o.groundColor.set(0xdfe0dc);o.intensity=2.35;}else if(o.isDirectionalLight){o.color.set(0xfff6ea);o.intensity=2.2;o.position.set(-26,44,6);}
     if(o.isMesh&&o.renderOrder===-100&&o!==sky)o.visible=false;if(o.isMesh&&o.material.color?.getHex()===0x857f9f)o.material.color.set(0x9ecb8e);});
   town.fir.material.color.setRGB(1.25,1.5,1.3);
-  const env=springBox(renderer);
+  const env=springBox(renderer),keep=scene.getObjectByName('castle');if(keep)pastelCastle(keep);
   /* ---------- 草・お花・花の木 ---------- */
   {const R=seeded(77),G=blades(9,.3,.028),FL=['daisy','tulip','cup'].map(bloomGeo),gm=plantMat({sway:1.1,lit:.35,roughness:.9,grow:'1.'}),fm=plantMat({sway:.8,lit:.5,roughness:.8,grow:'1.'}),cols=[0xffffff,0xff9dbb,0xffd95e,0xc9b2ff,0xffb08a,0x9fd8ff,0xff7ba0],zs=[[-36,-52],[-52,-68],[-68,-84],[-84,-100],[-100,-125]],k=coarse?.6:1;
     const bed=(x,z)=>Math.sin(x*.31+z*.17)+Math.sin(z*.43-x*.23+1)+.6*Math.sin(x*.9+z*.7),ok=(x,z)=>!pavedAt(x,z,.12)&&!houses.some(h=>inHouse(x,z,h,.12))&&Math.abs(z-riverZ(x))>riverWidth(x)+.25&&Math.hypot(x-tree.x,z-tree.z)>2.6;

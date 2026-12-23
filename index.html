@@ -41,6 +41,7 @@
 <script>
 // バレンタインの村では、ホーム画面に入れる時の マークと名前も バレンタイン
 if(document.documentElement.dataset.season==='valentine')for(const [q,h] of [['link[rel=manifest]','valentine/app.webmanifest'],['link[rel=icon]','valentine/icons/icon-192.png'],['link[rel=apple-touch-icon]','valentine/icons/apple-touch-icon.png']])document.querySelector(q).setAttribute('href',h);
+if(document.documentElement.dataset.season==='easter')for(const [q,h] of [['link[rel=manifest]','easter/app.webmanifest'],['link[rel=icon]','easter/icons/icon-192.png'],['link[rel=apple-touch-icon]','easter/icons/apple-touch-icon.png']])document.querySelector(q).setAttribute('href',h); // イースターも おなじく
 </script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">

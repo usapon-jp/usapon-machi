@@ -1,4 +1,5 @@
 // ① たまごの絵つけ。絵の具の水鉄砲で ぬる → シールで デコる → お披露目。できた たまごは 自動で のこる。
+import {pastelCastle} from './castle.js';
 import {dressMe} from './outfits.js';
 import {T,springStage,springSky,SUN,SPRING,makePiyo,bow,thing,createSparks,createPetals,mat,merge,tint,paint as vpaint,load,clamp,lerp,smooth,damp,rnd,pick,calm,coarse,save,eggs,query} from './kit.js';
 import {audio,sfx,playTune,spray} from './audio.js';
@@ -30,7 +31,7 @@ export default async function(){
   // さく・木・小物・お城
   {const f=fence(17),m=new T.MeshStandardMaterial({color:0xfffbf2,roughness:.6}),a=new T.Mesh(f,m);a.position.set(0,0,-7.2);scene.add(a);for(const k of [-1,1]){const b=new T.Mesh(f,m);b.position.set(k*9.6,0,-4.6);b.rotation.y=-k*.52;scene.add(b);}}
   for(const [x,z,h,c,s] of [[-7.6,-10,7.6,0xffbdd2,3],[8.2,-11.5,8.6,0xffd0dd,5],[-14,-19,10,0xffe0ea,8],[15,-21,11,0xffb4cd,9],[-23,-32,13,0xffd3e0,4],[25,-34,13,0xffe3ea,7]]){const t=blossomTree(h,c,s);t.position.set(x,ground(x,z)-.1,z);scene.add(t);}
-  load('../assets/castle.glb').then(s=>{const c=s.clone(true),b=new T.Box3().setFromObject(c);c.scale.multiplyScalar(30/(b.max.y-b.min.y));c.position.set(P0()?10:26,1,-104);scene.add(c);});
+  load('../assets/castle.glb').then(s=>pastelCastle(s.clone(true))).then(c=>{const s=c,b=new T.Box3().setFromObject(c);c.scale.multiplyScalar(30/(b.max.y-b.min.y));c.position.set(P0()?10:26,1,-104);scene.add(c);});
   thing('easter-basket',2.5).then(o=>{o.position.set(-3.5,0,-2.7);o.rotation.y=.5;scene.add(o);}).catch(()=>{});
   thing('garland',1.2).then(o=>{o.position.set(0,1.05,-7);scene.add(o);}).catch(()=>{});
   /* ---------- 巣（たまごの台） ---------- */
@@ -144,7 +145,7 @@ export default async function(){
   async function reveal(){
     state='reveal';root.classList.remove('deco');select(null);show(tray,false);show(done,false);tune?.stop(.5);yawV=0;revealT=0;rays.visible=true;sfx('gust');stickers.forEach(m=>{m.userData.anim=undefined;lift(m,0);});
     const name=naming();const blob=await bakeEgg(renderer,paint,stickers.length?bakeScene(stickers):null),id=Date.now(),tally=paint.tally();saved={id,name,finish,tally,date:new Date().toISOString().slice(0,10),stickers:stickers.length,tex:blob};let kept=true;try{await eggs.put(saved);save.set({eggs:(save.get().eggs??0)+1,lastEgg:id});}catch(e){console.warn(e);kept=false;}
-    await wait(900);sfx('win');sfx('sploosh',1.4);tune=playTune('sky');stage.kick(.12);for(const x of [-3,0,3])petals.pop(v.set(x,1.5,2.5),75,{speed:7,up:13,size:.2,life:6});sparks.burst(egg.position,110,{speed:13,size:1,life:1.5});toast(name,'gold name');for(let i=0;i<170;i++){const a=rnd(7),d=rnd(3.4,9.5);later(d*.13,()=>{const x=Math.cos(a)*d,z=Math.sin(a)*d*.8;if(z<4.5)flower(x,z,pick(BLOOM),wind.t.value,rnd(1,1.6));});}
+    await wait(900);sfx('win');sfx('sploosh',1.4);tune=playTune('paint');stage.kick(.12);for(const x of [-3,0,3])petals.pop(v.set(x,1.5,2.5),75,{speed:7,up:13,size:.2,life:6});sparks.burst(egg.position,110,{speed:13,size:1,life:1.5});toast(name,'gold name');for(let i=0;i<170;i++){const a=rnd(7),d=rnd(3.4,9.5);later(d*.13,()=>{const x=Math.cos(a)*d,z=Math.sin(a)*d*.8;if(z<4.5)flower(x,z,pick(BLOOM),wind.t.value,rnd(1,1.6));});}
     await wait(3000);if(state!=='reveal')return;const c=el('div','sheet result egg',`<h1>${name}</h1><p>${kept?'たまごの たなに かざったよ！':'この まどでは ほぞんが できないみたい。しゃしんで のこしてね'}</p><button class="big again">もうひとつ つくる</button><div class="two"><button class="sub pic">しゃしん</button><button class="sub go">${kept?'たなを みる':'もどる'}</button></div>`);root.append(c);requestAnimationFrame(()=>c.classList.add('on'));
     c.querySelector('.again').onclick=()=>{sfx('tap');c.remove();again();};c.querySelector('.go').onclick=()=>{location.href=kept?'./?play=shelf'+(query.has('back')?'&back='+query.get('back'):''):HOME();};c.querySelector('.pic').onclick=()=>photo(name);
   }

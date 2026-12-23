@@ -2119,7 +2119,7 @@ export async function buildTown(scene,coarse) {
   const letterDoor=letterDoors.get(letterHouse);
   buildTeaStall(batch,G,M,tex.wood);
   const [gate,keep,fir,lamp]=await models;
-  winterCastle(keep,snowCover);
+  winterCastle(keep,snowCover);keep.name='castle';
   sky(scene,keep);
   bridgeModel(scene,batch,tex,G,M,winter,addSurface);
   snowyRiverBanks(batch,G,M);
