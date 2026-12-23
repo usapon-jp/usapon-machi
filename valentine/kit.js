@@ -89,11 +89,11 @@ export function heartGeo(size=1,depth=.42,seg=10){
 let berryG;
 export function berryGeo(){ // 高さ1くらいの いちご（頂点の色つき・種のくぼみ）
   if(berryG)return berryG;
-  const pts=[];for(let i=0;i<=14;i++){const t=i/14,y=-.5+t;pts.push(new T.Vector2(i?Math.sin(Math.pow(t,.62)*Math.PI*.93)*.43+.002:.0,y));}pts.push(new T.Vector2(0,.47));
+  const pts=[];for(let i=0;i<=15;i++){const t=(1-Math.cos(i/15*Math.PI))/2;pts.push(new T.Vector2(i&&i<15?.737*Math.pow(t,.62)*Math.pow(1-t,.25):0,t-.5));} // へたの がわが ふっくら・先が ほそい
   const g=new T.LatheGeometry(pts,18),p=g.attributes.position,c=new Float32Array(p.count*3),k=new T.Color(),v=new T.Vector3();
-  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);k.set(v.y>.38?0xf06a78:0xd9152f);c.set([k.r,k.g,k.b],i*3);}
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);k.set(v.y>.46?0xf06a78:0xd9152f);c.set([k.r,k.g,k.b],i*3);}
   g.setAttribute('color',new T.BufferAttribute(c,3));
-  const leaf=[];for(let i=0;i<6;i++){const a=i/6*Math.PI*2,q=new T.ConeGeometry(.12,.42,4,1);q.scale(1,1,.35);q.translate(0,.2,0);q.rotateZ(-1.25);q.rotateY(a);q.translate(0,.44,0);leaf.push(q);}
+  const leaf=[];for(let i=0;i<6;i++){const a=i/6*Math.PI*2,q=new T.ConeGeometry(.12,.42,4,1);q.scale(1,1,.35);q.translate(0,.2,0);q.rotateZ(-1.72);q.rotateY(a);q.translate(0,.525,0);leaf.push(q);}
   const st=new T.CylinderGeometry(.035,.05,.22,6);st.translate(0,.55,0);leaf.push(st);
   for(const q of leaf){const n=q.attributes.position.count,cc=new Float32Array(n*3);k.set(0x5fa845);for(let i=0;i<n;i++)cc.set([k.r,k.g,k.b],i*3);q.setAttribute('color',new T.BufferAttribute(cc,3));}
   return berryG=merge([g,...leaf]);
