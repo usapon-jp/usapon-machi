@@ -27,36 +27,59 @@ NECK=3.44;FAT=np.array([1.06,.88,1.04]);FLOOR=NECK*(1-FAT[1])
 squash=lambda p:(p-[0,NECK,0])/FAT+[0,NECK,0]
 def torso(p):
     return join(ell(p,(0,1.46,-.14),(2.38,1.72,1.94)),ell(p,(0,2.80,-.10),(1.76,1.52,1.46)),.6)
-# 顔の線（正面から見た場所）。鼻の Y、上くちびるの まん中、にっこりの口
-U=np.linspace(0,1,8)
-MOUTH_LINES=[[(s*.155*u,4.74+.11*u) for u in U] for s in (-1,1)]+[[(0,4.74-.17*u) for u in U[::2]]]+[[(s*.37*u,4.57-.095*math.sin(u*math.pi*.86)+.02*u) for u in U] for s in (-1,1)]
-def gape(p):return np.maximum(ell(p,(0,4.45,1.96),(.235,.285,.40)),p[...,1]-4.55+.30*np.abs(p[...,0]))
-def face(p):
+# 鼻の下の Y。口は 線を かかず、ふっくらした 口もとの 下の くぼみで 見せる（見本と同じ 彫り）
+MOUTH_LINES=[[(s*.20*u,4.70+.135*u**1.15) for u in np.linspace(0,1,8)] for s in (-1,1)]+[[(0,4.70-.20*u) for u in np.linspace(0,1,5)]]
+def smooth(x):x=np.clip(x,0,1);return x*x*(3-2*x)
+# 口もとは 部品を つながず、顔の面を ふわっと 前へ 押し上げる（つなぎ目の 段が 出ない）。段は 口の まん中の 下だけ
+def omega(x):a=np.abs(x);return 4.425-.095*np.sin(np.pi*np.clip(a/.50,0,1))+.10*np.clip(a-.50,0,1)
+def swell(p):
+    x,y=np.abs(p[...,0]),p[...,1];a=np.sqrt(x*x+.0006)
+    lobe=np.exp(-(((a-.20)/.27)**2+((y-4.57)/.26)**2)**1.15)
+    low=np.exp(-((x/.62)**2+((y-4.66)/.36)**2))
+    edge=smooth((y-omega(x))/(.055+.42*smooth((x-.16)/.34))+.5)
+    return (.05*low+.125*lobe*edge)*smooth((p[...,2]-1.0)/.4)
+def nose(p):
+    # 鼻先。下がわだけ V に 切る（鼻すじの 坂は ground）
+    d=ell(p,(0,4.88,2.08),(.235,.17,.19))
+    return -join(-d,-((4.705+.66*np.sqrt(p[...,0]**2+.0004)-p[...,1])*.83),.05)
+def gape(p):
+    return cut(ell(p,(0,4.32,2.09),(.28,.355,.27)),omega(p[...,0])+.012-p[...,1],.02)
+def ground(p):
     d=join(ell(p,(0,5.27,.10),(1.86,1.60,1.86)),ell(p,(0,4.38,.0),(1.92,1.07,1.66)),.55)
     # ふっくらした ほっぺ
     for s in (-1,1):d=join(d,ell(p,(s*1.10,4.36,.16),(.99,.82,1.16)),.60)
     # あごは ほっぺと ひとつづきの 丸い面。首ひもまで すき間なく つづき、下へ いくほど 後ろへ
     d=join(d,ell(p,(0,3.98,.12),(1.74,.70,1.50)),.50)
     d=join(d,ell(p,(0,4.22,1.00),(1.25,.60,.80)),.60)
-    # 鼻と口は ひとつの なだらかな ふくらみ
-    d=join(d,ell(p,(0,4.68,1.66),(.74,.42,.54)),.32)
-    for s in (-1,1):d=join(d,ell(p,(s*.21,4.64,1.96),(.32,.20,.29)),.24)
-    return join(d,ell(p,(0,4.89,2.09),(.19,.115,.17)),.12)
+    # 口もとの 土台は なだらかに。口をあけた子は ここを くりぬく
+    d=join(d,ell(p,(0,4.64,1.42),(.80,.50,.58)),.62)
+    d=join(d,cap(p,(0,5.30,1.46),(0,4.95,1.84),.38,.24),.34) # 鼻すじの 坂
+    # 口の下は まっすぐ おりてから あごへ 丸まる（口もとより 前へは 出さない）
+    d=join(d,ell(p,(0,4.16,1.36),(.80,.40,.62)),.34)
+    return d
+def face(p):
+    d=ground(p)-swell(p)
+    d=join(d,nose(p),.035+.24*smooth((p[...,1]-4.80)/.18))
+    if not MOUTH:return d
+    g=gape(p);d=d-.032*np.exp(-((g-.035)/.05)**2)*smooth((4.34-p[...,1])/.12) # 下くちびるの ふち
+    return cut(d,g,.03)
+def crease(p):
+    # 口の線の 影。はしへ いくほど うすく きえる
+    x=np.abs(p[...,0]);return np.exp(-((p[...,1]-omega(x)+.004)/.030)**2)*(1-smooth((x-.18)/.24))*(p[...,2]>1.5)
 def surface(f,x,y):
     z=np.linspace(3,.2,1401);return z[np.argmax(f(np.stack([np.full(1401,x),np.full(1401,y),z],-1))<0)]
 _lines=None
-def line(p):
+def line(p,first=0):
     # 顔の線までの 近さ（顔の前だけ 計算する）
     global _lines
     if _lines is None:_lines=[[(x,y,surface(face,x,y)+.012) for x,y in l] for l in MOUTH_LINES]
     out=np.full(p.shape[:-1],1.0);m=(np.abs(p[...,0])<.85)&(p[...,1]>4.1)&(p[...,1]<5.1)&(p[...,2]>1.2);q=p[m];d=np.full(len(q),1.0)
-    for l in _lines:
+    for l in _lines[first:]:
         for a,b in zip(l,l[1:]):d=np.minimum(d,cap(q,a,b,0,0))
     out[m]=d;return out
 def head(p,mouth):
     d=face(p)
-    if mouth:d=cut(d,gape(p),.035)
-    d=cut(d,line(p)-.045,.075)
+    d=cut(d,line(p)-.012,.035)
     for s in (-1,1):
         # 耳は すこし後ろへ たおれて、くぼみは ななめ前の外がわ
         ear=ell(p,(s*.98,7.03,-.74),(.55,1.10,.54),-s*.26,-.26)
@@ -98,7 +121,25 @@ def mesh(name,f,lo,hi,h,faces,color):
         d=o.modifiers.new('d','DECIMATE');d.ratio=faces/tri;bpy.ops.object.modifier_apply(modifier='d')
     import bmesh
     b=bmesh.new();b.from_mesh(m);bmesh.ops.recalc_face_normals(b,faces=b.faces);b.to_mesh(m);b.free()
+    if name=='stone':refine(o,f)
     paint(o,color,f);return o
+def refine(o,f):
+    # 口もとだけ 面を こまかくして、もとの形に すいつける
+    import bmesh
+    b=bmesh.new();b.from_mesh(o.data)
+    for x,lo,hi in ((.95,3.85,5.15),(.72,3.95,5.02),(.56,4.0,4.95),(.27,4.38,4.93)):
+        inside=lambda v:abs(v.co.x)<x and lo<v.co.z<hi and v.co.y<-1.2
+        bmesh.ops.subdivide_edges(b,edges=[e for e in b.edges if all(inside(v) for v in e.verts)],cuts=1,use_grid_fill=True)
+        bmesh.ops.triangulate(b,faces=[t for t in b.faces if len(t.verts)>3])
+        vs=[v for v in b.verts if inside(v)]
+        for _ in range(3):
+            bmesh.ops.smooth_vert(b,verts=vs,factor=.35,use_axis_x=True,use_axis_y=True,use_axis_z=True)
+            q=np.array([(v.co.x,v.co.z,-v.co.y) for v in vs])
+            for _ in range(3):
+                d=f(q);g=np.stack([(f(q+h)-f(q-h))/.008 for h in np.eye(3)*.004],-1);q=q-np.clip(d/np.maximum((g*g).sum(-1),.2),-.05,.05)[:,None]*g
+            for v,c in zip(vs,q):v.co=(c[0],-c[2],c[1])
+    b.normal_update();b.to_mesh(o.data);b.free();o.data.update()
+    d=o.modifiers.new('d','DECIMATE');d.ratio=min(1,17000/len(o.data.polygons));bpy.ops.object.modifier_apply(modifier='d')
 def points(o):
     n=len(o.data.vertices);a=np.empty(n*3);o.data.vertices.foreach_get('co',a);a=a.reshape(-1,3);b=np.empty(n*3);o.data.vertices.foreach_get('normal',b);b=b.reshape(-1,3)
     return a[:,[0,2,1]]*[1,1,-1],b[:,[0,2,1]]*[1,1,-1]
@@ -111,8 +152,8 @@ def paint(o,color,f=None):
         ao=np.ones(len(p))
         for h,w in ((.12,.34),(.30,.40),(.65,.26)):ao-=w*np.clip(1-f(p+n*h)/h,0,1)
         c*=np.clip(ao,.35,1)[:,None]
-        if o.name.startswith('stone') and MOUTH:c*=(1-.72/(1+np.exp((gape(p)-.012)/.006)))[:,None]
-        if o.name.startswith('stone'):c*=(1-.60*np.exp(-(line(p)/.050)**2))[:,None]
+        if o.name.startswith('stone') and MOUTH:c*=(1-(.48+.30*smooth((p[:,1]-4.06)/.26))*smooth((4.46-p[:,1])/.05)*(1-smooth((gape(p)-.008)/.02)))[:,None]
+        if o.name.startswith('stone'):c*=((1-.90*np.exp(-(line(p)/.030)**2))*(1-.90*crease(p)))[:,None]
     a=o.data.color_attributes.new('Color','FLOAT_COLOR','POINT');a.data.foreach_set('color',np.c_[np.clip(c,0,1),np.ones(len(p))].astype(np.float32).ravel())
     # 石のつぶは 小さな絵を 6方向から はる。石ではない所は 無地の角（.92）を ひろう
     uv=(o.data.uv_layers.get('UVMap') or o.data.uv_layers.new(name='UVMap')).data
@@ -166,7 +207,7 @@ for mouth,name in ((0,'komausagi-un'),(1,'komausagi-a')):
         mesh('bib',bib,(-1.7,1.8,0),(1.7,3.7,2.5),.045,900,RED),mesh('collar',collar,(-2.1,3.0,-1.9),(2.1,3.9,1.9),.05,700,RED)]
     for s in (-1,1):
         # 目: 顔の丸みに そわせて はめこむ
-        x,y=s*.95,5.07;ez=surface(f,x,y);e=.05;n=np.array([(surface(f,x-e,y)-surface(f,x+e,y))/(2*e),(surface(f,x,y-e)-surface(f,x,y+e))/(2*e),1.]);n[:2]*=.55;n/=np.linalg.norm(n)
+        x,y=s*.90,5.07;ez=surface(f,x,y);e=.05;n=np.array([(surface(f,x-e,y)-surface(f,x+e,y))/(2*e),(surface(f,x,y-e)-surface(f,x,y+e))/(2*e),1.]);n[:2]*=.55;n/=np.linalg.norm(n)
         eye=solid('primitive_uv_sphere_add','eye',(0,0,0),(.188,.226,.13),(.92,.92,.92),segments=24,ring_count=14)
         for l in eye.data.loops:v=eye.data.vertices[l.vertex_index].co;eye.data.uv_layers.active.data[l.index].uv=(v.x/.188*.49+.5,v.z/.226*.49+.5)
         eye.data.materials.clear();eye.data.materials.append(EYE)
@@ -174,7 +215,6 @@ for mouth,name in ((0,'komausagi-un'),(1,'komausagi-a')):
         eye.rotation_euler=(-math.asin(n[1]),0,math.atan2(n[0],n[2]));eye.location=(x+n[0]*.045,-(ez+n[2]*.045),y+n[1]*.045);parts.append(eye)
         for u in (-.15,.13):parts.append(tube('toe',[(s*(1.76+u)*FAT[0],NECK+(1.30+.055*k-NECK)*FAT[1]) for k in range(4)],.017,LINE,f))
         for u in (-.10,.10):parts.append(tube('finger',[(s*(1.17+u*.60)*FAT[0],NECK+(1.72+.06*k-NECK)*FAT[1]) for k in range(4)],.018,LINE,f))
-    for l in MOUTH_LINES:parts.append(tube('line',l,.021,(.075,.075,.08),f,.012))
     z=np.linspace(3,.2,561);bz=z[np.argmax(torso(squash(np.stack([np.full(561,0.),np.full(561,2.77),z],-1)))*.95<.17)]+.15
     parts+=[solid('primitive_uv_sphere_add','bell',(0,2.77,bz),(.33,.33,.33),GOLD,segments=18,ring_count=12),
         solid('primitive_torus_add','band',(0,2.82,bz),(1,1,1),(.86,.60,.16),major_radius=.33,minor_radius=.035,major_segments=20,minor_segments=6),
@@ -203,6 +243,6 @@ for mouth,name in ((0,'komausagi-un'),(1,'komausagi-a')):
     w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;next(n for n in w.node_tree.nodes if n.type=='BACKGROUND').inputs[0].default_value=(1,1,1,1);next(n for n in w.node_tree.nodes if n.type=='BACKGROUND').inputs[1].default_value=.62
     L=bpy.data.lights.new('s','SUN');L.energy=1.7;L.angle=.6;lo=bpy.data.objects.new('s',L);lo.rotation_euler=(.75,.25,.3);sc.collection.objects.link(lo)
     ca=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',ca);sc.collection.objects.link(co);sc.camera=co;ca.lens=85
-    for view,pos,at,lens in (('front',(0,-24,5.2),3.35,85),('side',(17,-16,7.5),3.35,85),('face',(0,-24,5.2),4.8,165),('face2',(12,-20,6),4.8,165),('face3',(24,-1,5.2),4.8,165),('right',(24,0,5.2),3.35,85),('back',(0,24,5.2),3.35,85),('top',(0,-9,23),3.35,85)):
+    for view,pos,at,lens in (('front',(0,-24,5.2),3.35,85),('side',(17,-16,7.5),3.35,85),('face',(0,-24,5.2),4.8,165),('face2',(12,-20,6),4.8,165),('diag',(11.2,-20.6,7.2),4.75,165),('face3',(24,-1,5.2),4.8,165),('right',(24,0,5.2),3.35,85),('back',(0,24,5.2),3.35,85),('top',(0,-9,23),3.35,85)):
         if WANT[1:] and view not in WANT[1:]:continue
         sc.render.film_transparent=view=='right';ca.lens=lens;co.location=pos;co.rotation_euler=(Vector((0,0,at+(.3 if at<4 else 0)))-Vector(pos)).to_track_quat('-Z','Y').to_euler();sc.render.filepath=f'{OUT}/{name}-{view}.png';bpy.ops.render.render(write_still=True)
