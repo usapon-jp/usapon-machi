@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#bfe6f5"><meta name="robots" content="noindex">
+<title>うさぽん村のイースター</title>
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script>
+</head><body>
+<canvas id="view" aria-label="ゲームの画面"></canvas><div id="ui"></div>
+<div id="boot" role="status"><div><i><svg viewBox="0 0 40 40"><path d="M20 3c8 0 14 12 14 20a14 14 0 0 1-28 0C6 15 12 3 20 3z" fill="#fff8ea"/><path d="M7 18l5 4 5-4 5 4 5-4 6 4v5l-6-3-5 4-5-4-5 4-6-4z" fill="#f79bb6"/><circle cx="14" cy="32" r="2" fill="#9ad3a0"/><circle cx="21" cy="33.500" r="2" fill="#ffd45e"/><circle cx="27" cy="31" r="2" fill="#b9a2e6"/></svg></i>はるの したくを しています…</div></div>
+<script type="module">
+const PLACES=['lobby','paint','run','hunt','carry','shelf'],want=new URLSearchParams(location.search).get('play'),name=PLACES.includes(want)?want:'lobby';
+try{await (await import(`./${name}.js`)).default();document.querySelector('#boot').classList.add('off');}
+catch(e){console.error(e);document.querySelector('#boot').textContent='うまく よみこめませんでした。もういちど ひらいてみてね。';}
+</script></body></html>
