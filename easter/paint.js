@@ -1,26 +1,27 @@
 // ① たまごの絵つけ。絵の具の水鉄砲で ぬる → シールで デコる → お披露目。できた たまごは 自動で のこる。
-import {T,springStage,springSky,SUN,SPRING,makePiyo,bow,thing,createSparks,createPetals,mat,merge,tint,paint as vpaint,load,clamp,lerp,smooth,damp,rnd,pick,calm,save,eggs,query} from './kit.js';
+import {T,springStage,springSky,SUN,SPRING,makePiyo,bow,thing,createSparks,createPetals,mat,merge,tint,paint as vpaint,load,clamp,lerp,smooth,damp,rnd,pick,calm,coarse,save,eggs,query} from './kit.js';
 import {audio,sfx,playTune,spray} from './audio.js';
 import {el,root,topBar,card,toast,hint,floatAt,wait,HOME} from './ui.js';
 import {lens} from './lens.js';
 import {eggGeo,eggMaterial,createPaint,ontoEgg,eggUV,bakeEgg,setFinish,FINISH,EH,ER,PEAR} from './egg.js';
 import {STICKERS,BANDS,makeSticker,bakeScene,stickerIcon,bandIcon} from './stickers.js';
-import {wind,plantMat,tuftGeo,FLOWER,BLOOM,planting,blossomTree,fence} from './garden.js';
+import {wind,plantMat,tuftGeo,FLOWER,BLOOM,planting,blossomTree,fence,ribbonBow} from './garden.js';
 export const PAINTS=[['いちご',0xff5f95],['みかん',0xff9440],['レモン',0xffd52e],['わかば',0x74d056],['そら',0x43bff0],['ブルーベリー',0x6a84f4],['すみれ',0xb27df2],['ミルク',0xfffdf6]];
 const ES=4.7,BASE=.5,GRAV=14,SPEED=30;
 
 export default async function(){
   const stage=springStage({fov:46}),{scene,camera,renderer}=stage;scene.fog=new T.Fog(0xdff1ee,38,150);
   const sky=springSky();scene.add(sky);
-  scene.add(new T.HemisphereLight(0xeaf7ff,0xa9cf86,.95));
-  const key=new T.DirectionalLight(0xfff0d8,2.1);key.position.set(-7,11,12);scene.add(key);
+  scene.add(new T.HemisphereLight(0xe4f3ff,0xb4cf92,.72));
+  const key=new T.DirectionalLight(0xfff0dc,2.5);key.position.set(-9,12,9);scene.add(key);
   const back=new T.DirectionalLight(0xffdca8,2.2);back.position.copy(SUN).multiplyScalar(40);scene.add(back);
+  const P0=()=>innerHeight>innerWidth;
   /* ---------- 庭 ---------- */
   const ground=(x,z)=>{const d=Math.hypot(x,z+1);return -.02*0+Math.max(0,d-9)*.0+(z<-9?Math.sin(x*.13+1)*smooth(-9,-26,z)*1.3+smooth(-12,-46,z)*4.2+Math.sin(z*.17)*smooth(-9,-26,z)*.7:0);};
   {const g=new T.PlaneGeometry(150,96,90,64);g.rotateX(-Math.PI/2);g.translate(0,0,-30);const p=g.attributes.position,c=[],k=new T.Color(),a=new T.Color(0x8fce62),b=new T.Color(0xb9e07f),d=new T.Color(0x74b94f);for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,ground(x,z)-.02);const n=Math.sin(x*.35)*Math.sin(z*.31+x*.1)*.5+.5;k.copy(a).lerp(b,n).lerp(d,Math.sin(x*.9+z*1.3)*.15+.15);c.push(k.r,k.g,k.b);}g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();scene.add(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.95,envMapIntensity:.6})));}
   const clear=(x,z)=>Math.hypot(x,z)>3.3&&!(Math.abs(x)<3&&z>3.6&&z<8.4);
-  const grass=planting(scene,tuftGeo(),plantMat({sway:1.6,lit:.8}),2600),tint3=[0xffffff,0xeaffc8,0xd2f0a6];
-  for(let i=0;i<2600;i++){const z=9-Math.pow(rnd(),1.3)*40,x=rnd(-1,1)*(8+(9-z)*.75);if(clear(x,z))grass.put(x,ground(x,z),z,rnd(.7,1.5)*(z<-12?1.7:1),pick(tint3));}
+  const grass=planting(scene,tuftGeo(),plantMat({sway:1.6,lit:.8}),5200),tint3=[0xffffff,0xeaffc8,0xd2f0a6];
+  for(let i=0;i<(coarse?3200:5200);i++){const z=9-Math.pow(rnd(),1.7)*42,x=rnd(-1,1)*(8+(9-z)*.75);if(clear(x,z))grass.put(x,ground(x,z),z,rnd(.7,1.6)*(z<-12?2:z<-5?1.35:1),pick(tint3));}
   const kinds=['daisy','tulip','cup','bell'],beds=Object.fromEntries(kinds.map(k=>[k,planting(scene,FLOWER[k](undefined,1),plantMat({sway:.9,lit:.55,rough:.55}),k==='daisy'?420:260)]));
   const now=()=>stage.time;
   const flower=(x,z,c,born=-99,s=rnd(.8,1.35),k=pick(kinds))=>beds[k].put(x,ground(x,z),z,s*(z<-12?1.7:1),c,born);
@@ -28,14 +29,14 @@ export default async function(){
   // さく・木・小物・お城
   {const f=fence(17),m=new T.MeshStandardMaterial({color:0xfffbf2,roughness:.6}),a=new T.Mesh(f,m);a.position.set(0,0,-7.2);scene.add(a);for(const k of [-1,1]){const b=new T.Mesh(f,m);b.position.set(k*9.6,0,-4.6);b.rotation.y=-k*.52;scene.add(b);}}
   for(const [x,z,h,c,s] of [[-7.6,-10,7.6,0xffbdd2,3],[8.2,-11.5,8.6,0xffd0dd,5],[-14,-19,10,0xffe0ea,8],[15,-21,11,0xffb4cd,9],[-23,-32,13,0xffd3e0,4],[25,-34,13,0xffe3ea,7]]){const t=blossomTree(h,c,s);t.position.set(x,ground(x,z)-.1,z);scene.add(t);}
-  load('../assets/castle.glb').then(s=>{const c=s.clone(true),b=new T.Box3().setFromObject(c);c.scale.multiplyScalar(30/(b.max.y-b.min.y));c.position.set(3,2,-78);scene.add(c);});
+  load('../assets/castle.glb').then(s=>{const c=s.clone(true),b=new T.Box3().setFromObject(c);c.scale.multiplyScalar(30/(b.max.y-b.min.y));c.position.set(P0()?10:26,1,-104);scene.add(c);});
   thing('easter-basket',2.5).then(o=>{o.position.set(-3.5,0,-2.7);o.rotation.y=.5;scene.add(o);}).catch(()=>{});
   thing('garland',1.2).then(o=>{o.position.set(0,1.05,-7);scene.add(o);}).catch(()=>{});
   /* ---------- 巣（たまごの台） ---------- */
   const nest=new T.Group();scene.add(nest);
   {const G=[];const cols=[0xe3b06f,0xd09a58,0xf0c88b,0xc68d4e];for(let i=0;i<150;i++){const a=rnd(7),len=rnd(.5,1.1),r=1.62+rnd(-.2,.28),y=.12+rnd(0,.62),pts=[];for(let j=0;j<5;j++){const q=a+(j/4-.5)*len;pts.push(new T.Vector3(Math.cos(q)*r*(1+.03*Math.sin(j*2+i)),y+Math.sin(j*1.3+i)*.05,Math.sin(q)*r));}G.push(tint(new T.TubeGeometry(new T.CatmullRomCurve3(pts),7,rnd(.035,.075),5),pick(cols)));}
     nest.add(new T.Mesh(merge(G),new T.MeshStandardMaterial({vertexColors:true,roughness:.8})));const inn=new T.Mesh(new T.TorusGeometry(1.55,.4,10,40),mat(0xb98146,.9));inn.rotation.x=Math.PI/2;inn.position.y=.36;nest.add(inn);
-    const b=bow(SPRING.ribbon,1.5);b.position.set(0,.5,2.02);b.rotation.x=-.15;nest.add(b);
+    const b=ribbonBow(SPRING.ribbon,1.15);b.position.set(0,.62,2.0);b.rotation.x=-.12;nest.add(b);
     for(let i=0;i<11;i++){const a=.5+i/11*Math.PI*2,k=pick(['daisy','tulip']);if(Math.abs(Math.sin(a)-1)<.12)continue;beds[k].put(Math.cos(a)*2.05,.1,Math.sin(a)*2.05,rnd(1,1.5),pick(BLOOM));}}
   /* ---------- たまご ---------- */
   const paint=createPaint(renderer),em=eggMaterial(paint.texture),shell=new T.Mesh(eggGeo(),em),egg=new T.Group();em.userData.u.px.value.copy(paint.px);egg.add(shell);egg.scale.setScalar(ES);egg.position.y=BASE+EH*ES-.18;scene.add(egg);
@@ -62,7 +63,7 @@ export default async function(){
   /* ---------- 進み具合 ---------- */
   let state='menu',cid=0,fire=false,cool=0,fever=0,heat=0,tune=null,yaw=0,yawV=0,pitch=0,nozzle=1,recoil=0,nextBal=3,shown=-1,drip=0,drag=null,sel=null,finish=0,demo=0,milestone=0,revealT=0,saved=null,zoom=1;
   const shower=spray(),aim=new T.Vector2(0,.3),aimS=new T.Vector2(0,.3),ray=new T.Raycaster(),target=new T.Vector3(0,4,2),stickers=[];
-  const NOZ=[['ほそい',.6,.03,1],['ふつう',1,.42,2],['ドバッ',1.55,1.1,3]];
+  const NOZ=[['ほそい',.6,.03,2],['ふつう',1,.42,3],['ドバッ',1.55,1.1,3]];
   /* ---------- 画面の部品 ---------- */
   const hud=topBar({title:'たまごの絵つけ'});hud.innerHTML='<div class="meter"><b>カラフルど</b><span>0<small>%</small></span><div class="gauge"><s></s></div></div>';const pct=hud.querySelector('span'),bar=hud.querySelector('.gauge s');
   const pal=el('div','pal',PAINTS.map(([n,c],i)=>`<button data-i="${i}" aria-label="${n}" style="--c:#${c.toString(16).padStart(6,'0')}"><i></i></button>`).join(''));
@@ -77,7 +78,7 @@ export default async function(){
   /* ---------- 撃つ ---------- */
   const inv=new T.Matrix4(),muzzle=o=>o.set(0,.02,.74).applyMatrix4(gun.matrixWorld);
   const hue=t=>C.setHSL((t%1+1)%1,.95,.62).getHex(),rainbow=()=>{const h=(now()*.9+rnd(.12))%1;return [hue(h),h*6.99|0];};
-  function shoot(){const [,k,sp,n]=NOZ[nozzle];muzzle(v2);for(let i=0;i<n+(fever>0?2:0);i++){let c=PAINTS[cid][1],id=cid;if(fever>0)[c,id]=rainbow();v.copy(target).sub(v2);const t=v.length()/SPEED;v.multiplyScalar(1/t);v.y+=GRAV*t/2;const w=(sp+(fever>0?.9:0))*2.1;v.x+=rnd(-w,w);v.y+=rnd(-w,w);v.multiplyScalar(rnd(.96,1.04));v3.copy(v2).addScaledVector(v,rnd(.02));drop(v3,v,rnd(.075,.135)*k,c,id,1);}
+  function shoot(){const [,k,sp,n]=NOZ[nozzle];muzzle(v2);for(let i=0;i<n+(fever>0?2:0);i++){let c=PAINTS[cid][1],id=cid;if(fever>0)[c,id]=rainbow();v.copy(target).sub(v2);const t=v.length()/SPEED;v.multiplyScalar(1/t);v.y+=GRAV*t/2;const w=(sp+(fever>0?.9:0))*2.1;v.x+=rnd(-w,w);v.y+=rnd(-w,w);v.multiplyScalar(rnd(.96,1.04));v3.copy(v2).addScaledVector(v,rnd(.02));drop(v3,v,rnd(.085,.155)*k,c,id,1);}
     if(Math.random()<.4){drop(v2,v3.copy(v).multiplyScalar(.12).add(S.set(rnd(-1.4,1.4),rnd(0,2.4),rnd(-1,1))),rnd(.025,.06),fever>0?hue(now()):PAINTS[cid][1],cid,0,.6);}}
   function hit(d,q){ // たまごに あたった
     ontoEgg(q);const k=NOZ[nozzle][1],r=d.r*(d.kind===2?1.0:rnd(.55,.85));paint.splat(q,d.c,clamp(r,.022,.2),{spike:d.kind===2?1.2:.75+.35*k,force:1,id:d.id});
@@ -134,13 +135,13 @@ export default async function(){
   cv.addEventListener('wheel',e=>{if(state==='deco'&&sel){const d=sel.userData.d;d.s=clamp(d.s*(1-e.deltaY*.001),.055,.42);sel.userData.shape();}},{passive:true});
   /* ---------- 場面 ---------- */
   function play(){state='spray';show(pal,true);show(side,true);show(hud.firstChild,true);tune?.stop();tune=playTune('paint');hint('たまごを ゆびで なぞってね！<br>はしっこを ねらうと くるっと まわるよ',4200);}
-  function toDeco(){state='deco';fire=false;fever=0;show(pal,false);show(side,false);show(next,false);show(feverBar,false);show(hud.firstChild,false);tune?.stop(.8);tune=playTune('deco');shower.set(0);fill(0);show(tray,true);show(done,true);em.userData.u.glow.value=.35;sfx('shine');sparks.burst(v.copy(egg.position).setZ(3),40,{speed:7,size:.7});pitch=0;hint('シールを タップか うえに ひっぱってね<br>たまごは なぞると くるくる まわるよ',4600);}
+  function toDeco(){state='deco';root.classList.add('deco');fire=false;fever=0;show(pal,false);show(side,false);show(next,false);show(feverBar,false);show(hud.firstChild,false);tune?.stop(.8);tune=playTune('deco');shower.set(0);fill(0);show(tray,true);show(done,true);em.userData.u.glow.value=.35;sfx('shine');sparks.burst(v.copy(egg.position).setZ(3),40,{speed:7,size:.7});pitch=0;hint('シールを タップか うえに ひっぱってね<br>たまごは なぞると くるくる まわるよ',4600);}
   const tone=()=>{const t=paint.tally(),L=Object.entries(t).sort((a,b)=>b[1]-a[1]);return L;};
   function naming(){const L=tone(),used=[...new Set(stickers.filter(m=>m.userData.d.k!==undefined).map(m=>m.userData.d.k))],count={};stickers.forEach(m=>{const k=m.userData.d.k;if(k!==undefined)count[k]=(count[k]??0)+1;});const topS=Object.entries(count).sort((a,b)=>b[1]-a[1])[0]?.[0];
     const mix={'0':'いちごみるく','1':'みかんゼリー','2':'レモンケーキ','3':'わかばの はら','4':'はれた おそら','5':'ブルーベリー','6':'すみれの ゆめ','7':'ミルクの くも','0-6':'ゆうやけ すみれ','0-2':'ピーチソーダ','2-3':'なのはな ばたけ','3-4':'はるの こみち','4-6':'よあけの おそら','0-4':'わたあめ','1-2':'おひさま','4-5':'うみの ソーダ','5-6':'ほしぞら','0-7':'さくらもち','0-1':'トロピカル','0-3':'チューリップ','4-7':'わたぐも'};
     const a=L[0]?.[0],b=L[1]&&L[1][1]>L[0][1]*.45?L[1][0]:null;let n=L.length>=5&&L[4][1]>.05?pick(['レインボーフェス','にじいろ カーニバル']):b!==null?(mix[[a,b].map(Number).sort().join('-')]??mix[a]):mix[a]??'まっしろ';if(topS!==undefined&&Math.random()<.75)n+='と '+STICKERS[topS][1];return n+'の たまご';}
   async function reveal(){
-    state='reveal';select(null);show(tray,false);show(done,false);tune?.stop(.5);yawV=0;revealT=0;rays.visible=true;sfx('gust');stickers.forEach(m=>{m.userData.anim=undefined;lift(m,0);});
+    state='reveal';root.classList.remove('deco');select(null);show(tray,false);show(done,false);tune?.stop(.5);yawV=0;revealT=0;rays.visible=true;sfx('gust');stickers.forEach(m=>{m.userData.anim=undefined;lift(m,0);});
     const name=naming();const blob=await bakeEgg(renderer,paint,stickers.length?bakeScene(stickers):null),id=Date.now(),tally=paint.tally();saved={id,name,finish,tally,date:new Date().toISOString().slice(0,10),stickers:stickers.length,tex:blob};let kept=true;try{await eggs.put(saved);save.set({eggs:(save.get().eggs??0)+1,lastEgg:id});}catch(e){console.warn(e);kept=false;}
     await wait(900);sfx('win');sfx('sploosh',1.4);tune=playTune('sky');stage.kick(.12);for(const x of [-3,0,3])petals.pop(v.set(x,1.5,2.5),75,{speed:7,up:13,size:.2,life:6});sparks.burst(egg.position,110,{speed:13,size:1,life:1.5});toast(name,'gold name');for(let i=0;i<170;i++){const a=rnd(7),d=rnd(3.4,9.5);later(d*.13,()=>{const x=Math.cos(a)*d,z=Math.sin(a)*d*.8;if(z<4.5)flower(x,z,pick(BLOOM),wind.t.value,rnd(1,1.6));});}
     await wait(3000);if(state!=='reveal')return;const c=el('div','sheet result egg',`<h1>${name}</h1><p>${kept?'たまごの たなに かざったよ！':'この まどでは ほぞんが できないみたい。しゃしんで のこしてね'}</p><button class="big again">もうひとつ つくる</button><div class="two"><button class="sub pic">しゃしん</button><button class="sub go">${kept?'たなを みる':'もどる'}</button></div>`);root.append(c);requestAnimationFrame(()=>c.classList.add('on'));
@@ -190,10 +191,10 @@ export default async function(){
     // シールの うごき
     for(const m of stickers){const q=m.userData;if(q.anim===undefined)continue;q.anim+=dt;const a=clamp(q.anim/.34);q.peel=(1-a)*(1-a)*Math.max(q.peel,.0001)*(a<1?1:0);q.pop=1+(.28*(1-a)+.1*Math.sin(a*Math.PI*2)*(1-a));if(a>=1){q.anim=undefined;q.peel=0;q.pop=1;}q.shape();}
     if(sel&&state==='deco'){const [x,y]=mid(sel),d=sel.userData.d,r=clamp(d.s*ES*innerHeight/(2*Math.tan(camera.fov*Math.PI/360)*camera.position.distanceTo(egg.position))*1.12,34,innerWidth*.42);box.style.transform=`translate(${x}px,${y}px)`;box.style.setProperty('--r',(d.b===undefined?r:Math.min(innerWidth*.4,150))+'px');}
-    rays.material.uniforms.t.value=t;rays.material.uniforms.k.value=damp(rays.material.uniforms.k.value,state==='reveal'?.62:0,2,dt);rays.position.y=egg.position.y;rays.lookAt(camera.position);
+    rays.material.uniforms.t.value=t;rays.material.uniforms.k.value=damp(rays.material.uniforms.k.value,state==='reveal'?.4:0,2,dt);rays.position.y=egg.position.y;rays.lookAt(camera.position);
     // ピヨ
     const px=P?-1.05:-2.6,pz=P?6.1:5.6;if(state==='reveal'){me.root.position.x=damp(me.root.position.x,P?-1.75:-3.4,3,dt);me.root.position.z=damp(me.root.position.z,3.5,3,dt);me.root.rotation.y=damp(me.root.rotation.y,.35,4,dt);me.cheer(dt);gun.visible=false;}
-    else if(state==='deco'){me.root.position.x=damp(me.root.position.x,P?-2.9:-4,3,dt);me.root.position.z=damp(me.root.position.z,1.9,3,dt);me.root.rotation.y=damp(me.root.rotation.y,.95,4,dt);me.idle(dt);gun.visible=false;}
+    else if(state==='deco'){me.root.position.x=damp(me.root.position.x,P?-2.55:-4,3,dt);me.root.position.z=damp(me.root.position.z,1.9,3,dt);me.root.rotation.y=damp(me.root.rotation.y,.95,4,dt);me.idle(dt);gun.visible=false;}
     else{gun.visible=true;me.root.position.set(px,0,pz);if(state==='menu'){me.root.rotation.y=.35;me.idle(dt);me.wings(.1,.55+.2*Math.sin(t*6));gun.position.set(px+.95,.55,pz+.35);gun.rotation.set(-.25,.9,0);gun.scale.setScalar(1.2);}
       else{const o=v.set(px,.9,pz),d=v2.copy(target).sub(o).normalize(),y=Math.atan2(d.x,d.z),cur=me.root.rotation.y;let e=y-cur;e-=Math.round(e/6.2832)*6.2832;me.root.rotation.y=cur+e*(1-Math.exp(-12*dt));gun.position.set(px+Math.sin(y)*.74+Math.cos(y)*-.34,.95+d.y*.25-recoil*.03,pz+Math.cos(y)*.74+.34*Math.sin(y)+recoil*.1);gun.lookAt(v3.copy(gun.position).add(d));gun.scale.setScalar(1.3+.04*recoil);me.t+=dt;me.wings(.32,.32,1.15+d.y*.4);me.head(-d.y*.3,0,Math.sin(me.t*3)*.04);me.squash(.02*Math.sin(me.t*7)+recoil*.05);}}
     // カメラ

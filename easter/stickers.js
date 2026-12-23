@@ -38,7 +38,7 @@ const ART={
   heart(P){P(k=>heart(k,0,4,74),'#f4638c',{lift:235});P.shine(-40,-32,15,9);P.shine(-56,-10,5,5);},
   star(P){P(k=>star(k,0,6,94,50),'#ffd24f',{lift:235});P.shine(-22,-24,14,7);P.dot(-16,8,5.5,'#7a4a2a',{shade:0});P.dot(16,8,5.500,'#7a4a2a',{shade:0});P.line(k=>k.arc(0,14,9,.3,2.84),4,'#7a4a2a');for(const k of [-1,1])P.oval(k*30,20,8,5,0,'#ffa98c',{shade:0});},
   butterfly(P){for(const k of [-1,1]){P(q=>{q.moveTo(k*4,0);q.bezierCurveTo(k*20,-80,k*92,-92,k*92,-44);q.bezierCurveTo(k*92,-8,k*48,8,k*4,6);q.closePath();},'#b79cf0',{box:[k>0?0:-92,-88,92,96]});P(q=>{q.moveTo(k*4,6);q.bezierCurveTo(k*48,6,k*78,26,k*66,56);q.bezierCurveTo(k*54,82,k*14,60,k*4,6);q.closePath();},'#f7a9d0',{box:[k>0?0:-78,6,78,72]});P.oval(k*60,-46,15,12,0,'#fff3b8',{lift:235});P.oval(k*42,42,10,9,0,'#fff3b8',{lift:235});P.line(q=>{q.moveTo(k*3,-34);q.quadraticCurveTo(k*8,-66,k*24,-72);},4.5,'#7b5a48');P.dot(k*24,-73,6,'#7b5a48');}P.oval(0,4,9,42,0,'#8a6650',{lift:250});},
-  clover(P){P.line(k=>{k.moveTo(2,8);k.quadraticCurveTo(14,56,36,86);},10,'#5da24c',170);for(let i=0;i<4;i++)P.at(0,-6,i/4*TAU+Math.PI/4,.52,()=>{P(k=>heart(k,0,-68,-66),'#7cc862',{box:[-90,-150,180,150]});P.line(k=>{k.moveTo(0,-10);k.lineTo(0,-92);},6,'#a8e08c',235);});},
+  clover(P){P.line(k=>{k.moveTo(2,8);k.quadraticCurveTo(14,56,36,86);},10,'#5da24c',170);for(let i=0;i<4;i++)P.at(0,-6,i/4*TAU+Math.PI/4,.52,()=>{P(k=>heart(k,0,-70,70),'#7cc862',{box:[-90,-150,180,150]});P.line(k=>{k.moveTo(0,-14);k.lineTo(0,-96);},7,'#a8e08c',235);});},
   berry(P){P(k=>{k.moveTo(0,90);k.bezierCurveTo(-46,72,-82,4,-66,-30);k.bezierCurveTo(-52,-58,-14,-56,0,-46);k.bezierCurveTo(14,-56,52,-58,66,-30);k.bezierCurveTo(82,4,46,72,0,90);k.closePath();},'#f0385a',{lift:230});for(const [u,v] of [[-38,-14],[-12,-22],[16,-20],[42,-12],[-28,16],[0,8],[28,16],[-14,42],[14,42],[0,66]])P.oval(u,v,4,6.5,0,'#ffe08a',{lift:200,shade:0});for(let i=0;i<5;i++)P.at(0,-48,-Math.PI/2+(i-2)*.72,1,()=>P(k=>leaf(k,44,17),'#74c05a',{lift:250}));P.shine(-46,0,6,16,.3,.7);},
   carrot(P){for(const a of [-2,-1.57,-1.14])P.at(0,-34,a,1,()=>P(k=>leaf(k,64,19),'#78c55e',{lift:200}));P(k=>{k.moveTo(0,94);k.bezierCurveTo(-30,60,-52,-14,-36,-34);k.bezierCurveTo(-22,-50,22,-50,36,-34);k.bezierCurveTo(52,-14,30,60,0,94);k.closePath();},'#ff9d4a',{lift:230});for(const [u,v,w] of [[-28,-8,20],[14,8,22],[-20,30,16],[6,50,12]])P.line(k=>{k.moveTo(u,v);k.quadraticCurveTo(u+w*.5,v+4,u+w,v);},4.500,'#ea7f2c',190);P.shine(-20,-24,10,5);},
   piyo(P){const c={foot:'#ff9a3a',body:'#ffd84a',head:'#ffe15e',eye:'#3a241c',beak:'#ff9632',wing:'#ffcb33',ribbon:'#f58aa8',knot:'#e8658c',heart:'#f4638c'},l={head:235,eye:250,beak:255,wing:230,body:190,foot:160,ribbon:245,knot:255,heart:240},bx=P.h;
@@ -71,7 +71,7 @@ export function stickerAtlas(){
   STICKERS.forEach(([id],i)=>{const [a,ax]=cv(CELL,CELL),[b,bx]=cv(CELL,CELL),[w,wx]=cv(CELL,CELL);for(const q of [ax,bx]){q.translate(CELL/2,CELL/2);q.scale(1.02,1.02);}ART[id](pen(ax,bx));
     // 白い ふちどり
     const ring=(ctx,src,r,k)=>{for(let j=0;j<28;j++){const t=j/28*TAU;ctx.drawImage(src,Math.cos(t)*r,Math.sin(t)*r);}ctx.globalCompositeOperation='source-in';ctx.fillStyle=k;ctx.fillRect(0,0,CELL,CELL);ctx.globalCompositeOperation='source-over';};
-    ring(wx,a,10,'#fffdf8');wx.drawImage(a,0,0);const X=i%NX*CELL,Y=(i/NX|0)*CELL;x.drawImage(w,X,Y);
+    ring(wx,a,10,'#fffdf8');wx.drawImage(a,0,0);{const [sh,sx]=cv(CELL,CELL);ring(sx,a,10,'#6b4a3a');wx.globalCompositeOperation='destination-over';for(let j=0;j<4;j++){wx.globalAlpha=.075;for(let q=0;q<8;q++){const t=q/8*TAU;wx.drawImage(sh,Math.cos(t)*(1+j*1.5),Math.sin(t)*(1+j*1.5)+2.5);}}wx.globalAlpha=1;wx.globalCompositeOperation='source-over';}const X=i%NX*CELL,Y=(i/NX|0)*CELL;x.drawImage(w,X,Y);
     const [d,dx]=cv(CELL,CELL);ring(dx,a,10,'rgb(96,96,96)');dx.drawImage(b,0,0);z.drawImage(d,X/2,Y/2,CELL/2,CELL/2);});
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
   return atlas={canvas:c,map,normal:new T.CanvasTexture(relief(n,z,5.2))};
@@ -96,7 +96,7 @@ export function bandTexture(id){ // よこに くりかえす 帯の絵（512×1
 }
 /* ---------- たまごの丸みに そった かたち ---------- */
 const GN=14,A=new T.Vector3(),N=new T.Vector3(),X=new T.Vector3(),Y=new T.Vector3(),Q=new T.Vector3(),UPV=new T.Vector3(0,1,0);
-const look=(map,normal)=>new T.MeshStandardMaterial({map,normalMap:normal,normalScale:new T.Vector2(1.25,1.25),roughness:.24,envMapIntensity:1.15,transparent:true,alphaTest:.35,polygonOffset:true,polygonOffsetFactor:-2,side:T.DoubleSide,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.1});
+const look=(map,normal)=>new T.MeshStandardMaterial({map,normalMap:normal,normalScale:new T.Vector2(1.25,1.25),roughness:.24,envMapIntensity:1.15,transparent:true,alphaTest:.01,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,side:T.DoubleSide,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.1});
 let mainMat=null;
 export function makeSticker(d){ // d:{k:種類の番号, u,v:場所, s:大きさ, r:向き} / {b:帯の番号, v, s, r}
   const band=d.b!==undefined,nx=band?96:GN,ny=band?5:GN,g=new T.BufferGeometry(),C=(nx+1)*(ny+1),pos=new Float32Array(C*3),nor=new Float32Array(C*3),uv=new Float32Array(C*2),eu=new Float32Array(C*2),ix=[];
@@ -107,14 +107,14 @@ export function makeSticker(d){ // d:{k:種類の番号, u,v:場所, s:大きさ
   mesh.userData.shape=()=>shape(mesh,nx,ny,band);shape(mesh,nx,ny,band);return mesh;
 }
 function shape(mesh,nx,ny,band){
-  const d=mesh.userData.d,g=mesh.geometry,p=g.attributes.position,n=g.attributes.normal,e=g.attributes.eu,peel=mesh.userData.peel,pop=mesh.userData.pop,lift=.0045+.0011*(d.o??0);
+  const d=mesh.userData.d,g=mesh.geometry,p=g.attributes.position,n=g.attributes.normal,e=g.attributes.eu,peel=mesh.userData.peel,pop=mesh.userData.pop,lift=.0042+.00035*Math.min(40,d.o??0);mesh.renderOrder=2+(d.o??0);
   if(!band){eggPoint(d.u,d.v,A);eggNormal(d.u,d.v,N);X.crossVectors(UPV,N);if(X.lengthSq()<1e-6)X.set(1,0,0);X.normalize();Y.crossVectors(N,X);const c=Math.cos(d.r),s=Math.sin(d.r),S=d.s*pop;
     for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const k=j*(nx+1)+i,a=(i/nx*2-1),b=(j/ny*2-1),x=(a*c-b*s)*S,y=(a*s+b*c)*S;Q.copy(A).addScaledVector(X,x).addScaledVector(Y,y);
       // 遠いところほど たまごの うしろへ まきつける
       const l=Math.hypot(x,y);Q.addScaledVector(N,-l*l*.9);ontoEgg(Q);const [u,v]=eggUV(Q);let du=u-d.u;du-=Math.round(du);e.setXY(k,d.u+du,v);eggNormal(u,v,mesh.userData.nn??=new T.Vector3());const q=mesh.userData.nn,h=lift+peel*S*(.18+1.1*Math.pow((a+b+2)/4,2.2));p.setXYZ(k,Q.x+q.x*h,Q.y+q.y*h,Q.z+q.z*h);n.setXYZ(k,q.x,q.y,q.z);}
     g.computeBoundingSphere();
   }else{const y0=(d.v-.5)*1.9*.66,q=mesh.userData.nn??=new T.Vector3(),tilt=Math.sin(d.r)*.32;
-    for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++){const k=j*(nx+1)+i,a=i/nx*TAU,h=(j/ny*2-1)*d.s*.62*pop;Q.set(Math.sin(a)*.5,y0+h+tilt*Math.sin(a)*.5,Math.cos(a)*.5);Q.y=clamp(Q.y,-.64,.64);const yy=Q.y/.66,r=.5*Math.sqrt(1-yy*yy)*(1-.13*yy);Q.x=Math.sin(a)*r;Q.z=Math.cos(a)*r;const v=Math.acos(clamp(-yy,-1,1))/Math.PI;eggNormal(i/nx,v,q);const o=lift+peel*.12;e.setXY(k,i/nx,v);p.setXYZ(k,Q.x+q.x*o,Q.y+q.y*o,Q.z+q.z*o);n.setXYZ(k,q.x,q.y,q.z);}}
+    for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++){const k=j*(nx+1)+i,a=i/nx*TAU,h=(j/ny*2-1)*d.s*.62*pop;Q.set(Math.sin(a)*.5,y0+h+tilt*Math.sin(a)*.5,Math.cos(a)*.5);Q.y=clamp(Q.y,-.64,.64);const yy=Q.y/.66,r=.5*Math.sqrt(1-yy*yy)*(1-.13*yy);Q.x=Math.sin(a)*r;Q.z=Math.cos(a)*r;const v=Math.acos(clamp(-yy,-1,1))/Math.PI;eggNormal(i/nx,v,q);const o=lift+.002+peel*.12;e.setXY(k,i/nx,v);p.setXYZ(k,Q.x+q.x*o,Q.y+q.y*o,Q.z+q.z*o);n.setXYZ(k,q.x,q.y,q.z);}}
   p.needsUpdate=n.needsUpdate=e.needsUpdate=true;
 }
 export function bakeScene(meshes){ // 緯度経度の絵に やきこむための場面

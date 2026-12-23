@@ -22,7 +22,7 @@ export function eggGeo(U=112,V=72){
 /* ---------- たまごの はだ ---------- */
 export const FINISH=[['つやつや',.13,0,0],['パール',.24,1,0],['ラメ',.2,0,1],['マット',.62,0,0]];
 export function eggMaterial(tex,{relief=1,flipH=false}={}){ // flipH: 保存した絵（上半分=色・下半分=厚さ）を読む
-  const m=new T.MeshPhysicalMaterial({color:0xffffff,roughness:.42,envMapIntensity:1.0,sheen:.0}),u={P:{value:tex},px:{value:new T.Vector2(1/2048,1/1024)},rel:{value:relief},gloss:{value:.13},pearl:{value:0},glit:{value:0},time:{value:0},glow:{value:0},wet:{value:1}};
+  const m=new T.MeshPhysicalMaterial({color:0xffffff,roughness:.42,envMapIntensity:.9,clearcoat:1,clearcoatRoughness:.045}),u={P:{value:tex},px:{value:new T.Vector2(1/2048,1/1024)},rel:{value:relief},gloss:{value:.13},pearl:{value:0},glit:{value:0},time:{value:0},glow:{value:0},wet:{value:1}};
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 eU;varying vec3 eT,eB,eP;').replace('#include <begin_vertex>',`#include <begin_vertex>
       eU=uv;eP=position;{float p=uv.x*6.2831853;vec3 t=vec3(cos(p),0.,-sin(p));eT=normalize(normalMatrix*t);eB=normalize(normalMatrix*cross(normal,t));}`);
@@ -38,10 +38,11 @@ export function eggMaterial(tex,{relief=1,flipH=false}={}){ // flipH: 保存し�
       .replace('#include <roughnessmap_fragment>',`float roughnessFactor=mix(.5,gloss,eK*(.75+.25*wet));`)
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       {vec2 d=px*1.15;float r=max(.03,${ER.toFixed(2)}*sin(eU.y*EPI));float a=hh(pt(eU+vec2(d.x,0.)).a)-hh(pt(eU-vec2(d.x,0.)).a),b=hh(pt(eU+vec2(0.,d.y)).a)-hh(pt(eU-vec2(0.,d.y)).a);
-       float fr=clamp(1.-abs(eU.y-.5)*2.1,0.,1.);vec2 g=vec2(a/(2.*d.x*6.2832*r),b/(2.*d.y*1.85))*.0125*rel*smoothstep(0.,.12,fr);g/=1.+length(g)*.45;
+       float fr=clamp(1.-abs(eU.y-.5)*2.1,0.,1.);vec2 g=vec2(a/(2.*d.x*6.2832*r),b/(2.*d.y*1.85))*.0125*rel*smoothstep(0.,.12,fr);g*=smoothstep(.12,.6,dot(normalize(vViewPosition),normal));g/=1.+length(g)*.45;
        float sh=(n21(eU*vec2(150.,95.))-.5)*.05*(1.-eK);normal=normalize(normal-normalize(eT)*(g.x+sh)-normalize(eB)*(g.y+sh));}`)
+      .replace('#include <clearcoat_normal_fragment_maps>','clearcoatNormal=normalize(mix(nonPerturbedNormal,normal,.4));').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.clearcoat*=eK*smoothstep(.62,.2,gloss);')
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-      {vec3 V=normalize(vViewPosition);float f=1.-max(0.,dot(V,normal));totalEmissiveRadiance+=diffuseColor.rgb*(.07+.16*f*f)+diffuseColor.rgb*glow;
+      {diffuseColor.rgb*=mix(vec3(.70,.60,.58),vec3(1.),smoothstep(-.66,-.30,eP.y+.05));vec3 V=normalize(vViewPosition);float f=1.-max(0.,dot(V,normal));totalEmissiveRadiance+=diffuseColor.rgb*(.03+.15*f*f)+diffuseColor.rgb*glow;
        if(pearl>.001){float w=f*2.6+eP.y*1.7+dot(normal,vec3(.6,.3,.1))*1.5;vec3 ir=.5+.5*cos(6.2832*(w+vec3(0.,.33,.67)));totalEmissiveRadiance+=ir*pearl*(.09+.24*f);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.8+ir*.25,pearl*.45);}
        if(glit>.001){vec2 g=eU*vec2(300.*max(.12,sin(eU.y*EPI)),185.);g.x=eU.x*floor(300.*max(.12,sin(floor(eU.y*185.)/185.*EPI)));vec2 c=floor(g),q=fract(g)-.5;float r=h21(c),k=smoothstep(.45,.2,length(q+vec2(h21(c+7.)-.5,h21(c+3.)-.5)*.4));
          vec3 gn=normalize(vec3(h21(c+11.)-.5,h21(c+17.)-.5,.55));float tw=pow(max(0.,dot(normalize(V+normalize(vec3(-.4,.7,.5))),normalize(normal+eT*gn.x*1.3+eB*gn.y*1.3))),46.);

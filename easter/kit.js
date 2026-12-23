@@ -6,8 +6,8 @@ const {T}=K;
 export const SPRING={pink:0xf79bb6,rose:0xee6d95,yellow:0xffd45e,leaf:0x9ccf7a,grass:0x86c46a,lilac:0xb9a2e6,sky:0x8fd3f2,cream:0xfff6e6,peach:0xffb996,mint:0x9be0c8,straw:0xdca765,ribbon:0xf6a3b7};
 /* ---------- 画面: 春の光。色が くすまない トーン ---------- */
 export function springStage(o={}){
-  const s=K.createStage({fov:46,far:600,exposure:1.0,...o});s.renderer.toneMapping=T.NeutralToneMapping;
-  s.scene.environment=springBox(s.renderer);s.scene.environmentIntensity=o.env??.62;return s;
+  const s=K.createStage({fov:46,far:600,exposure:1.04,...o});s.camera.near=.3;s.camera.updateProjectionMatrix();s.renderer.toneMapping=T.NeutralToneMapping;
+  s.scene.environment=springBox(s.renderer);s.scene.environmentIntensity=o.env??.55;return s;
 }
 // うつりこみ: 青空・白い雲・若草の じめん・大きな太陽の窓
 function springBox(renderer){
