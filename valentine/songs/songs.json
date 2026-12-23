@@ -61,15 +61,28 @@
   "dance": true
  },
  {
-  "id": "D1",
-  "name": "D1 いちご",
+  "id": "D5",
+  "name": "D5 いちご",
   "use": "dance",
-  "file": "D1.mp3",
-  "chart": "D1.json",
+  "file": "D5.mp3",
+  "chart": "D5.json",
   "title": "いちごの ロックンロール",
-  "mood": "ノリノリ ころころ",
+  "mood": "ギターばん・アニメふう",
   "icon": "berry",
   "color": "#f2707c",
+  "level": 3,
+  "dance": true
+ },
+ {
+  "id": "D9",
+  "name": "D9 いちご",
+  "use": "dance",
+  "file": "D9.mp3",
+  "chart": "D9.json",
+  "title": "いちごの ロックンロール",
+  "mood": "ラッパばん・スウィング",
+  "icon": "berry",
+  "color": "#f29a4e",
   "level": 3,
   "dance": true
  },
