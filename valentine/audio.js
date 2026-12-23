@@ -28,6 +28,10 @@ function hiss(t,d,v,type='bandpass',f=1500,to=null,q=1,dest=sfxG){
 export function piyo(t,p=1,v=.16,dest=sfxG){osc('sine',2100*p,t,.055,v,{to:2900*p,dest});osc('sine',2750*p,t+.05,.11,v*1.1,{to:1750*p,dest});osc('triangle',1380*p,t+.05,.09,v*.3,{to:900*p,dest});}
 /* ---------- リズムダンスで 曲に かさねる音（高さは midi の番号、t は ctx の時刻） ---------- */
 export function bell(m,t,v=.2,dest=sfxG){if(!ctx)return;t=Math.max(t,ctx.currentTime+.003);const f=hz(m);osc('sine',f,t,.5,v,{dest,a:.003});osc('sine',f*2,t,.28,v*.4,{dest,a:.002});osc('sine',f*5.4,t,.07,v*.16,{dest,a:.001});}
+// おしている間 のびる音。もどり値の関数で とめる
+export function hold(m,t,v=.1){if(!ctx)return ()=>{};t=Math.max(t,ctx.currentTime+.003);const g=ctx.createGain(),o=[['triangle',1,1],['sine',2,.45],['sine',3,.12]].map(([k,x,a])=>{const n=ctx.createOscillator(),q=ctx.createGain();n.type=k;n.frequency.value=hz(m)*x;q.gain.value=a;n.connect(q).connect(g);return n;}),lfo=ctx.createOscillator(),lg=ctx.createGain();
+  lfo.frequency.value=5.2;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(9,t+.5);lfo.connect(lg);o.forEach(n=>lg.connect(n.detune));g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.05);g.connect(sfxG);[...o,lfo].forEach(n=>n.start(t));let end=false;
+  return ()=>{if(end)return;end=true;const e=Math.max(t+.06,ctx.currentTime);g.gain.setTargetAtTime(0,e,.05);[...o,lfo].forEach(n=>n.stop(e+.4));};}
 export function clap(t,v=.2,dest=musicG){for(const d of [0,.011,.023])hiss(t+d,d>.02?.13:.02,v,'bandpass',1500,null,.9,dest);}
 export function shaker(t,v=.05,dest=musicG){hiss(t,.045,v,'highpass',6500,null,.7,dest);}
 export function pad(ms,t,d,v=.05,dest=musicG){for(const m of ms){osc('sawtooth',hz(m),t,d,v,{dest,a:.02,lp:1500});osc('triangle',hz(m+12),t,d,v*.7,{dest,a:.02});}}

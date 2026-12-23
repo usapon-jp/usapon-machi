@@ -74,11 +74,11 @@
   "dance": true
  },
  {
-  "id": "E2",
-  "name": "E2 マカロン",
+  "id": "E1",
+  "name": "E1 マカロン",
   "use": "dance",
-  "file": "E2.mp3",
-  "chart": "E2.json",
+  "file": "E1.mp3",
+  "chart": "E1.json",
   "title": "マカロン・ディスコ",
   "mood": "くるくる おしゃれ",
   "icon": "macaron",
