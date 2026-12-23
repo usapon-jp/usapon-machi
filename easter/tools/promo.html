@@ -1,8 +1,8 @@
-<!doctype html><meta charset=utf-8><script type="importmap">{"imports":{"three":"../../vendor/three.module.js"}}</script><style>body{margin:0;overflow:hidden}
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"../../vendor/three.module.js"}}</script><style>body{margin:0;overflow:hidden}
 #t{position:fixed;left:0;right:0;bottom:12px;text-align:center;font-family:"Hiragino Maru Gothic ProN";font-weight:900;display:none}
 #r{display:inline-block;position:relative;z-index:1;background:linear-gradient(#ff9dbd,#f0709a);border-radius:22px;padding:19px 46px 22px;color:#fffdf6;font-size:70px;line-height:1.1;-webkit-text-stroke:11px #c84573;paint-order:stroke fill;outline:4px dotted #ffe9b8;outline-offset:-13px;box-shadow:0 7px 14px #7a3b5340}
 #p{display:inline-block;position:relative;z-index:2;margin-top:-13px;background:#fffaf0;border:5px solid #f3bf4e;border-radius:40px;padding:7px 34px 9px;color:#a2502f;font-size:35px}</style>
-<body><canvas id=view></canvas><div id=ui></div><div id=t><div id=r>うさぽん村のイースター</div><br><div id=p></div></div><script type=module>
+</head><body><canvas id=view></canvas><div id=ui></div><div id=t><div id=r>うさぽん村のイースター</div><br><div id=p></div></div><script type=module>
 import {T,springStage,springSky,makePiyo,mat,thing,load,rnd,SPRING} from '../kit.js';import {putOn} from '../outfits.js';import {EGGS,patternEgg} from '../patterns.js';import {planting,plantMat,tuftGeo,FLOWER,BLOOM,blossomTree,wind,ribbonBow} from '../garden.js';import {pastelCastle} from '../castle.js';
 let q=9;Math.random=()=>{q=(q*16807)%2147483647;return q/2147483647;};
 const Q=new URLSearchParams(location.search),icon=Q.has('icon'),st=springStage({fov:icon?24:30}),{scene,camera,renderer}=st,W=icon?1024:1200,H=icon?1024:630;renderer.setPixelRatio(1);renderer.setSize(W,H,false);camera.aspect=W/H;camera.fov=icon?24:30;camera.updateProjectionMatrix();

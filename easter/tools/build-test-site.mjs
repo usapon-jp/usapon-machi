@@ -15,7 +15,7 @@ if(existsSync(out)&&!existsSync(join(out,'.usapon-test-site'))&&(await readdir(o
 const skip=new Set(['.git','docs','winter-test','2025','2026','trial-games','tools','.github','CNAME']);
 await mkdir(out,{recursive:true});
 for(const name of await readdir(out))if(name!=='.git')await rm(join(out,name),{recursive:true});
-for(const name of await readdir(root))if(!skip.has(name))await cp(join(root,name),join(out,name),{recursive:true,filter:p=>!/\.(DS_Store|test\.mjs)$/.test(p)});
+for(const name of await readdir(root))if(!skip.has(name))await cp(join(root,name),join(out,name),{recursive:true,filter:p=>!/\.(DS_Store|test\.mjs)$|easter\/tools$/.test(p)});
 
 // 保存の名前を お正月の テストページと 分ける
 const area=join(out,'shared/test-area.js');await writeFile(area,(await readFile(area,'utf8')).replace("'test-shogatsu:'","'test-easter:'"));
