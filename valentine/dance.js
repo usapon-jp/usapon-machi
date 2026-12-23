@@ -147,7 +147,9 @@ export default async function(){
   async function finish(){
     state='end';play_?.stop(.8);save.set({tapAdj:+adj.toFixed(3)});const total=notes.length,rate=ok/total,win=score>=rival,s=save.get(),bests={...(s.songBest??{})};if(song)bests[song.id]=Math.max(bests[song.id]??0,Math.round(score/(total*3)*100));save.set({songBest:bests,danceBest:Math.max(s.danceBest??0,score),danceLost:win?0:(s.danceLost??0)+1});
     if(win){for(let i=0;i<5;i++)setTimeout(()=>conf.pop(new T.Vector3(rnd(-4,4),1,1),60,{speed:8,up:13,size:.15}),i*260);}
-    await wait(2100);const r=await result({win,game:'dance',title:win?(rate>.93?'パーフェクト ダンス！':'ピヨの かち！'):'もうちょっと！',text:win?'マカロン「すっごい ノリノリ！ チョコ、あげるっ♪」':'マカロン「サビから いっしょに とぼうよ！」',score:`${score}<small> てん　／　マカロン ${rival} てん</small>`,line:`<p>さいこう ${hits[0]}・いいね ${hits[1]}・みおくり ${total-ok}／さいだい ${best} れんぞく</p>`});if(r==='again')play();
+    await wait(2100);const res=result({win,game:'dance',title:win?(rate>.93?'パーフェクト ダンス！':'ピヨの かち！'):'もうちょっと！',text:win?'マカロン「すっごい ノリノリ！ チョコ、あげるっ♪」':'マカロン「サビから いっしょに とぼうよ！」',score:`${score}<small> てん　／　マカロン ${rival} てん</small>`,line:`<p>さいこう ${hits[0]}・いいね ${hits[1]}・みおくり ${total-ok}／さいだい ${best} れんぞく</p>`});
+    if(songs.length>1){const b=el('button','sub other','ほかの きょく');b.onclick=()=>{sfx('tap');location.reload();};root.querySelector('.result .row').append(b);} // えらぶ画面へ（えらんだ曲は おぼえている）
+    if(await res==='again')play();
   }
   /* カメラワーク: 4拍か8拍ごとに 切りかえ。p=その間の すすみ 0..1 */
   const CAMS=[
