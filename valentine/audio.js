@@ -101,6 +101,6 @@ export function playTune(name,{gain=1}={}){
 }
 export async function playFile(url){
   audio.wake();const buf=await fetch(url).then(r=>{if(!r.ok)throw new Error(url);return r.arrayBuffer();}).then(b=>ctx.decodeAudioData(b));
-  return {duration:buf.duration,buffer:buf,play(delay=.1){const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buf;g.gain.value=.9;s.connect(g);g.connect(musicG);const t0=ctx.currentTime+delay;s.start(t0);
+  return {duration:buf.duration,buffer:buf,play(delay=.1,from=0){const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buf;g.gain.value=.9;s.connect(g);g.connect(musicG);const at=ctx.currentTime+delay,t0=at-from;s.start(at,from); // from=とちゅうから
     return {time:()=>ctx.currentTime-t0,start:t0,stop(f=.3){g.gain.setTargetAtTime(0,ctx.currentTime,f/3);s.stop(ctx.currentTime+f+.2);}};}};
 }
