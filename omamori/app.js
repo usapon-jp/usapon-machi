@@ -1,5 +1,6 @@
 // お守り屋さんの画面。保存は shared/omamori-store.js を通す。作品の形は おはぎ手帳の 01_共通仕様.md の 4。
 import {newId,listWorks,getWork,saveWork,removeWork} from '../shared/omamori-store.js';
+import {save,send,canSend,viaShare} from '../shared/save-picture.js';
 import {COLORS,PATTERNS,STAMPS,WORDS,PLATES,DECOS,byId,titleOf} from './parts.js';
 import {W,H,TOP,loadPictures,drawCharm,drawImage,drawLayer,sizeOf,imageBlob,giftBlob} from './draw.js';
 
@@ -10,7 +11,7 @@ const copy=value=>JSON.parse(JSON.stringify(value));
 let design=blank(),workId=null,selected=-1,past=[],tab='stamp',scale=1,left=0,top=0;
 
 let toastTimer;
-function toast(text){$('toast').textContent=text;$('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('on'),2200);}
+function toast(text){$('toast').textContent=text;$('toast').hidePopover?.();$('toast').showPopover?.();$('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('on'),2200);}
 function keep(){try{localStorage.setItem(DRAFT,JSON.stringify({workId,design}));}catch{/* 下書きが残らないだけ */}}
 // 変える前に呼ぶ
 function remember(){past.push(copy(design));if(past.length>40)past.shift();}
@@ -194,15 +195,14 @@ $('done').onclick=async()=>{
   }catch(error){console.error(error);toast('しまえませんでした。もういちど ためしてね');}
   $('done').disabled=false;
 };
-async function take(from){
-  try{
-    const file=new File([await giftBlob(from)],'usapon-omamori.png',{type:'image/png'});
-    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return;}
-    const link=document.createElement('a');link.href=URL.createObjectURL(file);link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),4000);
-    toast('画像を ほぞんしました');
-  }catch(error){if(error.name!=='AbortError'){console.error(error);toast('画像を 出せませんでした');}}
+const giftFile=async from=>new File([await giftBlob(from)],'usapon-omamori.png',{type:'image/png'});
+async function take(from,way=save){
+  try{const text=await way(await giftFile(from));if(typeof text==='string'&&text)toast(text);}
+  catch(error){console.error(error);toast('画像を 出せませんでした。もういちど ためしてね');}
 }
 $('take').onclick=()=>take(design);
+$('send').hidden=!canSend;$('send').onclick=()=>take(design,send);
+$('take-hint').hidden=!viaShare;
 $('again').onclick=()=>$('finish').close();
 function start(next,id=null){design=next;workId=id;selected=-1;past=[];show();}
 $('fresh').onclick=()=>{$('finish').close();start(blank());};
@@ -219,7 +219,7 @@ async function renderWorks(){
       if(!sure){sure=true;drop.textContent='ほんとうに けす';return;}
       await removeWork(work.id);if(workId===work.id){workId=null;keep();}count();renderWorks();
     });
-    if(work.design)actions.append(button('','なおす',()=>{$('works').close();start(copy(work.design),work.id);}),button('','画像でもらう',()=>take(work.design)));
+    if(work.design)actions.append(button('','なおす',()=>{$('works').close();start(copy(work.design),work.id);}),button('','画像を保存',()=>take(work.design)));
     actions.append(goods,drop);side.append(title,actions);card.append(canvas,side);return card;
   }));
   if(!works.length){const p=document.createElement('p');p.className='note';p.textContent='まだ ありません。「できあがり」を おすと ここに しまわれます。';list.append(p);}

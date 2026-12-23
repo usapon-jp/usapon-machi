@@ -1,6 +1,6 @@
 # お守り屋さん（omamori/）
 
-ひとりで動く編集画面です。村がなくても試せます。読むのは `../shared/omamori-store.js` だけ。
+ひとりで動く編集画面です。村がなくても試せます。読むのは `../shared/omamori-store.js`（保管）と `../shared/save-picture.js`（画像の保存・送る）だけ。
 
 - `parts.js` … スタンプ・言葉・白いもよう・板の色の一覧（増やす時はここ）
 - `draw.js` … 絵。画面と保存画像で同じものを使う。外形と穴は SUZURI の型紙に合わせてある

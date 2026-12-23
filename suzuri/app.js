@@ -1,6 +1,7 @@
 // お守りをグッズにする画面。使うのは作品の design・image・title（おはぎ手帳の 01_共通仕様.md の 4）。
 import {getWork} from '../shared/omamori-store.js';
 import {W,H,TOP,drawCharm} from '../omamori/draw.js';
+import {save,viaShare} from '../shared/save-picture.js';
 import {ITEM,PRICE,VARIANTS} from './goods.js';
 import {madeBefore,makeGoods} from './desk.js';
 const $=id=>document.getElementById(id),id=new URLSearchParams(location.search).get('work');
@@ -41,12 +42,11 @@ $('yes').onclick=async()=>{
   making=false;$('status').textContent='';render();
   if(trouble)$('status').textContent=trouble;
 };
+$('keep-hint').hidden=!viaShare;
 $('keep').onclick=async()=>{
   const file=new File([work.image],'usapon-omamori-print.png',{type:'image/png'});
-  try{
-    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return;}
-    const link=document.createElement('a');link.href=URL.createObjectURL(file);link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),4000);
-  }catch(error){if(error.name!=='AbortError')console.error(error);}
+  try{$('status').textContent=await save(file);}
+  catch(error){console.error(error);$('status').textContent='画像を 出せませんでした。もういちど ためしてね。';}
 };
 try{
   work=id&&await getWork(id);if(!work)throw new Error('作品がありません');

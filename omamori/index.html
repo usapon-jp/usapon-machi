@@ -37,7 +37,9 @@
   <canvas id="finish-view" width="560" height="840"></canvas>
   <p id="finish-title"></p>
   <p class="note">「つくったお守り」に しまいました。ほかの人には 見えません。</p>
-  <button id="take" class="main">画像でもらう</button>
+  <button id="take" class="main">画像を保存する</button>
+  <p id="take-hint" class="note" hidden>つぎの画面で「画像を保存」を えらぶと、写真に入ります。</p>
+  <button id="send" class="button" hidden>だれかに送る</button>
   <a id="goods" class="button">グッズにする</a>
   <button id="again" class="quiet">つづけて なおす</button>
   <button id="fresh" class="quiet">あたらしく 作る</button>
@@ -47,7 +49,7 @@
   <div id="work-list"></div>
   <button id="close-works" class="quiet">とじる</button>
 </dialog>
-<div id="toast" role="status"></div>
+<div id="toast" role="status" popover="manual"></div>
 <script type="module" src="./app.js"></script>
 </body>
 </html>
