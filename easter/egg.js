@@ -40,7 +40,7 @@ export function eggMaterial(tex,{relief=1,flipH=false}={}){ // flipH: 保存し�
       {vec2 d=px*1.15;float r=max(.03,${ER.toFixed(2)}*sin(eU.y*EPI));float a=hh(pt(eU+vec2(d.x,0.)).a)-hh(pt(eU-vec2(d.x,0.)).a),b=hh(pt(eU+vec2(0.,d.y)).a)-hh(pt(eU-vec2(0.,d.y)).a);
        float fr=clamp(1.-abs(eU.y-.5)*2.1,0.,1.);vec2 g=vec2(a/(2.*d.x*6.2832*r),b/(2.*d.y*1.85))*.0125*rel*smoothstep(0.,.12,fr);g*=smoothstep(.12,.6,dot(normalize(vViewPosition),normal));g/=1.+length(g)*.45;
        float sh=(n21(eU*vec2(150.,95.))-.5)*.05*(1.-eK);normal=normalize(normal-normalize(eT)*(g.x+sh)-normalize(eB)*(g.y+sh));}`)
-      .replace('#include <clearcoat_normal_fragment_maps>','clearcoatNormal=normalize(mix(nonPerturbedNormal,normal,.4));').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.clearcoat*=eK*smoothstep(.62,.2,gloss);')
+      .replace('#include <clearcoat_normal_fragment_maps>','clearcoatNormal=normalize(mix(nonPerturbedNormal,normal,.4));').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.clearcoat*=eK*smoothstep(.62,.2,gloss)*(.25+.75*smoothstep(0.,.5,dot(normalize(vViewPosition),nonPerturbedNormal)));')
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
       {diffuseColor.rgb*=mix(vec3(.70,.60,.58),vec3(1.),smoothstep(-.66,-.30,eP.y+.05));vec3 V=normalize(vViewPosition);float f=1.-max(0.,dot(V,normal));totalEmissiveRadiance+=diffuseColor.rgb*(.03+.15*f*f)+diffuseColor.rgb*glow;
        if(pearl>.001){float w=f*2.6+eP.y*1.7+dot(normal,vec3(.6,.3,.1))*1.5;vec3 ir=.5+.5*cos(6.2832*(w+vec3(0.,.33,.67)));totalEmissiveRadiance+=ir*pearl*(.09+.24*f);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.8+ir*.25,pearl*.45);}
