@@ -28,10 +28,10 @@ squash=lambda p:(p-[0,NECK,0])/FAT+[0,NECK,0]
 def torso(p):
     return join(ell(p,(0,1.46,-.14),(2.38,1.72,1.94)),ell(p,(0,2.80,-.10),(1.76,1.52,1.46)),.6)
 # 鼻の下の Y。口は 線を かかず、ふっくらした 口もとの 下の くぼみで 見せる（見本と同じ 彫り）
-MOUTH_LINES=[[(s*.20*u,4.70+.135*u**1.15) for u in np.linspace(0,1,8)] for s in (-1,1)]+[[(0,4.70-.20*u) for u in np.linspace(0,1,5)]]
+MOUTH_LINES=[[(s*.205*u,4.635+.145*u**1.15) for u in np.linspace(0,1,8)] for s in (-1,1)]+[[(0,4.635-.15*u) for u in np.linspace(0,1,5)]]
 def smooth(x):x=np.clip(x,0,1);return x*x*(3-2*x)
 # 口もとは 部品を つながず、顔の面を ふわっと 前へ 押し上げる（つなぎ目の 段が 出ない）。段は 口の まん中の 下だけ
-def omega(x):a=np.abs(x);return 4.425-.095*np.sin(np.pi*np.clip(a/.50,0,1))+.10*np.clip(a-.50,0,1)
+def omega(x):a=np.abs(x);return 4.465-.105*np.sin(np.pi*np.clip(a/.50,0,1))+.10*np.clip(a-.50,0,1)
 def swell(p):
     x,y=np.abs(p[...,0]),p[...,1];a=np.sqrt(x*x+.0006)
     lobe=np.exp(-(((a-.20)/.27)**2+((y-4.57)/.26)**2)**1.15)
@@ -39,9 +39,10 @@ def swell(p):
     edge=smooth((y-omega(x))/(.055+.42*smooth((x-.16)/.34))+.5)
     return (.05*low+.125*lobe*edge)*smooth((p[...,2]-1.0)/.4)
 def nose(p):
-    # 鼻先。下がわだけ V に 切る（鼻すじの 坂は ground）
-    d=ell(p,(0,4.88,2.08),(.235,.17,.19))
-    return -join(-d,-((4.705+.66*np.sqrt(p[...,0]**2+.0004)-p[...,1])*.83),.05)
+    # 鼻先も 押し上げ。上は おでこまで ゆっくり きえて、段は 下の V だけ
+    x,y=np.abs(p[...,0]),p[...,1];t=y-4.80
+    bump=np.exp(-(x/(.23+.24*smooth(t/.45)))**2-(t/np.where(t>0,.24,.24))**2)
+    return .085*bump*smooth((y-4.64-.68*np.sqrt(x*x+.0004))/(.075+.25*smooth((x-.13)/.16))+.5)*smooth((p[...,2]-1.0)/.4)
 def gape(p):
     return cut(ell(p,(0,4.32,2.09),(.28,.355,.27)),omega(p[...,0])+.012-p[...,1],.02)
 def ground(p):
@@ -53,13 +54,12 @@ def ground(p):
     d=join(d,ell(p,(0,4.22,1.00),(1.25,.60,.80)),.60)
     # 口もとの 土台は なだらかに。口をあけた子は ここを くりぬく
     d=join(d,ell(p,(0,4.64,1.42),(.80,.50,.58)),.62)
-    d=join(d,cap(p,(0,5.30,1.46),(0,4.95,1.84),.38,.24),.34) # 鼻すじの 坂
+    d=join(d,cap(p,(0,5.10,1.50),(0,4.86,1.80),.36,.27),.40) # 鼻すじの 坂
     # 口の下は まっすぐ おりてから あごへ 丸まる（口もとより 前へは 出さない）
     d=join(d,ell(p,(0,4.16,1.36),(.80,.40,.62)),.34)
     return d
 def face(p):
-    d=ground(p)-swell(p)
-    d=join(d,nose(p),.035+.24*smooth((p[...,1]-4.80)/.18))
+    d=ground(p)-swell(p)-nose(p)
     if not MOUTH:return d
     g=gape(p);d=d-.032*np.exp(-((g-.035)/.05)**2)*smooth((4.34-p[...,1])/.12) # 下くちびるの ふち
     return cut(d,g,.03)
@@ -153,7 +153,7 @@ def paint(o,color,f=None):
         for h,w in ((.12,.34),(.30,.40),(.65,.26)):ao-=w*np.clip(1-f(p+n*h)/h,0,1)
         c*=np.clip(ao,.35,1)[:,None]
         if o.name.startswith('stone') and MOUTH:c*=(1-(.48+.30*smooth((p[:,1]-4.06)/.26))*smooth((4.46-p[:,1])/.05)*(1-smooth((gape(p)-.008)/.02)))[:,None]
-        if o.name.startswith('stone'):c*=((1-.90*np.exp(-(line(p)/.030)**2))*(1-.90*crease(p)))[:,None]
+        if o.name.startswith('stone'):c*=((1-.90*np.exp(-(line(p)/.026)**2))*(1-.90*crease(p)))[:,None]
     a=o.data.color_attributes.new('Color','FLOAT_COLOR','POINT');a.data.foreach_set('color',np.c_[np.clip(c,0,1),np.ones(len(p))].astype(np.float32).ravel())
     # 石のつぶは 小さな絵を 6方向から はる。石ではない所は 無地の角（.92）を ひろう
     uv=(o.data.uv_layers.get('UVMap') or o.data.uv_layers.new(name='UVMap')).data
@@ -208,8 +208,8 @@ for mouth,name in ((0,'komausagi-un'),(1,'komausagi-a')):
     for s in (-1,1):
         # 目: 顔の丸みに そわせて はめこむ
         x,y=s*.90,5.07;ez=surface(f,x,y);e=.05;n=np.array([(surface(f,x-e,y)-surface(f,x+e,y))/(2*e),(surface(f,x,y-e)-surface(f,x,y+e))/(2*e),1.]);n[:2]*=.55;n/=np.linalg.norm(n)
-        eye=solid('primitive_uv_sphere_add','eye',(0,0,0),(.188,.226,.13),(.92,.92,.92),segments=24,ring_count=14)
-        for l in eye.data.loops:v=eye.data.vertices[l.vertex_index].co;eye.data.uv_layers.active.data[l.index].uv=(v.x/.188*.49+.5,v.z/.226*.49+.5)
+        eye=solid('primitive_uv_sphere_add','eye',(0,0,0),(.192,.211,.13),(.92,.92,.92),segments=24,ring_count=14)
+        for l in eye.data.loops:v=eye.data.vertices[l.vertex_index].co;eye.data.uv_layers.active.data[l.index].uv=(v.x/.192*.49+.5,v.z/.211*.49+.5)
         eye.data.materials.clear();eye.data.materials.append(EYE)
         eye.data.transform(Matrix.Rotation(-s*.30,4,'Y')) # たまご形の 上を すこし内がわへ
         eye.rotation_euler=(-math.asin(n[1]),0,math.atan2(n[0],n[2]));eye.location=(x+n[0]*.045,-(ez+n[2]*.045),y+n[1]*.045);parts.append(eye)
