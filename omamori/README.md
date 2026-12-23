@@ -14,3 +14,4 @@
 - お正月小物7つ：村の3D小物のもとにした絵（AI_POST/attachments/20261210-newyear）。白地を抜いて白ふちを付けた
 - 書体：Kaisei Decol Bold（SIL OFL、`fonts/OFL.txt`）。使う字だけの小さな書体なので、言葉を足したら作り直す：
   `pyftsubset KaiseiDecol-Bold.ttf --text="使う字ぜんぶ" --flavor=woff2 --output-file=fonts/kaisei-decol-omamori.woff2`
+  同じ字で `../suzuri/server/kaisei-decol-omamori.ttf` も作る（`--flavor` なし）。足りない字は 受付のテストが知らせる

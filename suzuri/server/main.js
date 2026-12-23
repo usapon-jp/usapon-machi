@@ -5,7 +5,7 @@
 import {titleOf} from '../../omamori/parts.js';
 import {buildMaterial,PRICE} from '../goods.js';
 import {cleanDesign,cleanVariant,hash} from './design.js';
-import {base64,toPng} from './picture.js';
+import {base64,prepare,toPng} from './picture.js';
 
 const HOMES=['https://usapon-jp.github.io'],LOCAL=/^http:\/\/localhost:\d+$/;
 export function serve({db,read,resvg,suzuri,salt}){
@@ -24,6 +24,7 @@ export function serve({db,read,resvg,suzuri,salt}){
     }catch(error){console.log('invalid',error.message);return answer('invalid');}
     try{
       const day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10),title=titleOf(design);
+      await prepare(design,read); // 重すぎる物は、1人5この数に入れる前に断る
       const visitor=await hash(salt+day+(request.headers.get('cf-connecting-ip')??request.headers.get('x-forwarded-for')??''));
       key=await hash(design); // 色は買う人が お店で えらべるので、色ちがいは おなじ物
       // 受付は1つずつ。同じお守りが もうあれば、それを返す（二重に作らない）

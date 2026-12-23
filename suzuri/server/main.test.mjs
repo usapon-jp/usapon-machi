@@ -51,11 +51,23 @@ test('断られたら やりなおせる。返事がない時は 二重に作ら
 });
 test('大きなスタンプだらけは 時間が足りないので断る',async()=>{
   const d=desk(),design=good();design.layers=Array.from({length:24},()=>({kind:'stamp',id:'hitsuji-pon',x:368,y:600,scale:2.6,rot:0}));
-  assert.equal((await (await d.post({design,variant:9246})).json()).status,'heavy');assert.equal(d.sent.length,0);
+  assert.equal((await (await d.post({design,variant:9246})).json()).status,'heavy');assert.equal(d.calls.length,0);
+  design.layers.forEach(layer=>{layer.scale=.62;});assert.equal((await (await d.post({design,variant:9246})).json()).status,'done');
 });
 test('同じ見た目は同じ物になる（板の色と、余分な回転は数えない）',()=>{
   const a=good(),b=good();b.base.color='blue';b.layers[1].rot-=Math.PI*2;
   assert.deepEqual(cleanDesign(a),cleanDesign(b));
+});
+test('ことばの字が ぜんぶ 書体に入っている（ないと 印刷で字が消える）',async()=>{
+  const bytes=await read('suzuri/server/kaisei-decol-omamori.ttf'),v=new DataView(bytes.buffer,bytes.byteOffset),has=new Set();
+  const tables=Array.from({length:v.getUint16(4)},(_,i)=>12+i*16),cmap=v.getUint32(tables.find(at=>v.getUint32(at)===0x636d6170)+8);
+  for(let i=0;i<v.getUint16(cmap+2);i++){
+    const at=cmap+v.getUint32(cmap+8+i*8);
+    if(v.getUint16(at)!==4)continue;
+    const n=v.getUint16(at+6);
+    for(let k=0;k<n;k+=2)for(let c=v.getUint16(at+16+n+k);c<=v.getUint16(at+14+k)&&c<0xffff;c++)has.add(String.fromCharCode(c));
+  }
+  assert.ok(has.size>50);assert.deepEqual([...new Set(WORDS.map(word=>word.text).join(''))].filter(letter=>!has.has(letter)),[]);
 });
 test('全部の材料を SVG にできる。スタンプは編集画面と同じ大きさ',async()=>{
   const all=[...STAMPS.map(s=>({kind:'stamp',id:s.id})),...WORDS.map(w=>({kind:'word',id:w.id,plate:'none'})),...PLATES.map(p=>({kind:'word',id:'fuku',plate:p.id})),...DECOS.map(d=>({kind:'deco',id:d.id}))];
