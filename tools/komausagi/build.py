@@ -52,7 +52,7 @@ def gape(p):
     q=p.copy();q[...,0]=p[...,0]*(1+.13*smooth((4.50-p[...,1])/.36))
     return cut(ell(q,(0,4.52,2.10),(.325,.355,.25)),omega(p[...,0])+.012-p[...,1],.015)
 # 鼻ペチャ: 鼻と口の 出っぱりを まとめて 低く する（1 で もとの高さ）
-PECHA=float(os.environ.get('PECHA','.55'))
+PECHA=float(os.environ.get('PECHA','1'))
 def flat(p):
     q=p.copy();q[...,2]=p[...,2]+(1/PECHA-1)*.05*np.logaddexp(0,(p[...,2]-1.92)/.05);return q
 def ground(p):
