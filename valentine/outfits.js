@@ -2,7 +2,7 @@
 // 布は ピヨの体の形を すこし ふくらませて作るので、どんなポーズでも ぴったり合う。座標は どれも ピヨの基本の立ち姿（高さ約1）。
 // お城・ミニゲーム（kit.js の makePiyo）でも、村（../piyo-santa-outfit.js の build）でも 同じ物を使う。
 import {T,COL,merge,tint,mat,heartGeo,berryGeo,berryMat,dress,save} from './kit.js';
-const TAU=Math.PI*2;
+const TAU=Math.PI*2,CZ=.015;
 let FINE=1;const sg=n=>Math.max(5,Math.round(n*FINE)); // 遠くで踊る子の 服は 形を かるくする
 import {THEMES,LOOKS,lookOf} from './outfit-list.js';
 export {THEMES,LOOKS,lookOf};
@@ -21,18 +21,16 @@ suit:`
     if(kind>2.5&&f){float s=x*.72+(y-.33);if(abs(s)<.036)c=c3;if(abs(abs(s)-.033)<.006)c=vec3(.98,.66,.22);}
   }else{ if(vAlong>.9)discard;c=c1;if(vAlong>.7)c=c2;if(vAlong>.785)c=c3;if(abs(vAlong-.7)<.012)c=vec3(.98,.66,.22);}`,
 dress:`
-  if(vArm<.5){ float ax=abs(x),n=vB.z>0.?.452+.03*smoothstep(0.,.11,ax)-.022*smoothstep(.05,.0,ax):.474;if(y>n||y<.12)discard;c=c1;
-    if(vB.z>0.&&ax<.062+.05*(y-.25)){c=c3;float q=abs(ax-(.062+.05*(y-.25)));float w=abs(abs(fract((y-.28)/.052)-.5)*2.*.05-ax);if(w<.006&&y>.29)c=c4;if(q<.008)c=c2;}
-    if(y>n-.022)c=c2*(.93+.07*step(.5,fract(atan(vB.x,vB.z)*9.)));if(y<.292)c=c4;
-  }else{ if(vAlong>.5)discard;c=vAlong>.43?c2:c1;}`};
+  { float ax=abs(x),n=vB.z>0.?.462+.012*smoothstep(0.,.08,ax)-.02*smoothstep(.12,.22,ax):.445;bool st=abs(ax-.125-.35*(y-.43))<.0155;if(vArm>.5||(y>n&&!st)||y>.53||y<.2)discard;c=c1;
+    if(y>n-.017)c=c2*(.93+.07*step(.5,fract(atan(vB.x,vB.z)*9.)));}`};
 const armSpace=(x,y)=>{const u=(Math.abs(x)-.2)*.726-(y-.43)*.688;return u/.25;};
 function cloth(mesh,look){
   const g=mesh.geometry,P=g.attributes.position,N=g.attributes.normal,J=g.attributes.skinIndex,S=g.attributes.skinWeight,names=mesh.skeleton.bones.map(b=>b.name.replace(/^mixamorig:?/,'')),keep=new Int32Array(P.count).fill(-1);
   const part=i=>{let k=0;for(let q=1;q<4;q++)if(S.getComponent(i,q)>S.getComponent(i,k))k=q;return names[J.getComponent(i,k)];};
   const pos=[],nor=[],sk=[],sw=[],bind=[],arm=[],along=[],index=[],dress=look.kind==='dress';let n=0;
-  const ok=new Uint8Array(P.count);for(let i=0;i<P.count;i++){const b=part(i);ok[i]=(b==='Spine'||b==='Hips'||b==='LeftArm'||b==='RightArm')&&P.getY(i)<.56?(b.endsWith('Arm')?2:1):0;}
+  const ok=new Uint8Array(P.count);for(let i=0;i<P.count;i++){const b=part(i);ok[i]=(b==='Spine'||b==='Hips'||!dress&&(b==='LeftArm'||b==='RightArm'))&&P.getY(i)<.56?(b.endsWith('Arm')?2:1):0;}
   const take=i=>{if(keep[i]>=0)return keep[i];const x=P.getX(i),y=P.getY(i),z=P.getZ(i),nx=N.getX(i),ny=N.getY(i),nz=N.getZ(i),a=ok[i]===2,t=a?armSpace(x,y):0;
-    const o=a?(dress?.012+.058*Math.sin(Math.PI*Math.min(1,Math.max(0,t/.5))):.016):.017;pos.push(x+nx*o,y+ny*o,z+nz*o);nor.push(nx,ny,nz);bind.push(x,y,z);arm.push(a?1:0);along.push(t);for(let q=0;q<4;q++){sk.push(J.getComponent(i,q));sw.push(S.getComponent(i,q));}return keep[i]=n++;};
+    const o=a?.016:.017;pos.push(x+nx*o,y+ny*o,z+nz*o);nor.push(nx,ny,nz);bind.push(x,y,z);arm.push(a?1:0);along.push(t);for(let q=0;q<4;q++){sk.push(J.getComponent(i,q));sw.push(S.getComponent(i,q));}return keep[i]=n++;};
   const I=g.index;for(let i=0;i<I.count;i+=3){const a=I.getX(i),b=I.getX(i+1),c=I.getX(i+2);if(ok[a]&&ok[a]===ok[b]&&ok[b]===ok[c])index.push(take(a),take(b),take(c));}
   const q=new T.BufferGeometry(),F=(k,v,s)=>q.setAttribute(k,new T.Float32BufferAttribute(v,s));F('position',pos,3);F('normal',nor,3);F('aBind',bind,3);F('aArm',arm,1);F('aAlong',along,1);q.setAttribute('skinIndex',new T.Uint16BufferAttribute(sk,4));F('skinWeight',sw,4);q.setIndex(index);
   const m=new T.MeshStandardMaterial({roughness:.62,side:T.DoubleSide,envMapIntensity:.7}),U=Object.fromEntries(look.colors.map((c,i)=>['c'+(i+1),{value:new T.Color(c)}]));U.kind={value:look.theme.id==='royal'?3:0};
@@ -50,16 +48,16 @@ function kit(){const L={};const put=(k,g)=>{(L[k]??=[]).push(g);};
     rose:(c,d,x,y,z,r,rx=0,ry=0)=>{const p=[];const c0=new T.SphereGeometry(r*.4,8,6);c0.translate(0,0,r*.3);p.push(tint(c0,d));for(const [n,q,s,o,zz] of [[4,.4,.5,0,.16],[6,.76,.52,.4,0]])for(let i=0;i<n;i++){const t=i/n*TAU+o,g=new T.SphereGeometry(r*s,7,5);g.scale(.52,1,.6);g.rotateZ(t);g.translate(Math.cos(t)*r*q,Math.sin(t)*r*q,r*zz);p.push(tint(g,n===4?d:c));}put('paint',at(merge(p),x,y,z,rx,ry));},
     leaf:(x,y,z,a,l=.06,rx=0,c=0x5c9c58)=>{const g=new T.SphereGeometry(1,8,6);g.scale(l,l*.45,l*.2);g.translate(l*.8,0,0);g.rotateZ(a);K.P(g,c,x,y,z,rx);},
     macaron:(c,x,y,z,r,rx=0,rz=0)=>{const p=[];for(const k of [-1,1]){const g=new T.SphereGeometry(r,sg(16),sg(8),0,TAU,0,Math.PI/2);g.scale(1,.55,1);if(k<0)g.rotateX(Math.PI);g.translate(0,k*r*.16,0);p.push(tint(g,c));const f=new T.TorusGeometry(r*.93,r*.1,4,sg(18));f.rotateX(Math.PI/2);f.translate(0,k*r*.17,0);p.push(tint(f,c));}const m=new T.CylinderGeometry(r*.9,r*.9,r*.26,18);p.push(tint(m,0xfff4e6));put('paint',at(merge(p),x,y,z,rx,0,rz));},
-    build(){const g=new T.Group(),M={paint:()=>new T.MeshStandardMaterial({vertexColors:true,roughness:.5,side:T.DoubleSide,envMapIntensity:.8}),gold:()=>mat(0xffce62,.24,{metalness:.7,envMapIntensity:1.6,emissive:0x5a3206,emissiveIntensity:.35}),berry:()=>berryMat()};for(const k in L)g.add(new T.Mesh(merge(L[k]),M[k]()));return g;}};return K;}
-const CZ=.015;
+    build(){const g=new T.Group(),M={paint:()=>new T.MeshStandardMaterial({vertexColors:true,roughness:.5,side:T.DoubleSide,envMapIntensity:.8}),gold:()=>mat(0xffce62,.24,{metalness:.7,envMapIntensity:1.6,emissive:0x5a3206,emissiveIntensity:.35}),berry:()=>berryMat({seeds:false})};for(const k in L)g.add(new T.Mesh(merge(L[k]),M[k]()));return g;}};return K;}
 // どの段も 同じ形の曲面にのせ、off だけ外へ重ねる（めりこまない）。cape は まっすぐな布
-const flare=(y,off=0)=>.303+.165*Math.pow(Math.max(0,(.29-y)/.2),.72)+off;
-function skirt(K,{y0=.29,y1,off=0,r0,r1,c,c2,hem,ruf=12,amp=.05,from=0,to=TAU}){ // すそ広がり
+const WAIST=.375,LONG=.3; // ドレスは 高い位置から 長く ひろがる
+const flare=(y,off=0)=>.288+.225*Math.pow(Math.max(0,(WAIST-y)/LONG),.74)+off;
+function skirt(K,{y0=WAIST,y1,off=0,r0,r1,c,c2,hem,ruf=12,amp=.055,petal=0,from=0,to=TAU}){ // すそ広がり
   const U=ruf*(FINE<1?4:6),V=FINE<1?5:9,p=[],ix=[],col=[],A=new T.Color(c),B=new T.Color(c2??c),ring=[];
-  for(let j=0;j<=V;j++)for(let i=0;i<=U;i++){const v=j/V,a=from+(to-from)*i/U,w=Math.cos(a*ruf),d=r0?v:v*(y0-y1)/.2,r=(r0?r0+(r1-r0)*Math.pow(v,.72):flare(y0+(y1-y0)*v,off*(.3+.7*v)))*(1+amp*d*w),q=(w*.5+.5)*.16*v,k=A.clone().lerp(B,v*v*.75).multiplyScalar(1-q*.9+.06);const X=Math.sin(a)*r,Y=y0+(y1-y0)*v+.006*w*v,Z=CZ+Math.cos(a)*r*.95;p.push(X,Y,Z);col.push(k.r,k.g,k.b);if(j===V)ring.push(new T.Vector3(X,Y,Z));}
+  for(let j=0;j<=V;j++)for(let i=0;i<=U;i++){const v=j/V,a=from+(to-from)*i/U,w=Math.cos(a*ruf),d=r0?v:v*(y0-y1)/LONG,r=(r0?r0+(r1-r0)*Math.pow(v,.72):flare(y0+(y1-y0)*v,off*(.3+.7*v)))*(1+amp*d*w),q=(w*.5+.5)*.16*v,k=A.clone().lerp(B,v*v*.75).multiplyScalar(1-q*.9+.06);const X=Math.sin(a)*r,Y=y0+(y1-y0)*v+.006*w*v+petal*v*v*v*(1-Math.abs(Math.cos(a*ruf/2))),Z=CZ+Math.cos(a)*r*.95;p.push(X,Y,Z);col.push(k.r,k.g,k.b);if(j===V)ring.push(new T.Vector3(X,Y,Z));}
   for(let j=0;j<V;j++)for(let i=0;i<U;i++){const a=j*(U+1)+i,b=a+U+1;ix.push(a,b,a+1,b,b+1,a+1);}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(ix);g.computeVertexNormals();K.raw(g);
-  if(hem!==undefined){const h=new T.TubeGeometry(new T.CatmullRomCurve3(ring,to-from>6),U,.0125,FINE<1?4:5,false);K.P(h,hem);}
+  if(hem!==undefined){const shut=to-from>6;if(shut)ring.pop();const h=new T.TubeGeometry(new T.CatmullRomCurve3(ring,shut),U,.0125,FINE<1?4:5,shut);K.P(h,hem);}
 }
 const hemPoint=(a,r,y)=>[Math.sin(a)*r,y,CZ+Math.cos(a)*r*.95];
 const cap=(K,c,r,h,x,y,z,rx=0,rz=0,brim=0,bc=c)=>{const g=new T.SphereGeometry(r,22,10,0,TAU,0,Math.PI/2);g.scale(1,h/r,1);K.P(g,c,x,y,z,rx,0,rz);if(brim){const b=new T.TorusGeometry(r*.98,brim,8,26);b.rotateX(Math.PI/2);K.P(b,bc,x,y,z,rx,0,rz);}};
@@ -83,16 +81,19 @@ const HEADS={
 function decorate(look,H,S){
   const [c1,c2,c3,c4,c5]=look.colors,t=look.theme.id;
   if(look.kind==='dress'){
-    skirt(H,{y1:.07,off:-.022,c:0xffffff,c2:0xffeef0,hem:0xffffff});
-    const on=(a,y,o=.012)=>hemPoint(a,flare(y,o)*(1+.05*(.29-y)/.2*Math.cos(a*12)),y),ring=(n,f,from=0,to=TAU)=>{for(let i=0;i<n;i++)f(from+(to-from)*(i+.5)/n,i);};
-    if(t==='berry'){skirt(H,{y1:.092,off:0,c:c1,c2:0xe23a5c,hem:c2});skirt(H,{y1:.195,off:.014,c:c3,c2:c5,hem:c2});ring(12,a=>{if(FINE<1)H.P(new T.SphereGeometry(.034,7,6),0xe32642,...on(a,.145,.02));else H.B(berryGeo().clone(),...on(a,.145,.02),0,a,0,.08);});}
-    if(t==='choco'){skirt(H,{y1:.092,off:0,c:c1,c2:c4,hem:c2});skirt(H,{y1:.212,off:.012,c:c3});ring(20,(a,i)=>{const l=.02+.034*((i*5)%4)/3,g=new T.CapsuleGeometry(.0225,l,3,8);H.P(g,c3,...on(a,.206-l*.5,.012),-.62,a);});ring(12,a=>{const h=heartGeo(.052,.5,FINE<1?2:6);H.P(h,c2,...on(a,.128,.012),-.5,a);});}
-    if(t==='rose'){[[.092,0,c4],[.15,.012,c1],[.21,.024,c5]].forEach(([y1,off,c])=>skirt(H,{y1,off,c,hem:c2}));ring(8,(a,i)=>{H.rose(i%2?0xffc6d3:0xd63a62,i%2?0xf08aa3:0x9a1840,...on(a,.168,.035),.05,-.4,a);H.leaf(...on(a+.16,.158,.028),i%2?.5:2.6,.036);});}
-    if(t==='macaron'){[[.092,0,c1],[.137,.01,0xffd0de],[.18,.02,c3],[.222,.03,0xfff0b8]].forEach(([y1,off,c])=>skirt(H,{y1,off,c,hem:0xffffff}));ring(10,(a,i)=>H.macaron([0xffb9cc,0xbfeadb,0xc3a5ee,0xffe39a][i%4],...on(a,.112,.02),.04));H.bow(c4,0,.29,-.325,.34,.1,Math.PI);}
-    if(t==='royal'){skirt(H,{y1:.088,off:0,c:c5,c2:0xffd6e0,hem:c2});skirt(H,{y1:.125,off:.016,c:c4,c2:0xf27f9c,hem:c2,from:.5,to:TAU-.5});ring(12,a=>H.bow(0xffffff,...on(a,.158,.03),.085,-.4,a,0,0xf5bd55),.55,TAU-.55);for(let i=0;i<5;i++)H.G(heartGeo(.05,.5,FINE<1?2:6),...on((i-2)*.2,.13,.014),-.5,(i-2)*.2);}
-    // こしの リボンと 胸もと
-    const belt=new T.TorusGeometry(.303,.017,8,40);belt.rotateX(Math.PI/2);belt.scale(1,1.3,.95);H.P(belt,c4,0,.285,CZ);if(t!=='macaron')H.bow(t==='royal'?0xf5bd55:c2,0,.287,-.31,.3,.1,Math.PI,0,c4);
-    S.bow(t==='royal'?0xf5bd55:t==='choco'?c3:c2,0,.425,.3,.14,-.25,0,0,t==='berry'?0xe32642:c4);
+    skirt(H,{y1:.068,off:-.02,c:0xffffff,c2:0xffeef0,hem:0xffffff});
+    const on=(a,y,o=.012)=>hemPoint(a,flare(y,o)*(1+.055*(WAIST-y)/LONG*Math.cos(a*12)),y),ring=(n,f,from=0,to=TAU)=>{for(let i=0;i<n;i++)f(from+(to-from)*(i+.5)/n,i);};
+    if(t==='berry'){skirt(H,{y1:.098,off:0,c:c1,c2:0xe23a5c,hem:c2});skirt(H,{y1:.215,off:.014,c:c3,c2:c5,hem:c2,petal:.035});ring(12,a=>{if(FINE<1)H.P(new T.SphereGeometry(.034,7,6),0xe32642,...on(a,.152,.02));else H.B(berryGeo().clone(),...on(a,.152,.036),0,a,0,.085);});}
+    if(t==='choco'){skirt(H,{y1:.098,off:0,c:c1,c2:c4,hem:c2});skirt(H,{y1:.262,off:.012,c:c3});ring(24,(a,i)=>{const l=.024+.05*((i*5)%4)/3,g=new T.CapsuleGeometry(.021,l,3,8);H.P(g,c3,...on(a,.258-l*.5,.012),-.42,a);});ring(12,a=>{const h=heartGeo(.056,.5,FINE<1?2:6);H.P(h,c2,...on(a,.142,.012),-.4,a);});}
+    if(t==='rose'){[[.098,0,c4],[.172,.013,c1],[.25,.026,c5]].forEach(([y1,off,c])=>skirt(H,{y1,off,c,hem:c2,petal:.04}));ring(8,(a,i)=>{H.rose(i%2?0xffc6d3:0xd63a62,i%2?0xf08aa3:0x9a1840,...on(a,.212,.035),.052,-.35,a);H.leaf(...on(a+.16,.2,.028),i%2?.5:2.6,.036);});}
+    if(t==='macaron'){[[.098,0,c1],[.158,.01,0xffd0de],[.216,.02,c3],[.274,.03,0xfff0b8]].forEach(([y1,off,c])=>skirt(H,{y1,off,c,hem:0xffffff}));ring(10,(a,i)=>H.macaron([0xffb9cc,0xbfeadb,0xc3a5ee,0xffe39a][i%4],...on(a,.124,.022),.04));}
+    if(t==='royal'){skirt(H,{y1:.095,off:0,c:c5,c2:0xffd6e0,hem:c2});skirt(H,{y1:.14,off:.016,c:c4,c2:0xf27f9c,hem:c2,from:.42,to:TAU-.42,petal:.03});ring(12,a=>H.bow(0xffffff,...on(a,.196,.03),.085,-.35,a,0,0xf5bd55),.5,TAU-.5);for(let i=0;i<5;i++)H.G(heartGeo(.05,.5,FINE<1?2:6),...on((i-2)*.17,.145,.014),-.4,(i-2)*.17);}
+    // 切りかえの ギャザーと うしろの大きなリボン
+    const N=FINE<1?18:34,fr=Array.from({length:N*2},(_,i)=>{const a=i/(N*2)*TAU,r=.3+(i%2?.006:-.003);return new T.Vector3(Math.sin(a)*r,WAIST+(i%2?.006:-.006),CZ+Math.cos(a)*r*.95);});
+    H.P(new T.TubeGeometry(new T.CatmullRomCurve3(fr,true),N*(FINE<1?2:4),.0125,FINE<1?4:5,true),t==='choco'?c2:c4);H.bow(t==='royal'?0xf5bd55:t==='macaron'?c4:c2,0,WAIST-.012,-.302,.36,.15,Math.PI,0,c4);
+    // 胸の リボンと、まんなかの かざり
+    const bc=t==='royal'?0xf5bd55:t==='choco'?c3:c2;S.bow(bc,0,.418,.302,.18,-.06);const M=[0,.42,.33];
+    if(t==='berry')S.B(berryGeo().clone(),...M,0,.3,0,.06);if(t==='choco')S.P(heartGeo(.044,.55,8),c1,...M);if(t==='rose')S.rose(0xd63a62,0x9a1840,...M,.034);if(t==='macaron')S.macaron(0xc3a5ee,...M,.03,.3);if(t==='royal')S.P(heartGeo(.046,.55,8),0xe32642,...M);
   }else{
     const b=t==='royal'?null:{berry:0xfff1e2,choco:0xf2b7c2,rose:0xb8204a,macaron:0xffb9cc}[t];if(b)S.bow(b,0,.432,.297,.2,-.22,0,0,c2);
     if(t==='royal'){S.G(heartGeo(.07,.5,8),0,.43,.3,-.2);for(let i=0;i<4;i++)S.ball(0xffffff,.03-.002*i,0,.4-i*.022,.302+i*.001,1.3+.2*(i%2),.8,.5);

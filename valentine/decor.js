@@ -5,7 +5,7 @@ const WOOD=0x7b3a22,STONE=0xf3dcc2,PINK=0xf08fa6;
 const at=(g,x=0,y=0,z=0,ry=0,rx=0,rz=0,s=1)=>g.applyMatrix4(M.compose(new T.Vector3(x,y,z),Qt.setFromEuler(Eu.set(rx,ry,rz,'YXZ')),new T.Vector3(s,s,s)));
 // 壁の位置に まとめて置くための 入れもの
 function pile(){const L={paint:[],gold:[],copper:[],choc:[],berry:[]};return {L,add:(g,color,...p)=>{L.paint.push(tint(at(g,...p),color));},metal:(kind,g,...p)=>{L[kind].push(at(g,...p));},
-  build(parent){const m={paint:paint(.6,{side:T.DoubleSide}),gold:mat(COL.gold,.24,{metalness:.75}),copper:mat(0xd6774a,.22,{metalness:.8,side:T.DoubleSide}),choc:chocoMat(),berry:berryMat()};for(const k in L)if(L[k].length)parent.add(new T.Mesh(merge(L[k]),m[k]));}};}
+  build(parent){const m={paint:paint(.6,{side:T.DoubleSide}),gold:mat(COL.gold,.24,{metalness:.75}),copper:mat(0xd6774a,.22,{metalness:.8,side:T.DoubleSide}),choc:chocoMat(),berry:berryMat({seeds:false})};for(const k in L)if(L[k].length)parent.add(new T.Mesh(merge(L[k]),m[k]));}};}
 function swag(w,drop=.95){ // たれた布
   const U=26,V=12,p=[],ix=[];for(let j=0;j<=V;j++)for(let i=0;i<=U;i++){const u=i/U*2-1,v=j/V,b=1-u*u,top=-.3*drop*b,low=-.22-drop*(.12+.88*b);p.push(u*w/2,lerp(top,low,v),.05+.16*b*Math.sin(v*Math.PI)+.055*Math.cos(v*Math.PI*7)*(.35+b));}
   for(let j=0;j<V;j++)for(let i=0;i<U;i++){const a=j*(U+1)+i,b=a+U+1;ix.push(a,b,a+1,b,b+1,a+1);}

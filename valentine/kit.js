@@ -107,8 +107,8 @@ export function berryGeo(){ // 高さ1くらいの いちご（頂点の色つ�
   return berryG=merge([g,...leaf]);
 }
 // いちごの つぶつぶ（種）を 描く材料
-export function berryMat(extra={}){
-  const m=paint(.26,{envMapIntensity:.9,...extra});
+export function berryMat({seeds=true,...extra}={}){ // まとめて1つにした小さないちごは 位置がずれるので seeds:false
+  const m=paint(.26,{envMapIntensity:.9,...extra});if(!seeds)return m;
   m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vB;').replace('#include <begin_vertex>','#include <begin_vertex>\nvB=position;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vB;').replace('#include <color_fragment>',`#include <color_fragment>
       if(vColor.r>vColor.g*2.&&vB.y<.38){float row=floor(vB.y*7.5+.5),n=max(4.,floor(length(vB.xz)*30.));vec2 c=vec2((fract(atan(vB.x,vB.z)/6.28318*n+row*.5)-.5)*6.28*length(vB.xz)/n,(vB.y*7.5-row)/7.5);
