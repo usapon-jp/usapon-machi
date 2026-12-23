@@ -26,6 +26,11 @@ function hiss(t,d,v,type='bandpass',f=1500,to=null,q=1,dest=sfxG){
 }
 // ピヨの声: 高い正弦波を ぴょいっと すべらせる
 export function piyo(t,p=1,v=.16,dest=sfxG){osc('sine',2100*p,t,.055,v,{to:2900*p,dest});osc('sine',2750*p,t+.05,.11,v*1.1,{to:1750*p,dest});osc('triangle',1380*p,t+.05,.09,v*.3,{to:900*p,dest});}
+/* ---------- リズムダンスで 曲に かさねる音（高さは midi の番号、t は ctx の時刻） ---------- */
+export function bell(m,t,v=.2,dest=sfxG){if(!ctx)return;t=Math.max(t,ctx.currentTime+.003);const f=hz(m);osc('sine',f,t,.5,v,{dest,a:.003});osc('sine',f*2,t,.28,v*.4,{dest,a:.002});osc('sine',f*5.4,t,.07,v*.16,{dest,a:.001});}
+export function clap(t,v=.2,dest=musicG){for(const d of [0,.011,.023])hiss(t+d,d>.02?.13:.02,v,'bandpass',1500,null,.9,dest);}
+export function shaker(t,v=.05,dest=musicG){hiss(t,.045,v,'highpass',6500,null,.7,dest);}
+export function pad(ms,t,d,v=.05,dest=musicG){for(const m of ms){osc('sawtooth',hz(m),t,d,v,{dest,a:.02,lp:1500});osc('triangle',hz(m+12),t,d,v*.7,{dest,a:.02});}}
 let chain=0,chainT=0;
 export function sfx(k,x=1){
   if(!ctx||ctx.state!=='running')return;const t=ctx.currentTime+.004;

@@ -1,7 +1,7 @@
 // ③ チョコリズムダンス。曲の時計ですべてが動く（音符・カメラ・ふりつけ・照明）。れんぞくが つづくほど 派手になる。
 import {dressMe} from './outfits.js';
 import {T,createStage,makePiyo,createBlobs,createSparks,createConfetti,berryGeo,berryMat,heartGeo,mat,chocoMat,glowTex,prop,COL,clamp,lerp,smooth,damp,rnd,pick,seeded,calm,save,query,$} from './kit.js';
-import {audio,sfx,playTune,playFile} from './audio.js';
+import {audio,sfx,playTune,playFile,bell,clap,shaker,pad} from './audio.js';
 import {icing} from './art.js';
 import {topBar,versus,card,countdown,toast,result,hint,floatAt,wait,el,root} from './ui.js';
 const LOOK=1.75,GOOD=.17,GREAT=.075,LANES=3;
@@ -109,10 +109,26 @@ export default async function(){
   // 曲が ほんの少し ゆれても ずれないよう、譜面に入っている拍の時刻を たどる
   function beatAt(t){const b=chart.beatTimes;if(!b?.length)return (t-(chart.offset??0))*chart.bpm/60;if(t<=b[0])return (t-b[0])*chart.bpm/60;let a=0,z=b.length-1;if(t>=b[z])return z+(t-b[z])*chart.bpm/60;while(z-a>1){const m=a+z>>1;if(b[m]<=t)a=m;else z=m;}return a+(t-b[a])/(b[z]-b[a]);}
   const now_=()=>window.__songT??songTime();
+  // かさねる楽器: 7れんぞくごとに 1つ増え、みのがすと 1つ減る。1=ベル 2=手びょうしと シャカシャカ 3=ふんわり和音
+  let lv=0,li=0;const LV=['','ベルが くわわった♪','てびょうしが くわわった♪','ぜんぶ そろった！ ごうか！'];
+  const chordAt=t=>{const c=chart.chords;if(!c?.length)return null;let k=0;while(k+1<c.length&&c[k+1][0]<=t+.03)k++;const [,r,m]=c[k];return [0,m?3:4,7].map(x=>r+x);};
+  function layers(){ // 音の時計で 少し先まで 予約する（指の おくれに かかわらず ぴったり重なる）
+    const b=chart.beatTimes,cx=audio.ctx;if(!b||!cx||!play_?.start)return;const a=cx.currentTime-play_.start;
+    while(li+1<b.length&&b[li]<a+.12){const i=li++,t=b[i];if(t<a-.02||t>chart.length-1.2||!lv)continue;const at=play_.start+t,h=(b[i+1]-t)/2,c=chordAt(t),g=i%(chart.beats||4);
+      if(c){const up=[c[0]+72,c[1]+72,c[2]+72,c[0]+84];bell(up[i*2%4],at,.08,audio.music());bell(up[(i*2+1)%4],at+h,.065,audio.music());}
+      if(lv>1){if(g===1||g===3)clap(at,.2);shaker(at,.03);shaker(at+h,.055);}
+      if(lv>2&&c){if(g===0)pad(c.map(x=>x+60),at,h*3.4,.03);if(g===2)pad(c.map(x=>x+60),at+h,h*2.6,.027);bell(c[i%3]+84,at+h,.03,audio.music());}}
+  }
+  // 指のくせ: いつも同じだけ早い・おそい人は、判定の まんなかを そっと よせる（この端末に おぼえる）
+  let adj=clamp(+(save.get().tapAdj??0)||0,-.09,.09),errs=[];
+  function learn(e){errs.push(e);if(errs.length>16)errs.shift();if(errs.length>=8){const m=[...errs].sort((a,b)=>a-b)[errs.length>>1];adj=clamp(adj+(m-adj)*.25,-.09,.09);}}
   function judge(text,cls,n){root.querySelectorAll('.judge').forEach(e=>e.remove());const c=el('div','judge '+cls,text+(n>2?`<small>${n} れんぞく</small>`:''));root.append(c);setTimeout(()=>c.remove(),450);}
   function press(l){
-    pads[l].k=1;laneU.p.value.setComponent(l,1);if(state!=='run')return;const t=now_();let b=null,bd=GOOD;for(const n of notes){if(n.done||n.l!==l)continue;const d=Math.abs(n.t-t);if(d<bd){bd=d;b=n;}if(n.t>t+GOOD)break;}
-    if(!b){sfx('tap');return;}b.done=true;const great=bd<GREAT;ok++;hits[great?0:1]++;combo++;best=Math.max(best,combo);score+=great?3:2;hype=clamp(hype+(great?.035:.022));sfx('note',l);judge(great?'さいこう！':'いいね！',great?'a':'b',combo);
+    pads[l].k=1;laneU.p.value.setComponent(l,1);if(state!=='run')return;const raw=now_(),t=raw-adj;let b=null,bd=GOOD;for(const n of notes){if(n.done||n.l!==l)continue;const d=Math.abs(n.t-t);if(d<bd){bd=d;b=n;}if(n.t>t+GOOD)break;}
+    if(!b){sfx('tap');return;}b.done=true;const great=bd<GREAT;ok++;hits[great?0:1]++;combo++;best=Math.max(best,combo);score+=great?3:2;hype=clamp(hype+(great?.035:.022));learn(raw-b.t);
+    if(b.m){const at=(play_?.start??0)+b.t,c=great?chordAt(b.t):null;bell(b.m,at,great?.24:.17);if(c){const u=c.map(x=>x+12*Math.ceil((b.m+2-x)/12)).sort((x,y)=>x-y)[0];bell(u,at,.1);}if(hype>.5)bell(b.m+12,at+.03,.06);}else sfx('note',l);
+    if(combo%7===0&&lv<3){lv++;toast(LV[lv],'gold');}
+    judge(great?'さいこう！':'いいね！',great?'a':'b',combo);
     const p=new T.Vector3(LX[l],.35,HIT);hsp.burst(p,great?16:9,{speed:great?5:3.5,size:great?.55:.4,life:.55,color:LC[l],up:2});
     const w=me.root.position;for(let i=0;i<(great?3:1);i++)sparks.burst(new T.Vector3(w.x+rnd(-1,1),rnd(.6,2.4),w.z+.4),3+hype*5,{speed:3+hype*3,size:.45+hype*.4});
     if(combo%10===0){conf.pop(new T.Vector3(rnd(-2,2),1.2,2),24+combo*.6,{speed:5+hype*5,up:9+hype*4,size:.12});if(combo%20===0){toast(combo+' れんぞく！','gold');sfx('piyo',1.15);for(const x of [-6,6])for(let i=0;i<26;i++)sparks.add(new T.Vector3(x+rnd(-.3,.3),.2,-1),new T.Vector3(rnd(-1.2,1.2),rnd(9,17),rnd(-1,1)),{size:1,life:1.1,g:-12});}}
@@ -124,11 +140,11 @@ export default async function(){
     song=songs[choice]??null;state='ready';time0=stage.time;let file=null;
     if(song){[chart,file]=await Promise.all([fetch('./songs/'+song.chart).then(r=>r.json()),playFile('./songs/'+song.file)]).catch(()=>[null,null]);}
     if(!chart||!song)chart=demoChart();
-    notes=chart.notes.map(([t,l])=>({t,l}));score=rival=combo=best=ok=0;hits=[0,0,0];hype=0;lastBeat=-1;shotAt=-1;vs.set(0,0);vs.bar(0);
+    notes=chart.notes.map(([t,l,m])=>({t,l,m}));score=rival=combo=best=ok=0;hits=[0,0,0];hype=0;lv=li=0;errs=[];lastBeat=-1;shotAt=-1;vs.set(0,0);vs.bar(0);
     await countdown();await wait(250);play_=file?file.play(.15):playTune('dance',{gain:1.15});state='run';hint('チョコが <b>わっか</b>に かさなったら タップ！',3200);
   }
   async function finish(){
-    state='end';play_?.stop(.8);const total=notes.length,rate=ok/total,win=score>=rival,s=save.get();save.set({danceBest:Math.max(s.danceBest??0,score),danceLost:win?0:(s.danceLost??0)+1});
+    state='end';play_?.stop(.8);save.set({tapAdj:+adj.toFixed(3)});const total=notes.length,rate=ok/total,win=score>=rival,s=save.get();save.set({danceBest:Math.max(s.danceBest??0,score),danceLost:win?0:(s.danceLost??0)+1});
     if(win){for(let i=0;i<5;i++)setTimeout(()=>conf.pop(new T.Vector3(rnd(-4,4),1,1),60,{speed:8,up:13,size:.15}),i*260);}
     await wait(2100);const r=await result({win,game:'dance',title:win?(rate>.93?'パーフェクト ダンス！':'ピヨの かち！'):'もうちょっと！',text:win?'マカロン「すっごい ノリノリ！ チョコ、あげるっ♪」':'マカロン「サビから いっしょに とぼうよ！」',score:`${score}<small> てん　／　マカロン ${rival} てん</small>`,line:`<p>さいこう ${hits[0]}・いいね ${hits[1]}・みおくり ${total-ok}／さいだい ${best} れんぞく</p>`});if(r==='again')play();
   }
@@ -148,8 +164,9 @@ export default async function(){
     const secE=state==='run'?(chart.sections??[[0,.6]]).filter(s=>s[0]<=t+.2).at(-1)?.[1]??.3:state==='end'?1:.45;hype=damp(hype,state==='run'?hype:.4,.5,dt);energy=damp(energy,clamp(secE*.55+hype*.6,0,1.1),3,dt);
     U.beat.value=Math.max(0,beat);U.energy.value=energy;U.hype.value=hype;U.hue.value=.02*Math.sin(now*.3);const f=((beat%1)+1)%1,pu=Math.exp(-f*4.5);
     if(state==='run'){
+      layers();
       if(window.__auto)for(const n of notes)if(!n.done&&!n.skip&&n.t<=t+.02){if(Math.random()<window.__auto)press(n.l);else n.skip=true;}
-      let past=0;for(const n of notes){if(n.t>t)break;past++;if(!n.done&&t>n.t+GOOD){n.done=true;n.miss=true;if(combo>4)judge('おっとと','c',0);combo=0;hype=Math.max(0,hype-.07);me.trip=.5;}}
+      let past=0;for(const n of notes){if(n.t>t)break;past++;if(!n.done&&t>n.t+GOOD){n.done=true;n.miss=true;if(combo>4)judge('おっとと','c',0);combo=0;lv=Math.max(0,lv-1);hype=Math.max(0,hype-.07);me.trip=.5;}}
       const lost=save.get().danceLost??0;rival=Math.round(past*3*Math.max(.3,.6-lost*.12));vs.set(score,rival);vs.bar(clamp(t/chart.length));if(t>chart.length)finish();
       if(Math.floor(beat)!==lastBeat){lastBeat=Math.floor(beat);if(lastBeat>=0){team.forEach(P=>{});if(energy>.55&&lastBeat%2===0)for(const x of [-7,7])sparks.burst(new T.Vector3(x,3.4,-4.4),5+energy*8,{speed:5,up:4,size:.6});if(energy>.75&&lastBeat%4===0)blobs.burst(new T.Vector3(pick([-7,7]),3,-4.4),14,{speed:3,up:7,r:[.05,.15]});}}
     }
@@ -177,7 +194,7 @@ export default async function(){
     if(co.snap||!co.on){co.on=true;co.snap=false;camera.position.copy(o.p);co.cl=o.l.clone();}else{const k=1-Math.exp(-(state==='run'?14:3)*dt);camera.position.lerp(o.p,k);co.cl.lerp(o.l,k);}camera.lookAt(co.cl);if(state==='run'&&!calm)camera.rotateZ(Math.sin(beat*Math.PI/8)*.035*(1+energy));stage.setFov(fovT);
     sparks.update(dt);conf.update(dt);blobs.update(dt);hsp.update(dt);
   });
-  window.V={stage,play,press,get state(){return state;},get s(){return [score,rival,combo,hype,energy];},set hype(v){hype=v;}};
+  window.V={stage,play,press,get state(){return state;},get s(){return [score,rival,combo,hype,energy];},get mix(){return {lv,li,adj,t:now_()};},get notes(){return notes;},set hype(v){hype=v;}};
   const pickSong=songs.length?`<div class="song">${songs.map((s,i)=>`<button data-i="${i}" class="${i?'':'on'}">${s.name}</button>`).join('')}</div>`:'';
   const c=card({face:COL.mint,name:'うたひめ マカロン',title:'チョコリズム ダンス',text:'ステージで いっしょに おどろう！<br>チョコが おちてくるよ♪',how:'わっかに かさなったら <b>タップ</b><br>つづくほど ステージが キラキラに！',extra:pickSong});
   root.querySelectorAll('.song button').forEach(b=>b.onclick=()=>{choice=+b.dataset.i;root.querySelectorAll('.song button').forEach(x=>x.classList.toggle('on',x===b));sfx('tap');});
