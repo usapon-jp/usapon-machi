@@ -67,7 +67,7 @@
   "file": "D5.mp3",
   "chart": "D5.json",
   "title": "いちごの ロックンロール",
-  "mood": "ギターばん・アニメふう",
+  "mood": "ギターで ノリノリ",
   "icon": "berry",
   "color": "#f2707c",
   "level": 3,
@@ -78,13 +78,7 @@
   "name": "D9 いちご",
   "use": "dance",
   "file": "D9.mp3",
-  "chart": "D9.json",
-  "title": "いちごの ロックンロール",
-  "mood": "ラッパばん・スウィング",
-  "icon": "berry",
-  "color": "#f29a4e",
-  "level": 3,
-  "dance": true
+  "chart": "D9.json"
  },
  {
   "id": "E1",
