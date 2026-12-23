@@ -1,6 +1,7 @@
 // Camera mode, selfie, shutter and the photo card, ported from the Halloween 2026 game.
 const $ = id => document.getElementById(id);
 const store={get:k=>{try{return localStorage.getItem(k);}catch(e){return null;}},set:(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}}};
+const LOVE=document.documentElement.dataset.season==='valentine'; // バレンタインの村と お城（valentine/）
 // winter keys: the Halloween game on the same site keeps its own
 const K_TOUR='usapon-winter-camtour', K_FRAME='usapon-winter-photo-frame', K_GUIDE='usapon-winter-photo-guide';
 
@@ -35,11 +36,14 @@ export function createPhoto({renderer,scene,currentScene=()=>scene,camera,rig,hu
     g.drawImage(src,0,0,src.width,src.height,60,60,IW,IH);
     g.strokeStyle='rgba(60,36,52,.25)';g.lineWidth=3;g.strokeRect(60,60,IW,IH);
     g.textAlign='center';g.textBaseline='alphabetic';
-    g.fillStyle='#4a3340';g.font='800 54px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif';g.fillText('うさぽん村 城下町',OW/2,IH+150);
+    g.fillStyle='#4a3340';g.font='800 54px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif';g.fillText(LOVE?'うさぽん村の バレンタイン':'うさぽん村 城下町',OW/2,IH+150);
     const d=new Date();
     g.fillStyle='#8a4b55';g.font='700 32px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif';
-    g.fillText((selfie?'ピヨちゃんの じどり　':'ピヨちゃんの 冬さんぽ　')+d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate(),OW/2,IH+204);
-    for(const x of [110,OW-110]){ // holly: two leaves and three berries
+    g.fillText((selfie?'ピヨちゃんの じどり　':LOVE?'ピヨちゃんの チョコさんぽ　':'ピヨちゃんの 冬さんぽ　')+d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate(),OW/2,IH+204);
+    if(LOVE)for(const x of [110,OW-110]){ // ハートの チョコ
+      g.save();g.translate(x,IH+104);g.scale(1.5,1.5);g.fillStyle='#7a3b22';g.beginPath();g.moveTo(0,32);g.bezierCurveTo(-26,14,-26,-10,-12,-10);g.bezierCurveTo(-5,-10,0,-5,0,0);g.bezierCurveTo(0,-5,5,-10,12,-10);g.bezierCurveTo(26,-10,26,14,0,32);g.fill();
+      g.strokeStyle='#f48aa4';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(-13,2);g.lineTo(-4,10);g.lineTo(3,3);g.lineTo(12,10);g.stroke();g.restore();
+    }else for(const x of [110,OW-110]){ // holly: two leaves and three berries
       const y=IH+132;g.fillStyle='#4d7a55';
       for(const s of [-1,1]){g.save();g.translate(x+s*16,y);g.rotate(s*.5);g.beginPath();g.ellipse(0,0,22,10,0,0,Math.PI*2);g.fill();g.restore();}
       g.fillStyle='#c2353d';for(const [bx,by] of [[-7,-4],[7,-4],[0,7]]){g.beginPath();g.arc(x+bx,y+by,8,0,Math.PI*2);g.fill();}

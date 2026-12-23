@@ -1,11 +1,12 @@
 // お城の中: 1階 舞踏会ホール → 階段の肖像画 → 2階 チョコ工房（左の扉）／塔の宝物庫（右の扉）
-import {T,createStage,makePiyo,createBlobs,createSparks,createConfetti,berryGeo,berryMat,heartGeo,swirlGeo,mat,chocoMat,chocoate,bow,dress,glowTex,prop,COL,clamp,lerp,smooth,damp,rnd,pick,seeded,calm,save,query,$} from './kit.js';
+import {T,createStage,makePiyo,createBlobs,createSparks,createConfetti,berryGeo,berryMat,heartGeo,swirlGeo,mat,chocoMat,chocoate,bow,dress,glowTex,prop,COL,clamp,lerp,smooth,damp,rnd,pick,seeded,calm,save,query,coarse,$} from './kit.js';
 import {audio,sfx,playTune,playFile} from './audio.js';
-import {topBar,toast,hint,speak,wait,el,root} from './ui.js';
+import {HOME,toast,hint,speak,wait,el,root} from './ui.js';
 import {glass,rabbit,plate} from './art.js';
 import {THEMES,LOOKS,lookOf,owned,wearing,setWear,gain,putOn,dressMe} from './outfits.js';
 import {createDuel} from './duel.js';
 import {PW,PH,frameParts,frameGold,framePaint} from './frame.js';
+import {createPad} from './pad.js';
 import {decorShop,decorTower,decorHall} from './decor.js';
 const TAU=Math.PI*2,V3=(x,y,z)=>new T.Vector3(x,y,z);
 const UPY=4,TOPY=8.6; // おどり場・2階の高さ
@@ -153,7 +154,7 @@ export default async function(){
 
   /* ================= みんな ================= */
   const drops=createBlobs(scene,{max:160,floor:()=>0,g:12}),sparks=createSparks(scene,{max:500}),conf=createConfetti(scene,260);
-  const me=dressMe(await makePiyo({height:1.5}),'bowtie');shadowFor(me);scene.add(me.root);
+  const me=dressMe(await makePiyo({height:1.5}),'bowtie');const myShade=shadowFor(me);scene.add(me.root);
   const pairs=[];for(let i=0;i<5;i++){const th=THEMES[i].id,[a,b]=await Promise.all(['dress','suit'].map(async k=>putOn(await makePiyo({height:1.4,lite:true}),{clothes:th+'-'+k,head:th+'-'+k},.6)));shadowFor(a);shadowFor(b);H.add(a.root,b.root);pairs.push({a,b,p:i/5*TAU,theme:i,x:0,z:0});}
   const host=await makePiyo({height:1.6,wear:'silk',lite:true}),chef=await makePiyo({height:1.5,wear:'chef',lite:true}),guard=await makePiyo({height:1.5,wear:'crown',lite:true}),lady=await makePiyo({height:1.45,wear:'lilac',lite:true});for(const P of [host,chef,guard,lady])shadowFor(P);
   host.root.position.set(3.2,0,12.6);host.root.rotation.y=-.6;H.add(host.root);chef.root.position.set(6.7,0,2.2);chef.root.rotation.y=-.9;K.add(chef.root);guard.root.position.set(-2.9,0,.3);guard.root.rotation.y=.6;Q.add(guard.root);lady.root.position.set(-4.2,0,11.8);lady.root.rotation.y=.9;H.add(lady.root);
@@ -164,23 +165,31 @@ export default async function(){
   const PAIR_R=1.75,BLOCK={hall:[[-6.2,11.6,1.1],[-11,8,1.7,4],[11,8,1.7,4],[6.9,15,1.2],[-6.9,14.8,1.2],[5.9,-6,1.5],[-6,-6,1.5],...[3.4,9.2,15].flatMap(z=>[[W-4.1,z,.85],[-W+4.1,z,.85]]),[3.2,12.6,.8],[-4.2,11.8,.8]],shop:[[-4.7,-3.6,2.3],[3.8,-2.4,5.8,1],[3.6,3,2.4,1.25],[-8,2.95,1.15,2.8],[6.7,2.2,.7]],tower:[[0,-1.6,1.9,1.4],[-3.7,-3.6,2.6],[3.8,-3.4,2.5],[0,-5.6,2.6],[5.3,.6,1.4],[-5.4,.4,1.4],[-2.9,.3,.7],[-4.7,-1.15,1],[4.75,-1.1,1],[-2.1,-1,.5],[2.1,-1,.5],[-5.9,3.3,1.1],[5.9,3.3,1.1]]};
   const ground=(x,z,y)=>{let best=null;for(const [a,b,c,d,h] of AREA[room]){if(x<a||x>b||z<c||z>d)continue;const g=h(x,z);if(Math.abs(g-y)<.75&&(best===null||g>best))best=g;}return best;};
   const free=(x,z,y)=>{if(room==='tower'&&Math.hypot(x,z)>QR-.7)return false;if(y<1)for(const [a,b,r,d] of BLOCK[room]){if(d!==undefined?Math.abs(x-a)<r+.3&&Math.abs(z-b)<d+.3:Math.hypot(x-a,z-b)<r+.15)return false;}return ground(x,z,y)!==null;};
-  let room='hall',yaw=0,busy=true,mode='intro',modeT=0,vel=new T.Vector2(),near=null,tune=null,act=null;
-  const hud=topBar({title:'チョコレートのお城'});hud.innerHTML='<div class="place"></div>';const place=hud.firstChild;
-  const st=document.createElement('style');st.textContent=`.place{margin:0 auto;width:max-content;height:44px;display:grid;place-items:center;padding:0 20px;border-radius:22px;background:var(--cream);box-shadow:0 3px 0 #c98f7a;font-weight:800;font-size:15px}
-  .act{position:absolute;left:50%;bottom:calc(74px + env(safe-area-inset-bottom));transform:translateX(-50%);min-height:52px;padding:0 28px;border-radius:26px;background:var(--rose);color:#fff;font-size:17px!important;font-weight:800!important;box-shadow:0 4px 0 #8f2440;white-space:nowrap}
-  .stick{position:absolute;width:104px;height:104px;margin:-52px;border-radius:50%;background:#fff4e244;border:3px solid #fff4e299}.stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:var(--cream);box-shadow:0 2px 0 #c98f7a}
+  // yaw=「カメラを この向きにして」の お願い。つぎの歩きの コマで 使って null に もどす
+  let room='hall',yaw=0,busy=true,mode='intro',modeT=0,jumpY=0,jumpV=0,blend=0,was='',lift=0,wave=0,dragT=9,vel=new T.Vector2(),near=null,tune=null,act=null;
+  document.title='チョコレートのお城｜うさぽん村のバレンタイン';
+  const pad=await createPad({stage,me,scene,name:'チョコレートのお城'}),{hud,rig}=pad;pad.exit.onclick=()=>{location.href=HOME();};
+  pad.lock=()=>busy||mode!=='walk';pad.floor=()=>me.root.position.y-jumpY;
+  // カメラの じゃまに なる所。せまい部屋は、いままで通り かべの外からも のぞける
+  const surface=(x,z,top)=>{let best=-99;for(const [a,b,c,d,h] of AREA[room])if(x>=a-.5&&x<=b+.5&&z>=c&&z<=d){const g=h(x,z);if(g<=top&&g>best)best=g;}return best;};
+  pad.ground=(x,z)=>room==='hall'&&z<-8&&Math.abs(x)<W-3.2&&pad.floor()<UPY-.3&&me.root.position.z<-3?UPY+3.7:surface(x,z,pad.floor()+(z<-3&&Math.abs(x)<W-3?4.4:1.6));
+  pad.blocks=(x,y,z,q=.2)=>{if(rig.selfie&&y<2.3&&pad.floor()<1&&BLOCK[room].some(([a,b,r,d])=>d!==undefined?Math.abs(x-a)<r+.2&&Math.abs(z-b)<d+.2:Math.hypot(x-a,z-b)<r))return true; // じどりは 家具の うらに ならない
+    if(room==='shop')return Math.abs(x)>KW+3||z>KZ+4||z<-KZ-3||y>KH-.3;if(room==='tower')return Math.hypot(x,z)>QR+3||y>QH-.5;
+    q*=.25;if(Math.abs(x)>W-.25-q||z>FZ+4||z<BZ+.35+q||y>CEIL-.6)return true;
+    if(Math.abs(x)>W-3.7){const g=z>1.2?TOPY:z>-9?lerp(UPY,TOPY,(z+9)/10.2):UPY;if(y>g-1&&y<g+.25)return true;}
+    return z<-3.2&&Math.abs(x)<W-3&&y<surface(x,z,UPY+.1)+.15;};
+  const st=document.createElement('style');st.textContent=`button.act{position:absolute;left:50%;bottom:max(61px,calc(env(safe-area-inset-bottom) + 50px));transform:translateX(-50%);min-height:46px;padding:0 20px;border-radius:18px;background:#fff0dc;color:#5b303b;border:1px solid #e6c9b5!important;font-size:15px!important;font-weight:800!important;box-shadow:0 4px 12px #38233359;white-space:nowrap}@media(pointer:coarse){button.act{bottom:max(178px,calc(env(safe-area-inset-bottom) + 172px))}}@media(pointer:coarse) and (orientation:landscape) and (max-height:540px){button.act{bottom:max(16px,calc(env(safe-area-inset-bottom) + 12px))}}
   .gal{position:absolute;inset:0;pointer-events:auto;background:#2a0a14e6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;animation:gin .25s}@keyframes gin{from{opacity:0}}.gf{position:relative;width:min(108vw,74vh,620px);aspect-ratio:4/5;margin:-3vh 0 -8px;transition:transform .28s cubic-bezier(.3,1.3,.5,1);transform-origin:50% 58%;filter:drop-shadow(0 12px 26px #0009)}.gf.zoomed{transform:scale(1.55)}.gf img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.gp{position:absolute;left:22.5%;width:55%;top:30.3%;height:55%;background:#321 center/cover}.gal b,.gb{position:relative;z-index:1}@media(orientation:landscape) and (max-height:560px){.gal{flex-direction:row!important}.gf{width:min(60vw,78vh);margin:0}.gf.zoomed{transform:scale(1.3)}}.gal b{color:#fff4e2;font-size:21px}.gb{display:flex;gap:12px}.gb button{min-width:52px;height:48px;border-radius:24px;background:var(--cream);color:var(--choco);font-size:17px!important;font-weight:800!important;padding:0 18px}
-  .closet[hidden]{display:none}.closet{position:absolute;right:12px;top:calc(66px + env(safe-area-inset-top))}
   .wear{position:absolute;inset:auto 0 0;margin:auto;max-width:560px;background:var(--cream);border-radius:26px 26px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));pointer-events:auto;box-shadow:0 -5px 0 #c98f7a;animation:up .3s}@keyframes up{from{transform:translateY(60%)}}.wear .wh{display:flex;justify-content:space-between;align-items:center;font-size:18px}.wear .ok{background:var(--rose);color:#fff;border-radius:22px;min-height:44px;padding:0 22px;font-weight:800!important}.wear small{display:block;margin:6px 2px 4px;font-weight:800;color:#a5614c}.wl{display:flex;gap:8px;overflow-x:auto;padding:3px 3px 6px;touch-action:pan-x;-webkit-overflow-scrolling:touch;scrollbar-width:none}.wl button{flex:none;width:88px;border-radius:16px;background:#fbe3d6;padding:4px 4px 6px;box-shadow:inset 0 0 0 2px #eec5b2}.wl button.on{box-shadow:inset 0 0 0 4px var(--rose);background:#ffd9df}.wl img,.wl i{display:grid;place-items:center;width:80px;height:80px;border-radius:12px;font-style:normal;color:#a5614c;background:#fff6ea;object-fit:cover}.wl b{display:block;font-size:11px;line-height:1.25;margin-top:4px;min-height:27px;color:var(--choco)}.wl .no img{filter:grayscale(1) contrast(.6) brightness(1.15);opacity:.42}.wl .no{opacity:.85}@media(max-height:560px){.wear{right:0;left:auto;width:52vw;margin:0;border-radius:26px 0 0 0;padding-top:6px}.wl button{width:66px}.wl img,.wl i{width:58px;height:58px}.wl b{min-height:14px;white-space:nowrap;overflow:hidden}.wear small{margin:1px}}
   .gw{display:flex;gap:12px;justify-content:center;margin:12px 0}.gw button{width:46%;max-width:170px;border-radius:20px;background:#ffe3e0;padding:8px;box-shadow:0 4px 0 #dba596;color:var(--choco)}.gw img{width:100%;border-radius:14px;display:block}.gw b{display:block;margin:6px 0;font-size:14px}@media(max-height:560px){.gw{margin:4px 0}.gw button{max-width:112px;padding:5px}.gw b{font-size:11px;margin:3px 0}.gift h1{font-size:18px;margin:0}.gift .note{margin:2px 0;font-size:11px}.gw span{padding:5px 0!important}}.gw span{display:block;background:var(--rose);color:#fff;border-radius:16px;padding:8px 0;font-weight:800;font-size:14px}
   .fade{position:absolute;inset:0;background:#3d1524;opacity:0;transition:opacity .35s}.fade.on{opacity:1}
   .packer{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(430px,calc(100% - 24px));background:var(--cream);border-radius:26px;padding:16px;pointer-events:auto;text-align:center;box-shadow:0 5px 0 #c98f7a}.packer b{display:block;margin-bottom:10px;font-size:16px}.packer .g{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.packer .g button{aspect-ratio:1;border-radius:50%;background:var(--c);box-shadow:inset 0 -4px 0 #0002,0 0 0 3px #fff;font-size:24px!important}.packer .row{display:flex;gap:10px;margin-top:12px}.packer .row button{flex:1;min-height:48px;border-radius:24px;font-weight:800!important;background:#f6d8c9;color:var(--choco)}.packer .row .y{background:var(--rose);color:#fff}`;document.head.append(st);
   const fade=el('div','fade');root.prepend(fade);const actB=el('button','act');actB.hidden=true;root.append(actB);actB.onclick=()=>{if(near&&!busy){sfx('tap');near.go();}};
-  const setPlace=()=>{const t=room==='shop'?'2階　チョコ工房':room==='tower'?'塔　ひみつの宝物庫':me.root.position.y>TOPY-.3?'2階　かいろう':me.root.position.y>.5?'うさぎさんの 肖像画':'1階　舞踏会ホール';if(place.textContent!==t)place.textContent=t;};
-  async function enter(r,x,y,z,ry){busy=true;sfx('door');fade.classList.add('on');await wait(380);rooms[room].visible=false;room=r;rooms[r].visible=true;me.root.position.set(x,y,z);me.root.rotation.y=ry;yaw=ry;camSnap=true;vel.set(0,0);drops.list.length=0;fade.classList.remove('on');busy=false;if(r==='tower')fillShelf();
+  const setPlace=()=>{const y=pad.floor(),t=room==='shop'?'2階　チョコ工房':room==='tower'?'塔　ひみつの宝物庫':y>TOPY-.3?'2階　かいろう':y>.5?'うさぎさんの 肖像画':'1階　舞踏会ホール';pad.place(t);};
+  async function enter(r,x,y,z,ry){busy=true;sfx('door');fade.classList.add('on');await wait(380);rooms[room].visible=false;room=r;rooms[r].visible=true;me.root.position.set(x,y,z);me.root.rotation.y=ry;yaw=ry;jumpY=jumpV=0;camSnap=true;vel.set(0,0);drops.list.length=0;fade.classList.remove('on');busy=false;if(r==='tower')fillShelf();
     hemi.intensity=r==='hall'?.62:r==='shop'?.95:.6;sun.intensity=r==='tower'?.7:1.25;if(r==='shop'&&!save.get().sawShop){save.set({sawShop:true});talk('みならいシェフ','ようこそ、チョコ工房へ！ つくえで じぶんだけの チョコボックスが つくれるよ。');}if(r==='tower'&&!save.get().tiara&&!save.get().sawTower){save.set({sawTower:true});talk('とうばんの ピヨ','ここは ひみつの宝物庫。ハートの錠の 宝箱を あけてごらん？');}}
   async function talk(n,t){busy=true;await speak(n,t,'うん！');busy=false;}
-  const SPOT={hall:[{x:-W+1.6,z:11.6,y:TOPY,r:2,t:'チョコ工房へ',go:()=>enter('shop',0,0,4.2,Math.PI)},{x:W-1.6,z:11.6,y:TOPY,r:2,t:'宝物庫の 塔へ のぼる',go:()=>enter('tower',0,0,4.1,Math.PI)},{x:3.2,z:12.6,y:0,r:2,t:'はなす',go:()=>talk('舞踏会の おじさまピヨ','ようこそ！ まんなかで いっしょに おどれるよ。まわりの ふたり組に しょうぶで かつと、おそろいの お洋服が もらえるとか…！ 階段の うえには、うさぎさんたちの 肖像画。その先は 工房と 宝物庫さ。')},{x:0,z:6,y:0,r:4.2,t:'いっしょに おどる',go:()=>dance()}],
+  const SPOT={hall:[{x:-W+1.6,z:11.6,y:TOPY,r:2,t:'チョコ工房へ',go:()=>enter('shop',0,0,4.2,Math.PI)},{x:W-1.6,z:11.6,y:TOPY,r:2,t:'宝物庫の 塔へ のぼる',go:()=>enter('tower',0,0,4.1,Math.PI)},{x:3.2,z:12.6,y:0,r:2,t:'はなす',go:()=>talk('舞踏会の おじさまピヨ','ようこそ！ まんなかで いっしょに おどれるよ。まわりの ふたり組に しょうぶで かつと、おそろいの お洋服が もらえるとか…！ 階段の うえには、うさぎさんたちの 肖像画。その先は 工房と 宝物庫さ。')},{x:0,z:6,y:0,r:4.2,t:'いっしょに おどる',go:()=>dance()},{x:0,z:FZ-.9,y:0,r:1.7,t:'お城を でる',go:()=>{location.href=HOME();}}],
     shop:[{x:0,z:6.4,y:0,r:1.5,t:'ホールへ もどる',go:()=>enter('hall',-W+1.9,TOPY,11.6,Math.PI/2)},{x:3.6,z:4.6,y:0,r:2.6,t:'チョコを 箱につめる',go:()=>packing()}],
     tower:[{x:0,z:5.6,y:0,r:1.5,t:'ホールへ もどる',go:()=>enter('hall',W-1.9,TOPY,11.6,-Math.PI/2)},{x:0,z:.6,y:0,r:2.2,t:'宝箱を あける',go:()=>openChest()}]};
   // 踊っている ふたり組に ちかづくと しょうぶ できる
@@ -199,7 +208,12 @@ export default async function(){
     c.querySelectorAll('.gw button').forEach(b=>b.onclick=()=>{const id=b.dataset.id;c.remove();setWear({clothes:id,head:id});change();duel.cheer='me';sfx('win');setTimeout(()=>{duel.cheer=null;done();},window.__fast?30:1500);});c.querySelector('.n').onclick=()=>{sfx('tap');c.remove();done();};});}
   const change=()=>{me.rest();dressMe(me,'bowtie');sparks.burst(me.root.position.clone().add(V3(0,.9,0)),46,{speed:4,size:.55});sfx('pop');};
   /* きせかえ */
-  const closetB=el('button','round closet','<svg viewBox="0 0 24 24"><path d="M9 3.500 12 6l3-2.500M9 3.500 8 9l2 2-5 9h14l-5-9 2-2-1-5.500M10 11h4"/></svg>');closetB.setAttribute('aria-label','きせかえ');root.append(closetB);closetB.onclick=()=>{if(!busy&&mode==='walk'){sfx('tap');closet();}};
+  const sets=()=>THEMES.filter(h=>owned().includes(h.id+'-dress')).length,tip=()=>sets()<THEMES.length?`おどっている ふたり組と しょうぶ！\nかつと お洋服が もらえるよ\n（あと ${THEMES.length-sets()}組）`:!save.get().tiara?'2階の 右の扉は ひみつの宝物庫。\n宝箱を あけてみよう':!(save.get().boxes??[]).length?'2階の 左の扉は チョコ工房。\nじぶんだけの 箱を つくろう':'ぜんぶ あつめたね！\nカメラで 写真を とってみよう';
+  pad.setBag(()=>({done:sets(),total:THEMES.length,note:sets()<THEMES.length?'おどっている ふたり組に かつと もらえるよ':'ぜんぶ あつめたよ！',items:[
+    {icon:'outfit',owned:true,name:'おきがえ',sub:`${owned().length} / ${LOOKS.length}着 もっているよ`,chev:'きがえる ›',go:()=>closet()},
+    {icon:'tiara',owned:!!save.get().tiara,name:'ハートのティアラ',sub:'おきがえで つけられるよ',where:'塔の 宝物庫に あるみたい',chev:'つける ›',go:()=>{setWear({head:'tiara'});change();}},
+    {icon:'box',owned:!!(save.get().boxes??[]).length,name:'チョコボックス',sub:`${(save.get().boxes??[]).length}こ　塔の たなに かざってあるよ`,where:'2階の チョコ工房で つくれるよ',chev:'',go:()=>{}}]}));
+  document.getElementById('hint-button').addEventListener('click',()=>{sfx('tap');pad.hint(tip());});
   function closet(){busy=true;mode='closet';modeT=0;const p=me.root.position,c=el('div','wear');root.append(c);if(room==='hall'&&p.y<.5)me.root.rotation.y=Math.atan2(-p.x,Math.abs(p.z-6)<1&&Math.abs(p.x)<1?1:6-p.z);
     const fill=()=>{const w=wearing(),o=owned(),keep=[...c.querySelectorAll('.wl')].map(e=>e.scrollLeft);const cell=(id,img,name,on,has,kind)=>`<button class="${on?'on':''} ${has?'':'no'}" data-k="${kind}" data-id="${id}" data-has="${has?1:''}">${img?`<img src="./assets/wear/${img}.jpg" alt="">`:'<i>なし</i>'}<b>${has?name:'？'}</b></button>`;
       c.innerHTML=`<div class="wh"><b>きせかえ</b><button class="ok">できた！</button></div><small>お洋服</small><div class="wl">${cell('','','ぬぐ',!w.clothes,true,'clothes')}${LOOKS.map(l=>cell(l.id,l.id,l.name,w.clothes===l.id,o.includes(l.id),'clothes')).join('')}</div><small>ぼうし・かみかざり</small><div class="wl">${cell('','','はずす',!w.head,true,'head')}${cell('tiara','tiara-head','ハートのティアラ',w.head==='tiara',!!save.get().tiara,'head')}${LOOKS.map(l=>cell(l.id,l.id+'-head',HEAD_NAME[l.id],w.head===l.id,o.includes(l.id),'head')).join('')}</div>`;
@@ -223,12 +237,13 @@ export default async function(){
     save.set({boxes:[...(save.get().boxes??[]),{box:color,ribbon:rc_,items:chosen}].slice(-12)});const r=await ask('とくべつな チョコボックスの できあがり！<br><small>宝物庫の たなに かざったよ</small>',`<div class="row"><button data-v="again">もうひとつ</button><button class="y" data-v="ok">できた！</button></div>`);ui.remove();act=null;sfx('tap');if(r==='again')return packing();mode='walk';busy=false;yaw=Math.PI;
   }
 
-  /* ---- 指: なぞって歩く・肖像画はタップ ---- */
-  const cv=stage.canvas;let j=null,stick=null;const ray=new T.Raycaster(),keys={};
-  cv.addEventListener('pointerdown',e=>{if(j)return;j={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,t:performance.now(),m:0};cv.setPointerCapture(e.pointerId);});
-  cv.addEventListener('pointermove',e=>{if(!j||e.pointerId!==j.id)return;j.dx=e.clientX-j.x;j.dy=e.clientY-j.y;j.m=Math.max(j.m,Math.hypot(j.dx,j.dy));if(j.m>10&&!stick&&!busy){stick=el('div','stick','<i></i>');stick.style.left=j.x+'px';stick.style.top=j.y+'px';root.append(stick);}if(stick){const d=Math.hypot(j.dx,j.dy)||1,k=Math.min(46,d)/d;stick.firstChild.style.transform=`translate(${j.dx*k}px,${j.dy*k}px)`;}});
-  const up=e=>{if(!j||e.pointerId!==j.id)return;if(j.m<10&&performance.now()-j.t<450&&!busy){ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);const h=ray.intersectObjects(taps.filter(t=>t.room===room).map(t=>t.mesh))[0];h?.object.userData.tap();}j=null;stick?.remove();stick=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-  addEventListener('keydown',e=>{keys[e.code]=true;if((e.code==='KeyE'||e.code==='Enter')&&!actB.hidden)actB.click();});addEventListener('keyup',e=>keys[e.code]=false);
+  /* ---- 指: 絵は タップ。歩く・見まわすは 村と同じ（pad.js） ---- */
+  const cv=stage.canvas;let j=null;const ray=new T.Raycaster();
+  cv.addEventListener('pointerdown',e=>{dragT=0;j=j?null:{id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()};});
+  cv.addEventListener('pointermove',e=>{if(e.buttons)dragT=0;});
+  cv.addEventListener('pointerup',e=>{const s=j;j=null;if(!s||e.pointerId!==s.id||busy||mode!=='walk'||rig.camMode||hud.anyModal()||Math.hypot(e.clientX-s.x,e.clientY-s.y)>10||performance.now()-s.t>450)return;
+    ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);ray.intersectObjects(taps.filter(t=>t.room===room).map(t=>t.mesh))[0]?.object.userData.tap();});cv.addEventListener('pointercancel',()=>{j=null;});
+  addEventListener('keydown',e=>{if((e.code==='KeyE'||e.code==='Enter')&&!actB.hidden&&!hud.anyModal()&&!(e.target instanceof HTMLButtonElement))actB.click();});
 
   let camSnap=true;const cp=V3(0,6,30),clk=V3(0,4,0),want=V3(),look=V3(),v=V3();
   const waltz=(P,t,s)=>{const b=t*2.8;P.rest();P.body.position.y=(.5+.5*Math.sin(b/3*TAU))*.1;P.body.rotation.z=Math.sin(b/3*Math.PI)*.07*s;P.wings(.62+.1*Math.sin(b),.62+.1*Math.sin(b),.55);P.legs(Math.sin(b*1.05)*.3*s);P.head(-.05,0,.08*Math.sin(b/3*Math.PI));};
@@ -242,35 +257,43 @@ export default async function(){
     if(room==='shop')chef.idle(dt);if(room==='tower'){guard.idle(dt);if(Math.random()<dt*7)sparks.add(V3(rnd(-5,5),rnd(.5,2.4),rnd(-6,2)),V3(0,.2,0),{size:rnd(.25,.6),life:.9,g:0,color:0xffe08a});}
     const p=me.root.position;
     if(mode==='walk'){
-      let ix=0,iy=0;if(!busy){if(j&&j.m>10){const d=Math.hypot(j.dx,j.dy),k=Math.min(1,d/52)/Math.max(1,d);ix=j.dx*k;iy=-j.dy*k;}ix+=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);iy+=(keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1:0);if(window.__walk)[ix,iy]=window.__walk;}
-      const m=Math.min(1,Math.hypot(ix,iy)),f=yaw;vel.x=damp(vel.x,(Math.sin(f)*iy-Math.cos(f)*ix)*4.9,10,dt);vel.y=damp(vel.y,(Math.cos(f)*iy+Math.sin(f)*ix)*4.9,10,dt);
-      const ox=p.x,oz=p.z,nx=p.x+vel.x*dt,nz=p.z+vel.y*dt;if(free(nx,nz,p.y)){p.x=nx;p.z=nz;}else if(free(nx,p.z,p.y))p.x=nx;else if(free(p.x,nz,p.y))p.z=nz;
+      if(yaw!==null){if(rig.camMode)pad.photo.setCamMode(false);rig.yaw=Math.PI-yaw;rig.pitch=.3;yaw=null;}
+      dragT+=dt;const ax=hud.axes(dt),still=busy||hud.anyModal();let ix=still?0:ax.x,iy=still?0:ax.y;if(window.__walk)[ix,iy]=window.__walk;const m=Math.min(1,Math.hypot(ix,iy)),fast=(ax.running||window.__dash)&&m>.05?8:4.9;
+      if(hud.input.jump){hud.input.jump=false;if(!still&&jumpY===0){jumpV=5.4;jumpY=.0001;sfx('jump');}}
+      if(jumpY>0){const o=jumpY;jumpV-=19*dt;jumpY=Math.max(0,jumpY+jumpV*dt);p.y+=jumpY-o;if(jumpY===0)jumpV=0;}
+      const fy=p.y-jumpY;
+      const f=Math.PI-rig.moveYaw();vel.x=damp(vel.x,(Math.sin(f)*iy-Math.cos(f)*ix)*fast,10,dt);vel.y=damp(vel.y,(Math.cos(f)*iy+Math.sin(f)*ix)*fast,10,dt);
+      const ox=p.x,oz=p.z,nx=p.x+vel.x*dt,nz=p.z+vel.y*dt;if(free(nx,nz,fy)){p.x=nx;p.z=nz;}else if(free(nx,p.z,fy))p.x=nx;else if(free(p.x,nz,fy))p.z=nz;
       // おどる ふたり組は すりぬけず、まるく よける（くるくる 回っているので 1組を 1つの円で見る）
-      if(room==='hall'&&p.y<.6)for(const q of pairs){let dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz);if(d>=PAIR_R)continue;if(d<.01){dx=0;dz=d=1;}const ax=q.x+dx/d*PAIR_R,az=q.z+dz/d*PAIR_R;if(free(ax,az,p.y)){p.x=ax;p.z=az;}else if(d<Math.hypot(ox-q.x,oz-q.z)){p.x=ox;p.z=oz;}} // せまくて よけられない時は その場で とまる
-      const g=ground(p.x,p.z,p.y);if(g!==null)p.y=damp(p.y,g,18,dt);
-      const sp=Math.hypot(vel.x,vel.y);if(m>.05){const h=Math.atan2(vel.x,vel.y);me.root.rotation.y+=Math.atan2(Math.sin(h-me.root.rotation.y),Math.cos(h-me.root.rotation.y))*(1-Math.exp(-11*dt));const da=Math.atan2(Math.sin(h-yaw),Math.cos(h-yaw));if(Math.abs(da)<2.5)yaw+=da*(1-Math.exp(-1.25*dt))*Math.min(1,sp/3);}
-      if(sp>.4)me.walk(dt,sp/3.4);else{me.body.position.y=0;me.idle(dt);}
-      near=busy?null:SPOT[room].filter(s=>Math.abs(s.y-p.y)<1&&Math.hypot(s.x-p.x,s.z-p.z)<s.r).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0]??null;setPlace();
-    }else near=null;
-    actB.hidden=!near||!!gal;closetB.hidden=mode!=='walk'||busy||!!gal;if(near&&actB.textContent!==near.t)actB.textContent=near.t;
+      if(room==='hall'&&fy<.6)for(const q of pairs){let dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz);if(d>=PAIR_R)continue;if(d<.01){dx=0;dz=d=1;}const ax=q.x+dx/d*PAIR_R,az=q.z+dz/d*PAIR_R;if(free(ax,az,fy)){p.x=ax;p.z=az;}else if(d<Math.hypot(ox-q.x,oz-q.z)){p.x=ox;p.z=oz;}} // せまくて よけられない時は その場で とまる
+      const g=ground(p.x,p.z,fy);if(g!==null)p.y=damp(fy,g,18,dt)+jumpY;myShade.position.y=.025-jumpY;
+      const sp=Math.hypot(vel.x,vel.y);if(m>.05){const h=Math.atan2(vel.x,vel.y);me.root.rotation.y+=Math.atan2(Math.sin(h-me.root.rotation.y),Math.cos(h-me.root.rotation.y))*(1-Math.exp(-11*dt));if(!rig.camMode&&dragT>1.6){const da=Math.atan2(Math.sin(h-f),Math.cos(h-f));if(Math.abs(da)<2.5)rig.yaw-=da*(1-Math.exp(-.8*dt))*Math.min(1,sp/3);}} // しばらく 指で見まわしていない時だけ、カメラが そっと うしろへ
+      const selfie=rig.camMode&&rig.selfie&&m<.05&&jumpY===0;wave=damp(wave,selfie?1:0,8,dt);if(selfie){const to=-rig.selfieYaw,y=me.root.rotation.y;me.root.rotation.y+=Math.atan2(Math.sin(to-y),Math.cos(to-y))*(1-Math.exp(-10*dt));}
+      if(jumpY>0){me.body.position.y=0;me.squash(-.05);me.wings(.7+.16*Math.sin(t*26));me.legs(.5,-.25);me.head(-.1);}else if(sp>.4)me.walk(dt,Math.min(1.75,sp/3.4));else{me.body.position.y=0;me.spine();me.idle(dt);if(wave>.02)me.wings(.05,wave*(.95+.22*Math.sin(t*9)));}
+      near=busy||rig.camMode||jumpY>0||hud.anyModal()?null:SPOT[room].filter(s=>Math.abs(s.y-fy)<1&&Math.hypot(s.x-p.x,s.z-p.z)<s.r).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0]??null;setPlace();
+    }else{near=null;jumpY=jumpV=0;myShade.position.y=.025;}
+    actB.hidden=!near||!!gal;pad.rest(mode!=='walk'||busy||!!gal);if(near&&actB.textContent!==near.t)actB.textContent=near.t;
     const P=stage.portrait;let k=5;
-    if(mode==='walk'){const up_=p.y>.5&&room==='hall',d=room==='hall'?(P?8.2:6.6):P?7.6:6,sn=Math.sin(yaw),cs=Math.cos(yaw);want.set(p.x-sn*d,p.y+(room==='hall'?3.1:3.4),p.z-cs*d);if(room==='hall'){want.x=clamp(want.x,-W+.7,W-.7);want.z=clamp(want.z,BZ+1,FZ+4);if(up_)want.y=p.y+3;{const gap=Math.hypot(want.x-p.x,want.z-p.z);if(gap<4)want.y+=(4-gap)*1.1;}}else if(room==='shop'){want.x=clamp(want.x,-KW-3,KW+3);want.z=clamp(want.z,-KZ-3,KZ+4);}else{const r=Math.hypot(want.x,want.z);if(r>QR+3){want.x*=(QR+3)/r;want.z*=(QR+3)/r;}}
-      look.set(p.x+sn*2.6,p.y+1.35+(room==='hall'&&p.y<1?.35:0),p.z+cs*2.6);
-      if(room==='hall'&&p.y>UPY-.2&&Math.abs(p.x)>W-3.8&&p.z<9){want.x-=Math.sign(p.x)*2.1;look.x+=Math.sign(p.x)*1.5;look.y+=.9;}k=6;}
+    if(mode==='walk'){const cut=camSnap||was!=='walk';if(cut&&!camSnap)blend=1;camSnap=false;const pq=camera.quaternion.clone();// うしろが すぐ かべの時は、近づきすぎないように 上から見る
+      let up=0;if(!rig.camMode&&room==='hall'){let q=.5;while(q<5&&!pad.blocks(p.x-Math.sin(rig.yaw)*q,p.y+2.4,p.z+Math.cos(rig.yaw)*q,.3))q+=.25;up=Math.max(0,Math.min(.8,Math.acos(Math.min(1,q/5)))-rig.pitch);}lift=cut?up:damp(lift,up,4,dt);
+      const own=rig.pitch;rig.pitch+=lift;rig.update(dt,cut);rig.pitch=own;
+      if(blend>0){blend=Math.max(0,blend-dt*1.6);const e=smooth(0,1,1-blend);camera.position.lerpVectors(cp,camera.position,e);camera.quaternion.slerpQuaternions(pq,camera.quaternion.clone(),e);} // ダンスなどの あとは なめらかに もどる
+      cp.copy(camera.position);clk.copy(camera.getWorldDirection(v)).multiplyScalar(6).add(cp);
+      const wf=rig.camMode?rig.wantedFov(camera.aspect):P?Math.min(84,stage.fov*1.17):stage.fov;if(Math.abs(camera.fov-wf)>.05){camera.fov+=(wf-camera.fov)*Math.min(1,dt*10);camera.updateProjectionMatrix();}}
     else if(mode==='dance'){const a=t*.55,s=t*1.5;me.root.position.set(Math.sin(s)*.62,0,6+Math.cos(s)*.62);me.root.rotation.y=s+Math.PI;lady.root.position.set(-Math.sin(s)*.6,0,6-Math.cos(s)*.6);lady.root.rotation.y=s;waltz(me,t,1);waltz(lady,t,-1);const u=clamp(modeT/12);const r=lerp(5.2,7.4,Math.sin(u*Math.PI))*(P?1.12:.9);want.set(Math.sin(a)*r,lerp(1,6.4,smooth(.35,.8,u)),6+Math.cos(a)*r);look.set(0,lerp(1.5,1,u),6);k=3;if(Math.random()<dt*22)sparks.add(V3(rnd(-1.6,1.6),rnd(.2,3),6+rnd(-1.6,1.6)),V3(0,.8,0),{size:.5,life:1.2,g:0});if(modeT>12.6)me.cheer(dt);}
     else if(mode==='duel'){duel.frame(dt,t,P,want,look);k=4;}
     else if(mode==='closet'){me.idle(dt);const a=me.root.rotation.y+Math.sin(t*.5)*.35,d=P?5.4:4.2;want.set(p.x+Math.sin(a)*d,p.y+1.5,p.z+Math.cos(a)*d);if(room==='hall'){want.x=clamp(want.x,-W+.5,W-.5);want.z=clamp(want.z,BZ+.8,FZ-.5);}{const o=P?0:.95;look.set(p.x+Math.cos(a)*o,p.y+(P?-.35:.65),p.z-Math.sin(a)*o);want.x+=Math.cos(a)*o;want.z-=Math.sin(a)*o;}k=5;}
     else if(mode==='chest'){want.set(1.2,2.7,P?6:4.6);look.set(0,P?1.6:1.9,-1.6);p.set(0,0,1.15);me.root.rotation.y=Math.PI+Math.sin(t)*.05;if(chest.userData.to)me.cheer(dt);else me.idle(dt);if(modeT>4.6){me.root.rotation.y=.2;want.set(.5,2.3,P?6.2:4.8);}k=3.4;}
     else if(mode==='pack'){me.root.position.set(DESK.x-1.65,0,DESK.z-1.55);me.root.rotation.y=.35;me.idle(dt);want.set(DESK.x,P?4.7:4.2,DESK.z+(P?4.3:3.7));look.set(DESK.x,P?.85:1.05,DESK.z-.4);k=4;}
     else if(mode==='door'){const o=smooth(.5,2.6,modeT);doors[0].rotation.y=o*1.85;doors[1].rotation.y=-o*1.85;want.set(0,lerp(3.1,4.4,smooth(1.6,5,modeT)),lerp(FZ+(P?15:11),FZ-1.4,smooth(1.7,5.4,modeT)));look.set(0,lerp(4,5.2,smooth(2,5,modeT)),-6);k=20;p.set(0,0,lerp(FZ+3.6,13.4,smooth(2.2,5.6,modeT)));me.root.rotation.y=Math.PI;if(modeT>2.2&&modeT<5.6)me.walk(dt,1);else{me.body.position.y=0;me.idle(dt);}}
-    {const outZ=mode!=='door'&&camera.position.z>FZ-.6;for(const o of [...porch,...doors])o.visible=!outZ;{const sd=mode==='door'?T.DoubleSide:T.BackSide;if(frontW.material.side!==sd){frontW.material.side=sd;frontW.material.needsUpdate=true;}}backs[0].visible=camera.position.z<KZ-.3;backs[1].visible=camera.position.z<QR-.5;}
-    if(camSnap){camSnap=false;cp.copy(want);clk.copy(look);}cp.lerp(want,1-Math.exp(-k*dt));clk.lerp(look,1-Math.exp(-(k+1.5)*dt));camera.position.copy(cp);camera.lookAt(clk);
+    {const outZ=mode!=='door'&&camera.position.z>FZ-.6;for(const o of [...porch,...doors])o.visible=!outZ;{const sd=mode==='door'?T.DoubleSide:T.FrontSide;if(frontW.material.side!==sd){frontW.material.side=sd;frontW.material.needsUpdate=true;}}backs[0].visible=camera.position.z<KZ-.3;backs[1].visible=camera.position.z<QR-.5;}
+    if(camSnap){camSnap=false;cp.copy(want);clk.copy(look);}if(mode!=='walk'){cp.lerp(want,1-Math.exp(-k*dt));clk.lerp(look,1-Math.exp(-(k+1.5)*dt));camera.position.copy(cp);camera.lookAt(clk);}was=mode;pad.fx.tick(dt);
     drops.update(dt);sparks.update(dt);conf.update(dt);
   });
   rooms.hall.visible=true;p0();function p0(){me.root.position.set(0,0,FZ+3.6);me.root.rotation.y=Math.PI;yaw=Math.PI;mode='door';modeT=-1e3;camSnap=true;}
   // 舞踏会の曲: お城で使う曲（songs.json の use が castle の 1曲目）を くりかえし。なければ その場で合成した ワルツ
   async function ballMusic(){audio.wake();try{const list=await fetch('./songs/songs.json').then(r=>r.json()),c=list.find(x=>x.use==='castle');const f=await playFile('./songs/'+c.file);const go=()=>{tune=f.play(.1);tune.loop=setTimeout(go,(f.duration-.6)*1000);};go();}catch{tune=playTune('waltz');}}
-  async function begin(){modeT=0;ballMusic();sfx('door');await wait(2300);conf.pop(V3(0,6,12),120,{speed:9,up:9,size:.16});sfx('win');await wait(3500);mode='walk';busy=false;yaw=Math.PI;camSnap=false;if(!save.get().sawHall){save.set({sawHall:true});await talk('舞踏会の おじさまピヨ','ようこそ、チョコレートのお城へ！ 今夜は ごゆっくり。');}hint('ゆびで なぞって あるく・えは タップ');}
-  window.V={duel,challenge,closet,pairs,gift,stage,me,enter,packing,openChest,dance,begin,gallery,rooms,get mode(){return mode;},go(x,y,z,ry){mode='walk';busy=false;me.root.position.set(x,y,z);yaw=ry;me.root.rotation.y=ry;camSnap=true;doors[0].rotation.y=doors[1].rotation.y=0;}};
+  async function begin(){modeT=0;ballMusic();sfx('door');await wait(2300);conf.pop(V3(0,6,12),120,{speed:9,up:9,size:.16});sfx('win');await wait(3500);mode='walk';busy=false;yaw=Math.PI;camSnap=false;if(!save.get().sawHall){save.set({sawHall:true});await talk('舞踏会の おじさまピヨ','ようこそ、チョコレートのお城へ！ 今夜は ごゆっくり。');}hint(coarse?'左の まるで あるく・えは タップ':'WASD・矢印で あるく・えは クリック');}
+  window.V={pad,cam:()=>({p:camera.position.toArray(),yaw:rig.yaw,cam:rig.camMode,selfie:rig.selfie}),get jump(){return jumpY;},duel,challenge,closet,pairs,gift,stage,me,enter,packing,openChest,dance,begin,gallery,rooms,get mode(){return mode;},go(x,y,z,ry){mode='walk';busy=false;me.root.position.set(x,y,z);yaw=ry;me.root.rotation.y=ry;camSnap=true;doors[0].rotation.y=doors[1].rotation.y=0;}};
   const start=el('div','sheet intro on',`<h1>お城の とびらが ひらくよ</h1><p>今夜は チョコレートの舞踏会。<br>招待状を もって、さあ どうぞ！</p><button class="big">とびらを あける</button>`);if(!query.has('auto')){root.append(start);start.querySelector('button').onclick=()=>{start.remove();begin();};}
 }

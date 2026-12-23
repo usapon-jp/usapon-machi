@@ -2,7 +2,7 @@
 let ctx=null,out,musicG,sfxG,noise,on=true,vol=.6;
 try{on=localStorage.getItem('usapon-bgm')!=='off';const v=parseFloat(localStorage.getItem('usapon-bgm-vol'));if(v>=0&&v<=1)vol=v;}catch{}
 export const audio={
-  get ctx(){return ctx;},get on(){return on;},
+  get ctx(){return ctx;},get on(){return on;},get volume(){return vol;},set volume(v){vol=Math.max(0,Math.min(1,v));try{localStorage.setItem('usapon-bgm-vol',String(vol));}catch{}audio.apply();},
   wake(){
     if(!ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;ctx=new A({latencyHint:'interactive'});
       out=ctx.createDynamicsCompressor();out.threshold.value=-14;out.ratio.value=5;out.connect(ctx.destination);
@@ -46,6 +46,7 @@ export function sfx(k,x=1){
     case 'count':osc('triangle',659*x,t,.2,.28);osc('sine',1318*x,t,.16,.12);break;
     case 'go':[659,831,988,1319].forEach((f,i)=>osc('triangle',f,t+i*.035,.42,.2));break;
     case 'piyo':piyo(t,x);break;
+    case 'jump':osc('sine',420,t,.16,.2,{to:980});break;
     case 'tap':osc('sine',760,t,.06,.14,{to:1150});break;
     case 'miss':osc('triangle',240,t,.16,.13,{to:150});break;
     case 'note':osc('triangle',[659,784,988][x]??784,t,.13,.15);hiss(t,.05,.14,'highpass',5000);break;
