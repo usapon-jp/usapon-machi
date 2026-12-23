@@ -61,6 +61,32 @@
   "dance": true
  },
  {
+  "id": "D1",
+  "name": "D1 いちご",
+  "use": "dance",
+  "file": "D1.mp3",
+  "chart": "D1.json",
+  "title": "いちごの ロックンロール",
+  "mood": "ノリノリ ころころ",
+  "icon": "berry",
+  "color": "#f2707c",
+  "level": 3,
+  "dance": true
+ },
+ {
+  "id": "E2",
+  "name": "E2 マカロン",
+  "use": "dance",
+  "file": "E2.mp3",
+  "chart": "E2.json",
+  "title": "マカロン・ディスコ",
+  "mood": "くるくる おしゃれ",
+  "icon": "macaron",
+  "color": "#8fd6c0",
+  "level": 2,
+  "dance": true
+ },
+ {
   "id": "C4",
   "name": "C4 ワルツ",
   "use": "castle",
