@@ -3,7 +3,8 @@ create table public.omamori_goods_setting(
   id boolean primary key default true check(id),
   mode text not null default 'rehearsal' check(mode in('off','rehearsal','live')), -- off：うけつけ中止／rehearsal：SUZURI に送らない／live：本番
   daily_cap int not null default 50,
-  visitor_cap int not null default 1,
+  visitor_cap int not null default 5, -- おなじ Wi-Fi から（家族の人数分くらい）
+  device_cap int not null default 1, -- スマホ1台から
   month_cap int not null default 90 -- SUZURI の規約 第7条：1か月に200点・一時点で100点以上の新規出品は 取り消されることがある
 );
 insert into public.omamori_goods_setting default values;
@@ -15,6 +16,7 @@ create table public.omamori_goods(
   variant int not null,
   design jsonb not null,
   visitor text not null, -- その日だけの印（元の番号は残さない）
+  device text, -- スマホごとの、その日だけの印
   material_id bigint,
   url text,
   image_url text,
@@ -28,7 +30,7 @@ create index omamori_goods_created on public.omamori_goods(mode,created_at);
 alter table public.omamori_goods_setting enable row level security;
 alter table public.omamori_goods enable row level security;
 
-create function public.omamori_goods_claim(p_hash text,p_title text,p_variant int,p_design jsonb,p_visitor text)
+create function public.omamori_goods_claim(p_hash text,p_title text,p_variant int,p_design jsonb,p_visitor text,p_device text default null)
 returns jsonb language plpgsql security invoker set search_path='' as $$
 declare
   s public.omamori_goods_setting;
@@ -42,15 +44,16 @@ begin
   if g.status='done' then return jsonb_build_object('result','done','mode',s.mode,'url',g.url,'image_url',g.image_url,'price',g.price); end if;
   if g.status='sent' or (g.status='making' and g.updated_at>now()-interval '2 minutes') then return jsonb_build_object('result','busy'); end if;
   -- 失敗した物と、いま やりなおしている このお守りは 数えない
-  if (select count(*) from public.omamori_goods where mode=s.mode and status<>'failed' and hash<>p_hash and created_at>=today and visitor=p_visitor)>=s.visitor_cap
+  if (select count(*) from public.omamori_goods where mode=s.mode and status<>'failed' and hash<>p_hash and created_at>=today and device=coalesce(p_device,p_visitor))>=s.device_cap
     then return jsonb_build_object('result','mine'); end if;
   if (select count(*) from public.omamori_goods where mode=s.mode and status<>'failed' and hash<>p_hash and created_at>now()-interval '31 days')>=s.month_cap
     then return jsonb_build_object('result','month'); end if;
   if (select count(*) from public.omamori_goods where mode=s.mode and status<>'failed' and hash<>p_hash and created_at>=today)>=s.daily_cap
+    or (select count(*) from public.omamori_goods where mode=s.mode and status<>'failed' and hash<>p_hash and created_at>=today and visitor=p_visitor)>=s.visitor_cap
     then return jsonb_build_object('result','full'); end if;
-  insert into public.omamori_goods(mode,hash,status,title,variant,design,visitor)
-    values(s.mode,p_hash,'making',p_title,p_variant,p_design,p_visitor)
-    on conflict(mode,hash) do update set status='making',visitor=excluded.visitor,note=null,created_at=now(),updated_at=now();
+  insert into public.omamori_goods(mode,hash,status,title,variant,design,visitor,device)
+    values(s.mode,p_hash,'making',p_title,p_variant,p_design,p_visitor,coalesce(p_device,p_visitor))
+    on conflict(mode,hash) do update set status='making',visitor=excluded.visitor,device=excluded.device,note=null,created_at=now(),updated_at=now();
   return jsonb_build_object('result','go','mode',s.mode);
 end $$;
 

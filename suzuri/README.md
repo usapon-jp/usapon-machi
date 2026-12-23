@@ -8,7 +8,7 @@
 - `desk.js` 受付とのやりとり
 - `server/` 受付。Supabase（usapon-lab）の Edge Function `omamori-goods`
   - 絵は受けとらない。作品の中身（材料・場所・大きさ）だけを たしかめて、同じ絵を描きなおす。知らない絵は棚に出ない
-  - 同じお守りは二重に作らない。1人1日1こ、ぜんぶで1日50こ・31日で90こまで（SUZURI の規約 第7条の、たくさん出した時の取り消しを さけるため。数は表 `omamori_goods_setting`）
+  - 同じお守りは二重に作らない。スマホ1台から1日1こ（おなじ Wi-Fi からは5こまで）、ぜんぶで1日50こ・31日で90こまで（SUZURI の規約 第7条の、たくさん出した時の取り消しを さけるため。数は表 `omamori_goods_setting`）
   - `omamori/stamps/` に絵を足したら、同じ絵の PNG を `server/stamps/` にも置く。書体を直したら `.ttf` も直す
 - テスト：`node --test suzuri/server/main.test.mjs`
 

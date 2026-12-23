@@ -1,5 +1,5 @@
 // お守りをグッズにする受付。Supabase の Edge Function（omamori-goods）で動く。README.md を先に読む。
-//   POST {design,variant} → {status:'done',url,image,price,title,rehearsal}
+//   POST {design,variant,device} → {status:'done',url,image,price,title,rehearsal}
 //                        ／ {status:'closed'|'mine'|'month'|'full'|'busy'|'heavy'|'invalid'|'error'}
 // 鍵（suzuri）は Supabase のひみつの場所にだけ置く。このファイルにも画面にも書かない。
 import {titleOf} from '../../omamori/parts.js';
@@ -15,12 +15,13 @@ export function serve({db,read,resvg,suzuri,salt}){
     const answer=(status,body={})=>Response.json({status,...body},{headers});
     if(request.method==='OPTIONS')return new Response(null,{headers});
     if(request.method!=='POST'||!allowed)return new Response('',{status:403,headers});
-    let design,variant,key=null,mode=null;
+    let design,variant,device,key=null,mode=null;
     try{
       const text=await request.text();
       if(text.length>20000)throw new Error('大きすぎます');
       const body=JSON.parse(text);
       design=cleanDesign(body.design);variant=cleanVariant(body.variant);
+      device=typeof body.device==='string'&&/^[\w-]{8,64}$/.test(body.device)?body.device:null;
     }catch(error){console.log('invalid',error.message);return answer('invalid');}
     try{
       const day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10),title=titleOf(design);
@@ -28,7 +29,7 @@ export function serve({db,read,resvg,suzuri,salt}){
       const visitor=await hash(salt+day+(request.headers.get('cf-connecting-ip')??request.headers.get('x-forwarded-for')??''));
       key=await hash(design); // 色は買う人が お店で えらべるので、色ちがいは おなじ物
       // 受付は1つずつ。同じお守りが もうあれば、それを返す（二重に作らない）
-      const ticket=await db('omamori_goods_claim',{p_hash:key,p_title:title,p_variant:variant,p_design:design,p_visitor:visitor});
+      const ticket=await db('omamori_goods_claim',{p_hash:key,p_title:title,p_variant:variant,p_design:design,p_visitor:visitor,p_device:device&&await hash(salt+day+device)});
       const done=row=>answer('done',{url:row.url,image:row.image_url,price:row.price,title,rehearsal:ticket.mode!=='live'});
       if(ticket.result==='done')return done(ticket);
       if(ticket.result!=='go')return answer(ticket.result);

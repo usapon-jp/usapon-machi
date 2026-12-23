@@ -11,11 +11,11 @@ const read=async path=>new Uint8Array(await readFile(new URL('../../'+path,impor
 const good=()=>({base:{color:'red',pattern:'ichimatsu'},layers:[{kind:'word',id:'fuku',plate:'kinari',x:368.5,y:380,scale:.9,rot:0},{kind:'stamp',id:'hitsuji-usa',x:368.5,y:830,scale:1,rot:7}]});
 class Resvg{constructor(svg){this.svg=svg;}render(){return {asPng:()=>new TextEncoder().encode(this.svg.slice(0,40))};}}
 function desk({mode='live',result='go',suzuri=async()=>({material_id:7,url:'https://suzuri.jp/x',image_url:null,price:1375})}={}){
-  const calls=[],sent=[];
+  const calls=[],sent=[],claims=[];
   const handler=serve({read,salt:'s',resvg:async()=>Resvg,suzuri:async m=>{sent.push(m);return suzuri(m);},
-    db:async(name,values)=>{calls.push([name,values.p_status]);return name.endsWith('claim')?{result,mode,url:'https://suzuri.jp/old',price:1375}:null;}});
+    db:async(name,values)=>{calls.push([name,values.p_status]);if(name.endsWith('claim'))claims.push(values);return name.endsWith('claim')?{result,mode,url:'https://suzuri.jp/old',price:1375}:null;}});
   const post=(body,origin='https://usapon-jp.github.io')=>handler(new Request('https://x/',{method:'POST',headers:{origin},body:JSON.stringify(body)}));
-  return {post,calls,sent};
+  return {post,calls,sent,claims};
 }
 const statuses=calls=>calls.map(call=>call[1]).filter(Boolean);
 
@@ -25,6 +25,13 @@ test('本番：トリブン300円・公開で1つだけ作る',async()=>{
   assert.equal(d.sent.length,1);assert.equal(d.sent[0].price,300);assert.equal(d.sent[0].title,'「福」のお守り');
   assert.deepEqual(d.sent[0].products,[{itemId:1568,exemplaryItemVariantId:9246,published:true,resizeMode:'contain'}]);
   assert.deepEqual(statuses(d.calls),['sent','done']);
+});
+test('スマホごとに 別の印になる。印そのものは 残さない',async()=>{
+  const d=desk();
+  for(const device of ['aaaaaaaa1','bbbbbbbb2','だめ',undefined])await d.post({design:good(),variant:9246,device});
+  const [a,b,c,none]=d.claims.map(claim=>claim.p_device);
+  assert.match(a,/^[0-9a-f]{64}$/);assert.notEqual(a,b);assert.equal(c,null);assert.equal(none,null);
+  assert.equal(new Set(d.claims.map(claim=>claim.p_visitor)).size,1);
 });
 test('練習中は SUZURI に送らない',async()=>{
   const d=desk({mode:'rehearsal'}),row=await (await d.post({design:good(),variant:9246})).json();
