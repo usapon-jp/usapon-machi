@@ -9,20 +9,22 @@
        mount:'head'          … ピヨの座標で作った かたい小物を 頭の骨につける（帽子と同じつけ方）
        mount:'neck'          … 同じく 体（Spine）の骨につける（マフラー）
      icon は画面の絵（cape/scarf/antlers/hood/lop、なければ cape）。hat:true なら いつものサンタ帽もかぶる。tint は布の色をぬりかえる（{材料の名前: 色}）。
+     お正月の村では、あかいマフラーに サンタ帽を あわせない。
    - temp:true は 仮の服（いまは なし）。 */
 
 const OWNED_KEY='usapon-winter-wardrobe-v1';
 const WEAR_KEY='usapon-winter-cape';
 
+const NEW_YEAR=window.VillageNewYear;
 export const LOOKS=[
   {id:'santa',name:'サンタケープ',hat:true,swatch:'#c52636',parts:[{file:'santa-cape-wing-follow.glb'}]},
   {id:'reindeer',name:'トナカイケープ',hat:true,swatch:'#9a6a43',parts:[{file:'reindeer-cape-wing-follow.glb'}]},
   // 仕立て屋さん: Codex（うーちゃん）作、assets/piyo-outfit/tailor/。5着で合計48まい
-  {id:'tailor-reindeer-ribbon',name:'リボンのトナカイケープ',price:3,hat:true,swatch:'#b58a5e',
+  {id:'tailor-reindeer-ribbon',name:'リボンのトナカイケープ',price:3,christmas:true,hat:true,swatch:'#b58a5e',
     parts:[{file:'tailor/reindeer-cape-light-brown-ribbon.glb'}]},
-  {id:'tailor-red-scarf',name:'あかいマフラー',price:8,hat:true,icon:'scarf',swatch:'#d8282f',
+  {id:'tailor-red-scarf',name:'あかいマフラー',price:8,hat:!NEW_YEAR,icon:'scarf',swatch:'#d8282f',
     parts:[{file:'tailor/red-scarf-soft-squeeze.glb',mount:'neck'}]},
-  {id:'tailor-antlers',name:'トナカイのカチューシャ',price:11,hat:false,icon:'antlers',swatch:'#7a4527',
+  {id:'tailor-antlers',name:'トナカイのカチューシャ',price:11,christmas:true,hat:false,icon:'antlers',swatch:'#7a4527',
     parts:[{file:'tailor/reindeer-antlers-headband-side-arms-fit.glb',mount:'head'}]},
   {id:'tailor-upright-hood',name:'うさみみフード',price:12,hat:false,icon:'hood',swatch:'#f7f3ee',
     parts:[{file:'tailor/upright-hood-longer-fit.glb',mount:'head'}]},
@@ -30,7 +32,6 @@ export const LOOKS=[
     parts:[{file:'tailor/lop-hood.glb',mount:'head'}]}
 ];
 // お正月の 大吉の ごほうび（shogatsu/）。お正月の村でだけ ならぶ
-const NEW_YEAR=window.VillageNewYear;
 if(NEW_YEAR)LOOKS.push(
   {id:'ny-haregi',name:'はれぎケープ',newyear:true,hat:false,swatch:'#c8343f',parts:[{file:'newyear/haregi-cape.glb'}]},
   {id:'ny-shimenawa',name:'しめなわの くびかざり',newyear:true,hat:false,icon:'scarf',swatch:'#dcbf78',
@@ -40,7 +41,8 @@ if(NEW_YEAR)LOOKS.push(
   {id:'ny-ume',name:'うめの かみかざり',newyear:true,hat:false,icon:'antlers',swatch:'#ee8fa2',
     parts:[{file:'newyear/ume.glb',mount:'head'}]});
 export const lookById=id=>LOOKS.find(look=>look.id===id);
-export const tailorLooks=()=>LOOKS.filter(look=>look.price!==undefined);
+// トナカイの服（christmas）は お正月には 売らない。もう持っている人は そのまま きられる
+export const tailorLooks=()=>LOOKS.filter(look=>look.price!==undefined&&!(NEW_YEAR&&look.christmas));
 
 const seasonOwns=key=>!!window.VillageSeasons?.owns?.(key);
 function bought(){
