@@ -1,6 +1,7 @@
 import {santaDestinations,pairSign} from './santa-destinations.js';
 // お正月の村だけ: 北西の山と、山の上の うさぽん神社（shogatsu/shrine.js）。クリスマスの村の地形は かわらない
 const NEW_YEAR=globalThis.document?.documentElement.dataset.season==='newyear';
+const EASTER=globalThis.document?.documentElement.dataset.season==='easter';
 export const shrineHill = NEW_YEAR&&{
   x:-27.5,z:-110,r:8.1,foot:19.5,level:19.7,
   // 石段の道は、社の正面から まっすぐ（鳥居が 一列にならぶ）。stairs は のぼりの はじまりと おわり（道のりのメートル）。あいだに おどり場が2つ
@@ -79,6 +80,14 @@ export const houses = [
       { id:'rabbit-pair-right', x:2.84, trim:0x79618b }
     ] }
 ];
+
+// イースター: 鎧戸・ドア・日よけを、家ごとの マカロン色に（ほかの色は easter/repaint.js）
+if(EASTER){
+  const [mint,sakura,lilac,sky,lemon]=[0x8fd9c0,0xf9a9bf,0xc3adf0,0x97cdf2,0xf8d77c];
+  const color={mill:mint,bakery:sakura,loom:sky,cider:lemon,porter:lilac,garden:mint,gift:mint,workshop:lemon,letter:sakura,atelier:lilac,cottager:sky,tea:lemon,herbs:mint,tailor:sakura,
+    terrace:sky,chimney:lilac,tower:sakura,lookout:lemon,keeper:lilac,shelter:sky,lanterns:lemon,books:sky,'rabbit-pair':sakura,'rabbit-pair-left':sakura,'rabbit-pair-right':sky};
+  for(const h of houses){h.trim=color[h.id];for(const d of h.doorways??[])d.trim=color[d.id];}
+}
 
 export const teaHouse=houses.find(h=>h.id==='tea');
 const teaBay={
@@ -455,6 +464,7 @@ function entrancePath(house,entry) {
 export const doorstepPaths=houses.flatMap(h=>entrancesFor(h).map(entry=>entrancePath(h,entry))).filter(Boolean);
 export const pavedPaths=[...paths,...doorstepPaths];
 const apronDepths={bakery:2.3,mill:1.35,gift:2.4,letter:1.65,herbs:1.22,tailor:1.25,terrace:1.55,chimney:1.4,lanterns:1.15,books:1.0};
+if(EASTER)apronDepths.tailor=2.1; // 仕立て屋さんの 玄関前を 広く
 export const forecourts=houses.filter(h=>apronDepths[h.id]).map(h=>{
   const d=apronDepths[h.id];
   const [x,z]=front(h,d/2-.06);

@@ -66,9 +66,9 @@ export function createRiverWater(T, scene, opt) {
   });
   // river bed: cold grey-brown gravel with a few larger pebbles (2 m tile)
   const tBed = dataTex(256, (d, n) => {
-    const r = mulberry(9); const base = [112, 108, 98];
+    const r = mulberry(9); const sun = opt.spring ? 1.5 : 1, base = [112, 108, 98].map(v => v * sun);
     for (let k = 0; k < n * n; k++) { const v = (r() - .5) * 22; d[k * 4] = base[0] + v; d[k * 4 + 1] = base[1] + v; d[k * 4 + 2] = base[2] + v * .9; d[k * 4 + 3] = 255; }
-    const cols = [[138, 132, 120], [96, 98, 96], [150, 141, 126], [118, 112, 106], [86, 84, 80], [160, 152, 140]];
+    const cols = [[138, 132, 120], [96, 98, 96], [150, 141, 126], [118, 112, 106], [86, 84, 80], [160, 152, 140]].map(c => c.map(v => v * sun));
     for (let k = 0; k < 170; k++) {
       const cx = r() * n, cy = r() * n, rr = 3 + r() * r() * 15, el = .6 + r() * .5, an = r() * Math.PI, c = cols[Math.floor(r() * cols.length)];
       const ca = Math.cos(an), sa = Math.sin(an);
@@ -89,9 +89,9 @@ export function createRiverWater(T, scene, opt) {
     uTime: { value: 0 }, uL: { value: L }, uFlow: { value: flowSpeed },
     uSun: { value: sun }, uSnow: opt.snow || { value: 1 },
     tNorm: { value: tNorm }, tCaus: { value: tCaus }, tBed: { value: tBed },
-    uShallow: { value: new T.Color(0.36, 0.64, 0.62) }, uDeep: { value: new T.Color(0.06, 0.25, 0.30) },
-    uAbs: { value: new T.Vector3(.62, .20, .17) },
-    uFogColor: { value: new T.Color(0x887fa4) }, uFog: { value: new T.Vector2(25, 117) },
+    uShallow: { value: opt.spring ? new T.Color(.52, .86, .86) : new T.Color(0.36, 0.64, 0.62) }, uDeep: { value: opt.spring ? new T.Color(.18, .56, .68) : new T.Color(0.06, 0.25, 0.30) }, // spring: イースターの 明るい小川
+    uAbs: { value: opt.spring ? new T.Vector3(.40, .11, .09) : new T.Vector3(.62, .20, .17) },
+    uFogColor: { value: new T.Color(opt.spring ? 0xd3e9ee : 0x887fa4) }, uFog: { value: new T.Vector2(25, 117) },
     uBridge: { value: new T.Vector3(bridge.x, bridge.halfWidth, (bridge.a + bridge.b) / 2) },
     uMill: { value: new T.Vector2(millX, millC) },
     uRip: { value: Array.from({ length: RIPN }, () => new T.Vector4(0, 0, -1, 0)) },
@@ -206,11 +206,11 @@ export function createRiverWater(T, scene, opt) {
       varying vec2 vST; varying float vDepth,vVn,vDist; varying vec3 vW;
       vec3 sky(vec3 r){ // dusk winter sky, darkened near the horizon by houses and trees on the banks
         float h=clamp(r.y,-.05,1.);
-        vec3 hz=vec3(.52,.43,.58), glow=vec3(.80,.55,.44), top=vec3(.20,.22,.42);
+        ${opt.spring ? 'vec3 hz=vec3(.78,.88,.94), glow=vec3(1.,.93,.80), top=vec3(.36,.68,.94), bank=vec3(.42,.58,.52);' : 'vec3 hz=vec3(.52,.43,.58), glow=vec3(.80,.55,.44), top=vec3(.20,.22,.42), bank=vec3(.16,.15,.19);'}
         float toSun=max(0.,dot(normalize(r.xz+1e-4),normalize(uSun.xz)));
         vec3 c=mix(hz,glow,(1.-smoothstep(.04,.35,h))*toSun*toSun*.7);
         c=mix(c,top,smoothstep(.18,.8,h));
-        c=mix(vec3(.16,.15,.19),c,smoothstep(.03,.24,h));
+        c=mix(bank,c,smoothstep(.03,.24,h));
         return c;
       }
       void main(){

@@ -371,6 +371,7 @@ async function play() {
         action:()=>{hud.closeModal('mMenu');location.href=GIFT_URL;}}]:[])
     ];
     for(const item of items){
+      if(item.kind==='seeds'&&NEW_YEAR?.season==='easter')continue; // イースターに ひかりのたねは ない
       const b=document.createElement('button');b.type='button';
       b.className='menu-item'+(item.owned?'':' locked');
       b.disabled=!item.owned;
@@ -867,7 +868,7 @@ function makeMap(){
   label('お城',castle.x-3,castle.z);label('城門',court.x-11,court.z-1);
   if(shrineHill)label('神社',shrineHill.x-4,shrineHill.z+11.5);
   label('展望テラス',upperTerrace.x+6,upperTerrace.z-2);
-  label('商店街',24,-81);
+  label('商店街',24,-81);if(EASTER)label('仕立て屋',19.5,-85.6);
   b.beginPath();b.arc(...out(tree.x,tree.z),tree.radius*scale,0,Math.PI*2);
   b.fillStyle='#507154';b.fill();
   label(EASTER?'たまごの広場':VALENTINE?'ケーキの広場':NEW_YEAR?'門松の広場':'ツリー広場',-7,-65.1);label('北門',-8,-40);

@@ -35,7 +35,7 @@ function haloTexture(){
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;return map;
 }
 
-export function createLights({scene}){
+export function createLights({scene,off=false}){
   const halo=haloTexture();
   const bulbGeometry=new T.SphereGeometry(.055,8,6);
   const bulbMaterials=BULBS.map(color=>new T.MeshBasicMaterial({color}));
@@ -129,7 +129,7 @@ export function createLights({scene}){
 
   const lit=new Map();
   function turnOn(spot){const group=new T.Group();spot.build(group);scene.add(group);lit.set(spot.id,{spot,group});}
-  for(const id of load()){const spot=spots.find(s=>s.id===id);if(spot)turnOn(spot);}
+  if(!off)for(const id of load()){const spot=spots.find(s=>s.id===id);if(spot)turnOn(spot);}
   const used=()=>[...lit.values()].reduce((n,{spot})=>n+spot.cost,0);
   function nearest(p){
     let best=null,bd=Infinity;

@@ -466,7 +466,7 @@ function buildHouses(scene,batch,winter,tex,G,M) {
   const wreathRing=new T.TorusGeometry(.34,.082,5,18);
   const flowerGeometry=new T.IcosahedronGeometry(.5,0);
   const displayGlass=new T.MeshBasicMaterial({color:0xf5d9a9,transparent:true,opacity:.10,depthWrite:false});
-  const walls=[0xf4dbab,0xf5e1bf,0xe8c6a6,0xeedbb5,0xffe8be,0xe7caaa];
+  const walls=EASTER?[0xfff1dc,0xffe0e2,0xe9f5e6,0xfff3cf,0xefe6fa,0xe2f0f9]:[0xf4dbab,0xf5e1bf,0xe8c6a6,0xeedbb5,0xffe8be,0xe7caaa];
   const wood=0x583c34, stone=0xaca093;
   const tile=roofTileGeometry(3,4),tileMaterial=matte(0xffffff,{side:T.DoubleSide});
   for(const [i,h] of houses.entries()){
@@ -2081,7 +2081,7 @@ export async function buildTown(scene,coarse) {
   const tex=surfaces(),batch=new Batch(scene),winter=new T.Group();
   scene.add(winter);
   const G={box:new T.BoxGeometry(),ball:new T.SphereGeometry(.5,9,6),stone:new T.DodecahedronGeometry(.5),sprig:evergreenSprig(),shrub:shrubGeometry(),
-    roses:winterFlowers(),
+    roses:EASTER?(await import('./easter/bed.js')).springFlowers():winterFlowers(),
     pine:new T.LatheGeometry([[0,-.50],[.85,-.46],[1,-.35],[.83,-.23],[.57,-.04],[.33,.16],[.12,.38],[0,.51]].map(p=>new T.Vector2(...p)),11),trunk:new T.CylinderGeometry(.48,.58,1,9),
     hexLantern:lanternGeometry(6,[[.292,.235],[.344,.248],[.346,.294],[.293,.317],[.246,.355],
       [.142,.442],[.071,.469],[.072,.505],[.038,.531],[0,.535]])};
@@ -2108,7 +2108,7 @@ export async function buildTown(scene,coarse) {
   const wheelX=mill.parent.position.x,wheelZ=mill.parent.position.z;
   const wheelV=.5+(wheelZ-riverZ(wheelX))/(2*riverSurfaceHalfWidth(wheelX));
   // Winter river surface (river-water.js). Revert: restore `const time=water(scene,new T.Vector2(wheelX,wheelV),flowSpeed);`
-  const time=createRiverWater(T,scene,{riverZ,riverWidth,waterY,groundHeight,bridge,coarse,
+  const time=createRiverWater(T,scene,{spring:EASTER,riverZ,riverWidth,waterY,groundHeight,bridge,coarse,
     mill:{x:wheelX,z:wheelZ},flowSpeed,snow:snowCover}).time;
   const wheelSpeed=flowSpeed/(1.23*Math.cos(mill.parent.rotation.y));
   buildStreets(batch,tex,G,M,addSurface);
@@ -2129,6 +2129,7 @@ export async function buildTown(scene,coarse) {
   batch.build(winter);
   const snow=flakes(scene,coarse?115:185);
   scene.add(gate,keep);
+  if(EASTER)(await import('./easter/repaint.js')).macaron(scene,tex,houses,lamp);
   return {winter,snow,mill,time,wheelSpeed,letterDoor,letterDoors,fir,firSnow:snowCover,walkHeight:createWalkHeight(walkableMeshes)};
 }
 

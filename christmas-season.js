@@ -528,7 +528,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
         total!==undefined&&`いま もっている コイン：${total}まい`,
         '',
         '仕立て屋さんで おようふくと\nこうかん できるよ。',
-        'いちごサンタを 送りとどけると\nまた もらえるよ。',
+        window.VillageNewYear?.season==='easter'?'商店街の チャリンに\nたまごを 見せると もらえるよ。':'いちごサンタを 送りとどけると\nまた もらえるよ。',
         'コインは この 城下町だけで\nつかえるよ。'
       ].filter(line=>line!==false&&line!==undefined&&line!==0).join('\n').replace(/^\n/,'');
       if(got)bankCoins=0;
@@ -750,7 +750,9 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     fireButton.style.left=(left+56)+'px';fireButton.style.top=ay+'px';
   }
   // ひかりのたね: circular seed button beside the wand; glows when standing near a lightable spot (lights.js).
-  const lights=createLights({scene});
+  const NO_SEEDS=window.VillageNewYear?.season==='easter'; // イースターの村では ひかりのたねを しまっておく（記録は そのまま）
+  let gateSaid=-1e9;
+  const lights=createLights({scene,off:NO_SEEDS});
   const lightButton=document.querySelector('#wand-light');
   let lightSpot=null;
   lightButton.onclick=()=>{
@@ -887,7 +889,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     const seedsLeftNow=Math.max(0,seedTotal()-lights.used());
     // In the stick lesson the seeds only show once the Santa has handed them over.
     // Outside the lesson, avoid triggering seed lighting on top of the green-door lantern step or higher-priority actions.
-    const seedsGiven=!lesson||inLightLesson;
+    const seedsGiven=!NO_SEEDS&&(!lesson||inLightLesson);
     lightSpot=magic.holding()&&!sparkButton.hidden&&seedsGiven&&(inLightLesson||(!lanternReady&&!actionBlocked()))?lights.nearest(p):null;
     const showSeedButton=magic.holding()&&!sparkButton.hidden&&seedsGiven&&(seasons.owns('seed-told')||inLightLesson||!!lightSpot);
     lightButton.hidden=!showSeedButton;
@@ -934,7 +936,9 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     wand.visible=pulse>0;
     if(pulse>0)wand.rotation.z=-.5-Math.sin(pulse*Math.PI)*1.1;
     if(lit)light.intensity=3+pulse*12;
-    if(interactive&&!meeting.active()&&!flying&&flightHeight<.05&&p.z>-39.3&&Math.abs(p.x)<1.45){
+    // イースターの村では、北門の むこうの 冬の村へは 行かない
+    if(NO_SEEDS&&p.z>-39.5&&Math.abs(p.x)<3){p.z=-39.5;if(interactive&&!hud.anyModal()&&performance.now()-gateSaid>6000){gateSaid=performance.now();hud.toast('この さきは、まだ 冬の村だよ。春の村で あそぼう♪',2600);}}
+    else if(interactive&&!meeting.active()&&!flying&&flightHeight<.05&&p.z>-39.3&&Math.abs(p.x)<1.45){
       leaving=true;seasons.grant('crossed-north-gate');
       fade.classList.add('active');
       setTimeout(()=>location.assign('./2026/?season=winter&from=gate'),220);
@@ -1015,7 +1019,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
     frame:dt=>{meeting.frame(dt);inviteTalk.frame(dt);dressing.frame(dt);giftScene?.frame(dt);celebration.frame(dt);}};
   return {RIDE_BROOM,lights,update,deliver,wandHeld:()=>magic.holding(),wandHand:magic.hand,allSantasHome,letterHome,up,down,teaching:()=>!!lesson,sceneActive:()=>scenes.active(),celebration,ending,replayEnding,canReplayEnding,guideAt:()=>guide.position.toArray(),flying:()=>flying,overRoofs:()=>flying&&flightHeight>ROOF_CLEAR-.4&&FLY_LEVELS[level]>=ROOF_CLEAR,meeting:scenes,canMeet:()=>retired,delivered:()=>delivered,height:()=>flightHeight,movie,lessonCamera,
     land:()=>{flying=false;flightHeight=0;document.body.classList.remove('flying');},
-    hasWand:()=>hasWand,hasSeeds:()=>hasWand&&seasons.owns('seed-told'),hasCoins:()=>seasons.owns('coins-told'),hasBroom:()=>hasBroom,
+    hasWand:()=>hasWand,hasSeeds:()=>!NO_SEEDS&&hasWand&&seasons.owns('seed-told'),hasCoins:()=>seasons.owns('coins-told'),hasBroom:()=>hasBroom,
     hasOldBroom:()=>!!oldBroom,broomStyle:selectedBroom,setBroomStyle,
     seedsLeft:()=>Math.max(0,seedTotal()-lights.used()),seedsTotal:()=>seedTotal(),
     showItemCard:(kind,then=null)=>showCard(kind,then,false,true),

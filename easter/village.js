@@ -12,10 +12,13 @@ import {windPetals} from './dandelion.js';
 import {mountBook} from './book.js';
 import {gain} from './outfit-list.js';
 import {pastelCastle} from './castle.js';
+import {tailorFront} from './tailor-front.js';
+import {coinHost,coinMesh} from './coins.js';
 const HOSTS=[
   {id:'paint',name:'えかきの ペイント',wear:'ribbon',x:5.9,z:-68.6,action:'たまごに 絵をつける',hint:'たまごの広場に\nえかきの ペイントが いるよ',line:'絵の具の 水鉄砲で、たまごを いろいろに ぬっちゃおう！ シールも いっぱい あるよ♪',again:'つぎは どんな たまごに する？ できた たまごは この広場に かざるよ！'},
-  {id:'carry',name:'はこびやの コロン',wear:'bowtie',x:12.9,z:-79.9,action:'たまごはこびで きょうそう',hint:'商店街の 入口に\nはこびやの コロンが いるよ',line:'スプーンに たまごを のせて、おとさずに ゴールまで きょうそうだ！',again:'もう一回 きょうそう する？ こんどは まけないぞ！'},
+  {id:'carry',name:'はこびやの コロン',wear:'bowtie',x:10.4,z:-80.9,action:'たまごはこびで きょうそう',hint:'商店街の 入口に\nはこびやの コロンが いるよ',line:'スプーンに たまごを のせて、おとさずに ゴールまで きょうそうだ！',again:'もう一回 きょうそう する？ こんどは まけないぞ！'},
   {id:'run',name:'お花ずきの フローラ',wear:'lilac',x:14.7,z:-119.9,action:'お花ばたけを はしる',hint:'お城の前の 広場に\nお花ずきの フローラが いるよ',line:'お城の まわりの 森はね、ピヨが 走ると お花ばたけに なるの！ さいごは わたげで 空へ…！',again:'また いっしょに お花を さかせに いこう！'}];
+const COIN={id:'coin',name:'りょうがえやの チャリン',wear:'bowtie',x:15.0,z:-86.3,action:'たまごを コインに かえる'};
 const DOC={id:'hunt',name:'たまごはかせ',wear:'silk',x:3.7,z:-47.3,action:'たまごはかせと はなす'};
 const SPOTS={stripe:[-5.5,-51.9],dots:[8.7,-55.2],daisy:[-2.1,-66.75,.5],berry:[-4.5,-74.1],rainbow:[2.9,-79.3],heart:[19.7,-75.5],check:[15.5,-84.9],star:[4.8,-93.7],scale:[21.6,-90.2],chick:[25,-106.8],leaf:[32.3,-98.4],gold:[24.6,-122.7]};
 export function createEaster({town,renderer,scene,camera,player,walkHeight,hud,outfit,hintTrail,showHintBanner,clearHint,free,otherAction}){
@@ -47,7 +50,8 @@ export function createEaster({town,renderer,scene,camera,player,walkHeight,hud,o
     for(const k of [-1,1])string([bridge.x+k*2.62,bridgeHeight(bridge.b)+1.02,bridge.b],[bridge.x+k*2.62,bridgeHeight(bridge.a)+1.02,bridge.a],14,-.95);
     const b0=ribbonBow(SPRING.ribbon,.36).geometry,bows=[];for(const [i,[x,z]] of streetLamps.entries()){const y=y0(x,z);bows.push([x,y+1.78,z+.13,0,1,0,[0xf6a3b7,0xffe08a,0xb9e0f5,0xcdb6fa][i%4]]);list.push([x,y+1.42,z+.14,0,.3,.12,cols[(i+2)%6]]);}{const w0=b0.attributes.color.array,k=new T.Color(SPRING.ribbon);for(let i=0;i<w0.length;i+=3){w0[i]/=k.r;w0[i+1]/=k.g;w0[i+2]/=k.b;}}
     put(b0,new T.MeshStandardMaterial({vertexColors:true,roughness:.6,side:T.DoubleSide}),bows);put(eg,em,list);
-    thing('stall',3.1).then(s=>{s.position.set(14.75,y0(14.6,-80.6),-81.0);s.rotation.y=-.75;root.add(s);});thing('easter-basket',1.35).then(s=>{s.position.set(4.35,y0(4.4,-67.4),-67.35);s.rotation.y=.5;root.add(s);});thing('easter-basket',1.1).then(s=>{s.position.set(13.1,y0(13.1,-120.8),-121);s.rotation.y=-.4;root.add(s);});}
+    thing('stall',3.1).then(s=>{s.position.set(-4.5,y0(-3.9,-47),-47.2);s.rotation.y=1.35;root.add(s);});thing('easter-basket',1.35).then(s=>{s.position.set(4.35,y0(4.4,-67.4),-67.35);s.rotation.y=.5;root.add(s);});thing('easter-basket',1.1).then(s=>{s.position.set(13.1,y0(13.1,-120.8),-121);s.rotation.y=-.4;root.add(s);});}
+  tailorFront(root,walkHeight);
   /* ---------- 広場の まんなか: 大きな たまご と、つくった たまごたち ---------- */
   const shiny=m=>{m.material.envMap=env;m.material.envMapIntensity=.75;return m;},top=walkHeight(tree.x+tree.radius+.4,tree.z)+tree.planterHeight-.05;let big=null;const shown=[];
   {const nest=[],R=seeded(5);for(let i=0;i<90;i++){const a=R()*6.283,r=1.25+R()*.75,g=new T.CylinderGeometry(.035,.035,1.5,5);g.rotateZ(Math.PI/2+(R()-.5)*.5);g.rotateY(-a+Math.PI/2+(R()-.5)*.7);g.translate(tree.x+Math.cos(a)*r,top+.12+R()*.42*(1-Math.abs(r-1.6)),tree.z+Math.sin(a)*r);nest.push(tint(g,[0xe8c07a,0xd9a95f,0xf2d596][i%3]));}root.add(new T.Mesh(merge(nest),new T.MeshStandardMaterial({vertexColors:true,roughness:.8})));
@@ -64,8 +68,8 @@ export function createEaster({town,renderer,scene,camera,player,walkHeight,hud,o
   const petals=createPetals(scene,coarse?170:260),sparks=createSparks(scene,{max:260}),drift=windPetals(petalGeo(),coarse?60:110);scene.add(drift);
   /* ---------- みんな ---------- */
   const shade=glowTex(),actors=[];
-  for(const h of [...HOSTS,DOC])makePiyo({height:1.3,wear:h.wear,lite:true}).then(P=>{P.root.position.set(h.x,walkHeight(h.x,h.z),h.z);const s=new T.Mesh(new T.PlaneGeometry(1.4,1.4),new T.MeshBasicMaterial({map:shade,color:0x33402a,transparent:true,opacity:.5,depthWrite:false}));s.rotation.x=-Math.PI/2;s.position.y=.04;P.root.add(s);root.add(P.root);actors.push({h,P});
-    const m=new T.Mesh(eggGeo(20,14),mat(h.id==='hunt'?0xffd45e:0xf27a9f,.25,{emissive:h.id==='hunt'?0x7a5200:0x7a1838,emissiveIntensity:.6}));m.scale.setScalar(.3);m.position.y=1.95;P.root.add(m);h.mark=m;});
+  for(const h of [...HOSTS,DOC,COIN])makePiyo({height:1.3,wear:h.wear,lite:true}).then(P=>{P.root.position.set(h.x,walkHeight(h.x,h.z),h.z);const s=new T.Mesh(new T.PlaneGeometry(1.4,1.4),new T.MeshBasicMaterial({map:shade,color:0x33402a,transparent:true,opacity:.5,depthWrite:false}));s.rotation.x=-Math.PI/2;s.position.y=.04;P.root.add(s);root.add(P.root);actors.push({h,P});
+    const m=h.id==='coin'?coinMesh():new T.Mesh(eggGeo(20,14),mat(h.id==='hunt'?0xffd45e:0xf27a9f,.25,{emissive:h.id==='hunt'?0x7a5200:0x7a1838,emissiveIntensity:.6}));m.scale.setScalar(h.id==='coin'?.42:.3);m.position.y=1.95;P.root.add(m);h.mark=m;});
   /* ---------- ボタンと ふきだし ---------- */
   const button=document.createElement('button');button.type='button';button.id='newyear-action';button.hidden=true;document.querySelector('#season-actions').append(button);
   const css=document.createElement('style');css.textContent=`#mEaster{align-items:end;background:#24403055;padding:0 16px calc(24px + env(safe-area-inset-bottom))}#mEaster .vt{width:min(430px,100%);background:#fffaf0;color:#5a4636;border-radius:24px;padding:18px 20px;box-shadow:0 5px 0 #e3cfa8;box-sizing:border-box;word-break:keep-all}#mEaster b{color:#e85f8b;font-size:14px}#mEaster p{margin:6px 0 14px;font-size:16px;line-height:1.7;font-weight:600}#mEaster .r{display:flex;gap:10px}#mEaster button{flex:1;min-height:50px;border:0;border-radius:25px;font:inherit;font-weight:800;background:#e85f8b;color:#fff}#mEaster .n{flex:.6;background:#efe4d2;color:#5a4636}
@@ -73,10 +77,12 @@ export function createEaster({town,renderer,scene,camera,player,walkHeight,hud,o
   const modal=document.createElement('div');modal.className='modal';modal.id='mEaster';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.innerHTML='<div class="vt"><b></b><p></p><div class="r"><button class="n" type="button"></button><button class="y" type="button"></button></div></div>';document.querySelector('#game').append(modal);
   const [no,yes]=modal.querySelectorAll('button');let onYes=null,onNo=null;no.onclick=()=>{hud.closeModal('mEaster');sfx('talk');onNo?.();};yes.onclick=()=>{hud.closeModal('mEaster');onYes?.();};
   function ask(name,text,y,n,go,other=null){modal.querySelector('b').textContent=name;modal.querySelector('p').textContent=text;yes.textContent=y;no.textContent=n;no.hidden=!n;onYes=go;onNo=other;button.hidden=true;hud.resetStick();hud.openModal('mEaster');sfx('talk');}
+  const coins=coinHost({ask,hud,sfx,found,cheer:()=>{const a=actors.find(a=>a.h===COIN);v.copy(a.P.root.position);v.y+=1.6;sparks.burst(v,30,{speed:5,size:.45});petals.pop(v,40,{speed:4,up:6,size:.14,colors:[0xffd45e,0xffe79a,0xffc22e]});}});
   const book=mountBook({hud,href:id=>`./easter/?play=${id}&back=village`,found});
   let near=null,catching=null,greetT=0,quiet=0;const count=()=>found().length,visited=id=>({paint:()=>save.get().eggs,run:()=>save.get().runDone,carry:()=>save.get().carryDone})[id]?.();
   const nearest=()=>hidden.filter(h=>!h.got).sort((a,b)=>Math.hypot(a.x-player.position.x,a.z-player.position.z)-Math.hypot(b.x-player.position.x,b.z-player.position.z))[0];
   function act(){if(!near||catching||!free())return;clearHint?.();const s=near;
+    if(s.id==='coin')return coins.talk(s);
     if(s.id==='hunt'){const n=count();ask(s.name,n>=12?'すごい！ 12この たまごを ぜんぶ みつけたね！ 図鑑が ぴかぴかだ！':n?`いま ${n}こ みつけたね。${n<6?`あと ${6-n}こで 春の お洋服を あげよう！`:`ぜんぶ みつけたら もう1着 あげよう！`}`:'村の あちこちに、もようの ちがう たまごが 12こ かくれておる。みつけたら 図鑑に のせておくれ！',n>=12?'図鑑を みる':'さがしに いく',n>=12?'またね':'図鑑を みる',()=>n>=12?book.open():hint(true),()=>n<12&&book.open());return;}
     ask(s.name,visited(s.id)?s.again:s.line,'やってみる！','あとでね',()=>{location.href=`./easter/?play=${s.id}&back=village`;});}
   button.addEventListener('click',act);addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat&&!otherAction())act();});
@@ -86,7 +92,7 @@ export function createEaster({town,renderer,scene,camera,player,walkHeight,hud,o
     const prize=n===6?'fairy-sakura':n===12?'fairy-sumire':null;if(prize&&gain(prize))setTimeout(()=>{sfx('fanfare');outfit?.show(true);petals.pop(v.copy(player.position).setY(player.position.y+1.5),90,{speed:6,up:7});ask('たまごはかせ',n===6?'6こ みつけた ごほうびじゃ！ 妖精さんの お洋服を あげよう。リュックの「おきがえ」で きられるよ♪':'ぜんぶ みつけた ごほうびじゃ！ すみれ色の 妖精さんの お洋服を あげよう♪','やったー！','',()=>{});},2800);}
   function hint(force){const e=nearest();const to=e??HOSTS.find(h=>!visited(h.id))??HOSTS[0];showHintBanner(e?`${e.e.at}に\nたまごが かくれているみたい…`:to.hint,to,10000);hintTrail.show(player.position,{x:to.x,z:to.z},{duration:12,beacon:!e});}
   addEventListener('pageshow',e=>{if(e.persisted)location.reload();});let greeted=N.read('greeted',false);
-  const spots=[...HOSTS,DOC];
+  const spots=[...HOSTS,DOC,COIN];
   return {hint,counts:()=>({done:count(),total:12}),note:()=>count()>=12?'12この たまごを ぜんぶ みつけたよ！':`もようの ちがう たまごが あと ${12-count()}こ かくれているよ`,
     busy:()=>!!catching,actionVisible:()=>!button.hidden,village:{update(){}},race:{active:()=>false,landed:()=>true,frame(){},capture(){}},test:{actors,hidden,take,save,book,act,spots},
     frameCamera(){return false;},

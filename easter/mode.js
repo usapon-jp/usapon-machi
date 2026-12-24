@@ -10,6 +10,8 @@
   const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('usapon-easter-village-'+key))??fallback;}catch{return fallback;}};
   const write=(key,value)=>{try{localStorage.setItem('usapon-easter-village-'+key,JSON.stringify(value));return true;}catch{return false;}};
   window.VillageNewYear={season:'easter',real,read,write,test:!!window.USAPON_TEST_AREA||new URLSearchParams(location.search).has('inspect')};
+  // コインは クリスマスと 同じ おさいふ。イースターでは だれでも 使える（たまごと こうかん: coins.js）
+  if(window.WinterCoins)window.WinterCoins={...window.WinterCoins,open:()=>true};
   document.title='うさぽん村のイースター';
   const text=(q,v)=>{const e=document.querySelector(q);if(e)e.textContent=v;};text('header h1 span','イースター');text('#mMenu .menu-sec h3','みつけた たまご');
   const reset=document.querySelector('#btnWinterReset');if(reset)reset.hidden=true;
