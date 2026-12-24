@@ -96,7 +96,7 @@ export default async function(){
     let kp=9;if(state==='menu'){put(0,0,0,v);wP.set(v.x+.5,v.y+2,v.z+(P?6.2:5));wT.set(v.x-.1,v.y+(P?-.5:.7),v.z);}else if(state==='end'&&endT>.5){put(LEN+.4,1.5,3.1,wP);put(LEN+8,0,P?-.5:1,wT);kp=2.6;}
     else{const h=clamp((me.eggs.length-2)*.34,0,2.2),b=(P?6.3:5.6)+h*1.1;put(me.s-b,me.o*.6,2.9+h*.75,wP);put(me.s+7,me.o*.45,(P?.9:1.2)+h*.55,wT);}
     if(!camReady){camP.copy(wP);camT.copy(wT);camReady=true;}camP.lerp(wP,1-Math.exp(-kp*dt));camT.lerp(wT,1-Math.exp(-kp*dt));camera.position.copy(camP);camera.lookAt(camT);stage.setFov(damp(stage.fov,52+(boost>0?7:0),4,dt));
-    if(me.eggs.length!==shown&&state==='run'){shown=me.eggs.length;num.nodeValue=shown;}racers.forEach((r,i)=>mk[i].style.left=clamp(r.s/LEN)*100+'%');bar.style.transform=`scaleX(${clamp(me.s/LEN)})`;if(run)tune?.heat(clamp(me.s/LEN*.7+me.eggs.length*.05));
+    if(me.eggs.length!==shown&&state==='run'){shown=me.eggs.length;num.nodeValue=shown;}racers.forEach((r,i)=>mk[i].style.left=clamp(r.s/LEN)*100+'%');bar.style.transform=`scaleX(${clamp(me.s/LEN)})`;if(run)
     sparks.update(dt);petals.update(dt,.3);
   });
   reset();window.V={stage,play,racers,get state(){return state;},get info(){return {s:me.s,n:me.eggs.length,drops,place,babies:babies.length,rivals:racers.slice(1).map(r=>r.s|0)};},set s(x){me.s=x;racers[1].s=x+2;racers[2].s=x-2;},spill:i=>spill(me,i)};

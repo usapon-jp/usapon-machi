@@ -173,7 +173,7 @@ export default async function(){
     // うつ
     recoil=damp(recoil,run&&fire?.6+.4*Math.sin(t*46):0,14,dt);shower.set(run&&fire?1:0,fever>0?1.4:.5+nozzle*.3);
     if(run&&fire){gun.updateMatrixWorld(true);cool-=dt;let n=0;while(cool<0&&n++<4){cool+=.03;shoot();}}else cool=0;
-    if(fever>0){fever-=dt;const c=hue(t*.9);tankM.color.set(c);tankM.emissive.set(c);if(fever<=0){pickColor(cid);tune?.heat(0);}heat=Math.max(0,fever/7);}else if(run&&heat>=1){fever=7;sfx('fever');toast('にじいろ フィーバー！','rain');tune?.heat(1);stage.kick(.12);sparks.burst(gun.position,40,{speed:7,size:.7});lens([0xff7fa8,0xffd95e,0x7fd2f5,0xb99cf5],9);}
+    if(fever>0){fever-=dt;const c=hue(t*.9);tankM.color.set(c);tankM.emissive.set(c);if(fever<=0){pickColor(cid);}heat=Math.max(0,fever/7);}else if(run&&heat>=1){fever=7;sfx('fever');toast('にじいろ フィーバー！','rain');stage.kick(.12);sparks.burst(gun.position,40,{speed:7,size:.7});lens([0xff7fa8,0xffd95e,0x7fd2f5,0xb99cf5],9);}
     feverBar.style.setProperty('--v',heat);show(feverBar,run&&(heat>.02));feverBar.classList.toggle('max',fever>0);
     // ふうせん
     if(run){nextBal-=dt;if(nextBal<0&&balloons.length<2){balloon();nextBal=rnd(5,7.5);if(!save.get().sawBalloon){save.set({sawBalloon:1});hint('絵の具ふうせんだ！ うって われたら…？');}}}

@@ -1,7 +1,7 @@
 /* お正月の村の曲（音声ファイルなし。ChristmasMusic と同じ形で、効果音は もとのものを そのまま使う）。
    ニ調の民謡音階（D E G A B）・4/4・ゆったり。琴ふうの はじく音、笛、小さな鈴、遠くの太鼓。メロディはオリジナル。 */
 (()=>{
-  if(!window.VillageNewYear)return;
+  if(!window.VillageNewYear||window.VillageNewYear.season)return; // season があるのは バレンタインと イースター。お正月の曲を かさねない
   const base=window.ChristmasMusic,BPM=92,E=60/BPM/2;
   const hz=m=>440*Math.pow(2,(m-69)/12);
   // 1小節 = 8分音符8つ。"音:長さ"

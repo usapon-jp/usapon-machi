@@ -125,7 +125,7 @@ export default async function(){
     v2.set(0,0,-1).applyQuaternion(camera.quaternion).setY(0).normalize();const hi=smooth(12,34,camera.position.y-height(pos.x,pos.z));F.U.uC.value.set(camera.position.x+v2.x*(17+22*hi),camera.position.z+v2.z*(17+22*hi));F.U.uFar.value.set(camera.position.x+v2.x*110,camera.position.z+v2.z*110);
     // お城の丘は、つくまで いつも 正面の とおくに
     {const z=Math.max(CASTLE.z,pos.z-245);hill.position.z=z-CASTLE.z;F.U.uCas.value.set(CASTLE.x,z);}
-    const n=F.count+bonus;if(n!==shown&&(run||state==='sky')){shown=n;num.nodeValue=n.toLocaleString();bar.style.transform=`scaleX(${run?clamp(t/GOAL):1})`;}if(run)tune?.heat(power);
+    const n=F.count+bonus;if(n!==shown&&(run||state==='sky')){shown=n;num.nodeValue=n.toLocaleString();bar.style.transform=`scaleX(${run?clamp(t/GOAL):1})`;}if(run)
     sparks.update(dt);petals.update(dt,-.8);
   });
   reset();state='menu';window.V={stage,F,play,burst,leap,me,get state(){return state;},get t(){return t;},set t(x){t=x;},get q(){return q;},set q(x){q=x;},set power(x){power=x;},get info(){return {t,speed,power,n:F.count+bonus,o,y};},fillTo(x){for(let i=0;i<x;i+=.001)F.boom(i,24,-9,.002);},get skyT(){return skyT;}};
