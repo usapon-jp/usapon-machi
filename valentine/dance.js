@@ -1,6 +1,7 @@
 // ③ チョコリズムダンス。曲の時計ですべてが動く（音符・カメラ・ふりつけ・照明）。れんぞくが つづくほど 派手になる。
 import {dressMe,wearing} from './outfits.js';
 import {stageWear,STAGE} from './stage-wear.js';
+import {createFever} from './fever.js';
 import {songIcon} from './song-icons.js';
 import {T,createStage,makePiyo,createBlobs,createSparks,createConfetti,berryGeo,berryMat,heartGeo,mat,chocoMat,glowTex,prop,COL,clamp,lerp,smooth,damp,rnd,pick,seeded,calm,save,query,$} from './kit.js';
 import {audio,sfx,playTune,playFile,bell,hold,clap,shaker,pad} from './audio.js';
@@ -17,13 +18,13 @@ function demoChart(bpm=150){const b=60/bpm,notes=[],R=seeded(5),bars=32;let last
 export default async function(){
   const songs=await fetch('./songs/songs.json').then(r=>r.ok?r.json():[]).then(l=>{const q=query.get('song'),one=l.find(s=>s.id===q);return one?[one,...l.filter(s=>s.dance&&s!==one)]:l.filter(s=>s.dance);}).catch(()=>[]); // ?song=A7 で えらぶ画面に出していない曲も ためせる
   const stage=createStage({fov:50,sky:[0x12081f,0x2b1038,0x4a1a3a],exposure:1.1,far:420}),{scene,camera,renderer}=stage;scene.environmentIntensity=.3;scene.fog=new T.Fog(0x2a0f33,26,80);
-  const U={beat:{value:0},energy:{value:.2},t:{value:0},hype:{value:0},hue:{value:0}};
+  const U={beat:{value:0},energy:{value:.2},t:{value:0},hype:{value:0},hue:{value:0},gold:{value:0},rain:{value:0}};
   scene.add(new T.HemisphereLight(0xffc6e0,0x40183a,.75));const front=new T.SpotLight(0xffeedd,190,40,.6,.6,1.6);front.position.set(0,11,13);front.target.position.set(0,1,0);scene.add(front,front.target);
   const back1=new T.PointLight(0xff4f8e,90,26,1.7),back2=new T.PointLight(0x8a5bff,90,26,1.7);back1.position.set(-6,4,-4);back2.position.set(6,4,-4);scene.add(back1,back2);
   /* 光る床: 板チョコの ます目が 拍で光る */
   const floor=new T.Mesh(new T.CircleGeometry(9.5,72),new T.ShaderMaterial({uniforms:U,vertexShader:'varying vec3 w;varying vec3 vv;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;vv=cameraPosition-p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-    fragmentShader:`uniform float beat,energy,t,hype,hue;varying vec3 w,vv;float h(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}
-    vec3 pal(float x){float k=-.055+.165*sin(6.283*x)+hue;return .5+.5*cos(6.283*(k-vec3(0.,.333,.667)));}
+    fragmentShader:`uniform float beat,energy,t,hype,hue,gold,rain;varying vec3 w,vv;float h(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}
+    vec3 pal(float x){float k=-.055+.165*sin(6.283*x)+hue;vec3 c=mix(.5+.5*cos(6.283*(k-vec3(0.,.333,.667))),vec3(1.,.66+.14*sin(6.283*x),.2),gold);return mix(c,.5+.5*cos(6.283*(x*1.5+t*.12-vec3(0.,.333,.667))),rain);}
     void main(){vec2 g=w.xz/1.25;vec2 i=floor(g),f=abs(fract(g)-.5);float d=length(i+.5);float b=floor(beat),fr=fract(beat);
       float on=step(1.-.2-.5*energy,h(i+b*3.17));float ring=smoothstep(1.3,.0,abs(d-fr*9.))*step(.35,energy);float puls=exp(-fr*3.6);
       vec3 c=pal(h(i)*.35+d*.05+b*.07);float edge=smoothstep(.5,.43,max(f.x,f.y));float bev=smoothstep(.43,.33,max(f.x,f.y));
@@ -37,9 +38,9 @@ export default async function(){
   const drip=new T.Mesh(new T.TorusGeometry(9.7,.28,12,90),mat(COL.pink,.25,{emissive:0xff3f77,emissiveIntensity:.5}));drip.rotation.x=Math.PI/2;drip.position.y=.02;scene.add(drip);
   /* うしろの 大きなハート画面 */
   const screen=new T.Mesh(new T.CircleGeometry(1,64),new T.ShaderMaterial({uniforms:U,vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`uniform float beat,energy,t,hype,hue;varying vec2 p;
+    fragmentShader:`uniform float beat,energy,t,hype,hue,gold,rain;varying vec2 p;
     float hrt(vec2 q){q.y+=.12;q.x=abs(q.x);float a=atan(q.x,q.y)/3.1416;float r=length(q);float d=(13.*a-22.*a*a+10.*a*a*a)/(6.-5.*a);return r-d*.86;}
-    vec3 pal(float x){float k=-.055+.165*sin(6.283*x)+hue;return .5+.5*cos(6.283*(k-vec3(0.,.333,.667)));}
+    vec3 pal(float x){float k=-.055+.165*sin(6.283*x)+hue;vec3 c=mix(.5+.5*cos(6.283*(k-vec3(0.,.333,.667))),vec3(1.,.66+.14*sin(6.283*x),.2),gold);return mix(c,.5+.5*cos(6.283*(x*1.5+t*.12-vec3(0.,.333,.667))),rain);}
     void main(){float fr=fract(beat),pu=exp(-fr*4.);vec2 q=p*(1.-.08*pu*energy);float d=hrt(q*1.05);float w=fract(d*3.2-beat*.5);
       vec3 c=pal(d*.5-beat*.06)*smoothstep(.0,.12,w)*smoothstep(.62,.4,w)*(.35+energy*.9);
       float bars=0.;float x=floor((p.x+1.)*12.);float hh=.2+.75*abs(sin(x*1.7+floor(beat*2.)*2.3))*(.4+energy*.8)*(1.-.5*fract(beat*2.));bars=step(p.y+.95,hh)*step(.12,fract((p.x+1.)*12.))*step(.2,fract((p.y+1.)*16.));
@@ -61,7 +62,7 @@ export default async function(){
   const crowd=[];{const b=new T.SphereGeometry(.62,18,14);b.scale(1,1.12,.95);const inst=new T.InstancedMesh(b,mat(0xf3c232,.6),46),R=seeded(3);for(let i=0;i<46;i++){const a=-.25+(i/45)*(Math.PI+.5),r=12.2+(i%3)*1.5;crowd.push({x:Math.cos(a)*r,z:Math.sin(a)*r,p:R()*6,y:-1.6-(i%3)*.12});}scene.add(inst);inst.frustumCulled=false;crowd.mesh=inst;
     const stick=new T.InstancedMesh(new T.CapsuleGeometry(.055,.55,4,8),new T.MeshBasicMaterial(),46);for(let i=0;i<46;i++)stick.setColorAt(i,new T.Color(pick([0xff6fa5,0xffd25e,0x9fe8ff,0xc79bff])));stick.frustumCulled=false;scene.add(stick);crowd.stick=stick;}
   Promise.all([prop('chandelier',4.2),prop('gift-boxes',2),prop('chocolate-fountain',3.4),prop('chocolate-fountain',3.4)]).then(([c,g,f,f2])=>{c.position.set(0,10.8,1);f.position.set(-7,0,-4.6);f2.position.set(7,0,-4.6);scene.add(c,f,f2);stage.chan=c;});
-  const sparks=createSparks(scene,{max:900}),conf=createConfetti(scene,300),blobs=createBlobs(scene,{max:260,floor:()=>0});
+  const sparks=createSparks(scene,{max:900}),conf=createConfetti(scene,300),blobs=createBlobs(scene,{max:260,floor:()=>0}),fever=createFever(scene,{U,sparks,conf});
 
   /* おどる子: ピヨ・勝負相手のマカロン・うしろの2羽 */
   const me=dressMe(await makePiyo({height:2}),'bowtie'),you=await makePiyo({height:1.8,wear:'lilac'}),b1=await makePiyo({height:1.45,wear:'ribbon'}),b2=await makePiyo({height:1.45,wear:'silk'});
@@ -71,6 +72,7 @@ export default async function(){
   const team=[me,you,b1,b2],home=[[-1.35,1.6],[1.45,1.4],[-3.8,-1.5],[3.8,-1.5]];team.forEach((P,i)=>{P.root.position.set(home[i][0],0,home[i][1]);scene.add(P.root);});
   const shad=glowTex();const shs=team.map(P=>{const m=new T.Mesh(new T.PlaneGeometry(P.height*1.1,P.height*1.1),new T.MeshBasicMaterial({map:shad,color:0,transparent:true,opacity:.6,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.02;scene.add(m);return m;});
   // ふりつけ: b=拍（小数つき）。a=はずみ
+  const GOLD=new T.Color(0xffb52e),RB=new T.Color();
   const pulse=f=>Math.exp(-f*5),TAU=Math.PI*2;
   const MOVES=[
     (P,b)=>{const f=b%1,s=Math.floor(b)%2?1:-1,e=Math.sin(Math.min(1,f*2)*Math.PI/2);P.body.position.x=s*.16*P.height*(e*2-1);P.body.rotation.z=-s*.16*(e*2-1);P.wings(.4+.45*(s>0?e:1-e),.4+.45*(s>0?1-e:e));P.legs(s*.3*Math.sin(f*Math.PI));},           // ステップ
@@ -156,7 +158,7 @@ export default async function(){
     judge(great?'さいこう！':'いいね！',great?'a':'b',combo);
     const p=new T.Vector3(LX[l],.35,HIT);hsp.burst(p,great?16:9,{speed:great?5:3.5,size:great?.55:.4,life:.55,color:LC[l],up:2});
     const w=me.root.position;for(let i=0;i<(great?3:1);i++)sparks.burst(new T.Vector3(w.x+rnd(-1,1),rnd(.6,2.4),w.z+.4),3+hype*5,{speed:3+hype*3,size:.45+hype*.4});
-    if(combo%10===0){conf.pop(new T.Vector3(rnd(-2,2),1.2,2),24+combo*.6,{speed:5+hype*5,up:9+hype*4,size:.12});if(combo%20===0){pop(combo+' れんぞく！','gold');sfx('piyo',1.15);for(const x of [-6,6])for(let i=0;i<26;i++)sparks.add(new T.Vector3(x+rnd(-.3,.3),.2,-1),new T.Vector3(rnd(-1.2,1.2),rnd(9,17),rnd(-1,1)),{size:1,life:1.1,g:-12});}}
+    const step=fever.hit(combo);if(step){sfx('piyo',1.2);hype=clamp(hype+.12);if(b.m){const at=(play_?.start??0)+b.t,c=chordAt(b.t);if(c)for(let i=0;i<8;i++)bell(c[i%3]+72+12*Math.floor(i/3),at+.07*i,.09);}}else if(combo%10===0){conf.pop(new T.Vector3(rnd(-2,2),1.2,2),24+combo*.6,{speed:5+hype*5,up:9+hype*4,size:.12});if(combo%20===0){pop(combo+' れんぞく！','gold');sfx('piyo',1.15);for(const x of [-6,6])for(let i=0;i<26;i++)sparks.add(new T.Vector3(x+rnd(-.3,.3),.2,-1),new T.Vector3(rnd(-1.2,1.2),rnd(9,17),rnd(-1,1)),{size:1,life:1.1,g:-12});}}
   }
   // 長押しの おわり。さいごまで のばせたら おまけ。早く はなしても れんぞくは とぎれない
   function letGo(l,full=false){const b=held[l];if(!b)return;held[l]=null;b.stop?.();const t=now_()-adj;if(!full&&t<b.t+b.d-.24)return;
@@ -191,13 +193,14 @@ export default async function(){
     song=songs[choice]??null;state='ready';time0=stage.time;stageOutfit();
     if(song){[chart,file]=await Promise.all([fetch('./songs/'+song.chart).then(r=>r.json()),playFile('./songs/'+song.file)]).catch(()=>[null,null]);}
     if(!chart||!song)chart=demoChart();
-    notes=chart.notes.map(([t,l,m,d])=>({t,l,m,d}));held.fill(null);holds=[0,notes.filter(n=>n.d).length];score=rival=combo=best=ok=0;hits=[0,0,0];hype=0;lv=li=0;errs=[];lastBeat=-1;shotAt=-1;vs.set(0,0);vs.bar(0);
+    notes=chart.notes.map(([t,l,m,d])=>({t,l,m,d}));held.fill(null);holds=[0,notes.filter(n=>n.d).length];score=rival=combo=best=ok=0;hits=[0,0,0];hype=0;lv=li=0;fever.reset();errs=[];lastBeat=-1;shotAt=-1;vs.set(0,0);vs.bar(0);
     await countdown();await wait(250);play_=file?file.play(.15):playTune('dance',{gain:1.15});state='run';if(file)help.classList.remove('off');hint(holds[1]?'<b>わっか</b>に かさなったら タップ！ <b>ながいチョコ</b>は おしたまま♪':'チョコが <b>わっか</b>に かさなったら タップ！',3600);
   }
   async function finish(){
-    [0,1,2].forEach(l=>letGo(l));endCall();help.classList.add('off');state='end';play_?.stop(.8);save.set({tapAdj:+adj.toFixed(3)});const total=notes.length,rate=ok/total,win=score>=rival,s=save.get(),bests={...(s.songBest??{})};if(song)bests[song.id]=Math.max(bests[song.id]??0,Math.min(100,Math.round(score/(total*3+holds[1]*2)*100)));save.set({songBest:bests,danceBest:Math.max(s.danceBest??0,score),danceLost:win?0:(s.danceLost??0)+1});
+    [0,1,2].forEach(l=>letGo(l));endCall();help.classList.add('off');state='end';play_?.stop(.8);save.set({tapAdj:+adj.toFixed(3)});const total=notes.length,rate=ok/total,win=score>=rival,all=total>0&&ok===total,s=save.get(),bests={...(s.songBest??{})};if(song)bests[song.id]=Math.max(bests[song.id]??0,Math.min(100,Math.round(score/(total*3+holds[1]*2)*100)));save.set({songBest:bests,danceBest:Math.max(s.danceBest??0,score),danceLost:win?0:(s.danceLost??0)+1});
+    if(all){fever.full();sfx('win');}else fever.reset();
     if(win){for(let i=0;i<5;i++)setTimeout(()=>conf.pop(new T.Vector3(rnd(-4,4),1,1),60,{speed:8,up:13,size:.15}),i*260);}
-    await wait(2100);const res=result({win,game:'dance',title:win?(rate>.93?'パーフェクト ダンス！':'ピヨの かち！'):'もうちょっと！',text:win?'マカロン「すっごい ノリノリ！ チョコ、あげるっ♪」':'マカロン「サビから いっしょに とぼうよ！」',score:`${score}<small> てん　／　マカロン ${rival} てん</small>`,line:`<p>さいこう ${hits[0]}・いいね ${hits[1]}・みおくり ${total-ok}${holds[1]?`・のび〜る ${holds[0]}/${holds[1]}`:''}／さいだい ${best} れんぞく</p>`});
+    await wait(all?3400:2100);const res=result({win,game:'dance',title:win?(all?'フルコンボ！！':rate>.93?'パーフェクト ダンス！':'ピヨの かち！'):'もうちょっと！',text:win?'マカロン「すっごい ノリノリ！ チョコ、あげるっ♪」':'マカロン「サビから いっしょに とぼうよ！」',score:`${score}<small> てん　／　マカロン ${rival} てん</small>`,line:`<p>さいこう ${hits[0]}・いいね ${hits[1]}・みおくり ${total-ok}${holds[1]?`・のび〜る ${holds[0]}/${holds[1]}`:''}／さいだい ${best} れんぞく</p>`});
     if(songs.length>1){const b=el('button','sub other','ほかの きょく');b.onclick=()=>{sfx('tap');location.reload();};root.querySelector('.result .row').append(b);} // えらぶ画面へ（えらんだ曲は おぼえている）
     help.classList.remove('off');if(await res==='again')play();
   }
@@ -219,7 +222,7 @@ export default async function(){
     if(state==='run'&&paused===null){
       layers();teach(t);
       if(window.__auto)for(const n of notes)if(!n.done&&!n.skip&&n.t<=t+.02){if(Math.random()<window.__auto)press(n.l);else n.skip=true;}
-      let past=0;for(const n of notes){if(n.t>t)break;past++;if(!n.done&&t>n.t+GOOD){n.done=true;n.miss=true;if(combo>4)judge('おっとと','c',0);combo=0;lv=Math.max(0,lv-1);hype=Math.max(0,hype-.07);me.trip=.5;}}
+      let past=0;for(const n of notes){if(n.t>t)break;past++;if(!n.done&&t>n.t+GOOD){n.done=true;n.miss=true;if(combo>4)judge('おっとと','c',0);combo=0;fever.miss();lv=Math.max(0,lv-1);hype=Math.max(0,hype-.07);me.trip=.5;}}
       const lost=save.get().danceLost??0;for(const n of notes)if(n.d&&n.t+n.d<t)past+=2/3;rival=Math.round(past*3*Math.max(.3,.6-lost*.12));vs.set(score,rival);vs.bar(clamp(t/chart.length));if(t>chart.length)finish();
       if(Math.floor(beat)!==lastBeat){lastBeat=Math.floor(beat);if(lastBeat>=0){team.forEach(P=>{});if(energy>.55&&lastBeat%2===0)for(const x of [-7,7])sparks.burst(new T.Vector3(x,3.4,-4.4),5+energy*8,{speed:5,up:4,size:.6});if(energy>.75&&lastBeat%4===0)blobs.burst(new T.Vector3(pick([-7,7]),3,-4.4),14,{speed:3,up:7,r:[.05,.15]});}}
     }
@@ -233,8 +236,9 @@ export default async function(){
     pads.forEach((p,l)=>{p.k=damp(p.k,0,9,dt);laneU.p.value.setComponent(l,damp(laneU.p.value.getComponent(l),0,8,dt));p.g.scale.setScalar(1+.05*pu+p.k*.22);p.r.material.emissiveIntensity=.35+p.k*2+pu*.25;p.d.material.opacity=.2+p.k*.6+p.glow*.3;p.glow=damp(p.glow,want[l],14,dt);p.pil.visible=p.glow>.02;p.pil.material.uniforms.a.value=p.glow*.8;const gv=(p.glow*.6).toFixed(2);if(gv!==p.gv)keysEl.children[l].style.setProperty('--g',p.gv=gv);});
     // おどり
     team.forEach((P,i)=>{if(state==='end'){P.rest();const w=score>=rival;(i===0?(w?P.cheer:P.sad):i===1?(w?P.idle:P.cheer):P.cheer)(dt);}else choreo(P,state==='run'?step:beat*.5,energy,i,dt);shs[i].position.x=P.root.position.x+P.body.position.x;shs[i].position.z=P.root.position.z+P.body.position.z;shs[i].material.opacity=.6*clamp(1-P.body.position.y*.5);});
+    fever.update(dt,now,beat,pu,me,state==='run'&&paused===null);me.root.scale.setScalar(fever.scale());
     // 照明
-    const lit=state==='run'?Math.round(2+hype*8):8;beams.forEach((m,i)=>{const rank=Math.abs(i-4.5)|0,on=rank*2<lit?1:0,s=i%2?1:-1;m.rotation.z=Math.sin(beat*Math.PI/4+i*.7)*.5+(i-4.5)*-.05;m.rotation.x=-.45+Math.cos(beat*Math.PI/8+i)*.28;tmp.setHSL((.93+i*.035+Math.floor(beat/8)*.13)%1,.85,.6);m.material.uniforms.c.value.lerp(tmp,.1);m.material.uniforms.a.value=damp(m.material.uniforms.a.value,on*(.3+energy*.5+pu*.4*energy),8,dt);});
+    const lit=state==='run'?Math.round(2+hype*8):8;beams.forEach((m,i)=>{const rank=Math.abs(i-4.5)|0,on=rank*2<lit?1:0,s=i%2?1:-1;m.rotation.z=Math.sin(beat*Math.PI/4+i*.7)*.5+(i-4.5)*-.05;m.rotation.x=-.45+Math.cos(beat*Math.PI/8+i)*.28;tmp.setHSL((.93+i*.035+Math.floor(beat/8)*.13)%1,.85,.6);if(U.gold.value>.01)tmp.lerp(GOLD,U.gold.value*.8);if(U.rain.value>.01)tmp.lerp(RB.setHSL((i*.1+now*.25)%1,.95,.58),U.rain.value);m.material.uniforms.c.value.lerp(tmp,.1);m.material.uniforms.a.value=damp(m.material.uniforms.a.value,on*(.3+energy*.5+pu*.4*energy),8,dt);});
     const L=hype>.45&&state==='run'?12:0;lasers.count=L;for(let i=0;i<L;i++){O.position.set((i%2?1:-1)*8,9.5,-8);O.rotation.set(-.32-.12*Math.sin(beat*.8+i),(i%2?-1:1)*(.15+.5*((i>>1)/6)+.2*Math.sin(beat*Math.PI/4)),0,'YXZ');O.scale.set(1,1,1);O.translateZ(15);O.updateMatrix();lasers.setMatrixAt(i,O.matrix);lasers.setColorAt(i,tmp.setHSL((.9+i*.03)%1,1,.32+.2*pu));}lasers.instanceMatrix.needsUpdate=true;if(lasers.instanceColor)lasers.instanceColor.needsUpdate=true;
     front.intensity=130+energy*90+pu*60*energy;back1.intensity=40+energy*150*(.5+pu);back2.intensity=40+energy*150*(.5+Math.exp(-((f+.5)%1)*4.5));tmp.setHSL((.93+Math.floor(beat/4)*.07)%1,.9,.6);back1.color.lerp(tmp,.08);tmp.setHSL((.7+Math.floor(beat/4)*.07)%1,.8,.65);back2.color.lerp(tmp,.08);
     for(let i=0;i<40;i++)bulbs.setColorAt(i,tmp.setHSL(.1+.03*Math.sin(i),1,(i+Math.floor(beat*2))%3===0?.86:.32));bulbs.instanceColor.needsUpdate=true;
@@ -243,7 +247,7 @@ export default async function(){
     if(Math.random()<dt*(3+hype*46))sparks.add(v.set(rnd(-7,7),rnd(3,9),rnd(-5,4)),new T.Vector3(0,-.6,0),{size:.25+hype*.5,life:1.6,g:-.4});
     // カメラ
     let o=co,fovT=50;const P=stage.portrait;
-    if(state==='run'&&beat>=0){const len=(secE>.8?4:8)*(meter===3?.75:1),n=Math.floor(beat/len);if(n!==shotAt){shotAt=n;co.snap=true;}const p=(beat/len)%1;CAMS[order[n%order.length]](calm?.5:p,o);fovT=50-pu*2.2*energy;if(calm)CAMS[0](.6,o);}
+    if(state==='run'&&beat>=0){const len=(secE>.8?4:8)*(meter===3?.75:1),n=Math.floor(beat/len);if(n!==shotAt){shotAt=n;co.snap=true;}const p=(beat/len)%1;CAMS[order[n%order.length]](calm?.5:p,o);fovT=50-pu*2.2*energy;const wide=fever.show>0;if(calm||wide)CAMS[0](.6,o);if(wide!==co.wide){co.wide=wide;co.snap=true;}}
     else if(state==='end'){const a=now*.35;o.p.set(Math.sin(a)*2.2,1.9,P?11.5:7.4);o.l.set(0,P?0:1.1,1.4);co.snap=false;}
     else{const a=Math.sin(now*.22)*.5;o.p.set(Math.sin(a)*(P?11.5:9),3,Math.cos(a)*(P?11.5:9));o.l.set(0,P?-.6:1,0);co.snap=false;}
     if(P&&state==='run'&&beat>=0){v.copy(o.p).sub(o.l);o.p.addScaledVector(v,order[shotAt%order.length]===1?.3:.52);if(Math.hypot(o.p.x,o.p.z)>8.6)o.p.y=Math.max(o.p.y,2.3);}
@@ -251,7 +255,7 @@ export default async function(){
     if(co.snap||!co.on){co.on=true;co.snap=false;camera.position.copy(o.p);co.cl=o.l.clone();}else{const k=1-Math.exp(-(state==='run'?14:3)*dt);camera.position.lerp(o.p,k);co.cl.lerp(o.l,k);}camera.lookAt(co.cl);if(state==='run'&&!calm)camera.rotateZ(Math.sin(beat*Math.PI/8)*.035*(1+energy));stage.setFov(fovT);
     sparks.update(dt);conf.update(dt);blobs.update(dt);hsp.update(dt);
   });
-  window.V={stage,play,press,letGo,get holds(){return holds;},get state(){return state;},get s(){return [score,rival,combo,hype,energy];},get mix(){return {lv,li,adj,t:now_()};},get notes(){return notes;},set hype(v){hype=v;}};
+  window.V={stage,fever,set combo(v){combo=v;},play,press,letGo,get holds(){return holds;},get state(){return state;},get s(){return [score,rival,combo,hype,energy];},get mix(){return {lv,li,adj,t:now_()};},get notes(){return notes;},set hype(v){hype=v;}};
   /* 曲えらび: 絵・曲名・むずかしさ。まえに えらんだ曲を おぼえておく */
   const keep=save.get().danceSong,sb=save.get().songBest??{};choice=query.get('song')?0:Math.max(0,songs.findIndex(s=>s.id===keep));
   const pickSong=songs.length?`<div class="songs" role="radiogroup" aria-label="きょく">${songs.map((s,i)=>`<button data-i="${i}" role="radio" aria-checked="${i===choice}" class="${i===choice?'on':''}" style="--c:${s.color??'#f48aa4'}"><i>${STAGE[s.id]?`<img src="./assets/stage/${s.id==='D9'?'D5':s.id}.jpg" alt="">`:songIcon(s.icon)}</i><span><b>${s.title??s.name}</b><small>${s.mood??''}</small></span><em aria-label="むずかしさ ${s.level??2}">${[1,2,3].map(n=>`<u class="${n<=(s.level??2)?'f':''}">♥</u>`).join('')}${sb[s.id]?`<small>${sb[s.id]}てん</small>`:''}</em></button>`).join('')}</div>`:'';
