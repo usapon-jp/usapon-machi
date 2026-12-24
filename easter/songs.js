@@ -2,7 +2,7 @@ import {boxTune} from './box.js';
 // フミオさんが 前に つくった イースターの曲を鳴らす係。<audio> 1つを 使いまわす（スマホの メモリを ふやさない・さわった時に 音の許可をもらう）。
 export const SONGS=[['fuwamoko','ふわもこイースター'],['party','イースターパーティー'],['happy','Happyイースター']];
 // first: その場面で さいしょに かける曲（来るたびに 1曲ずつ ずれる）。at: 曲の はじまり（秒）。cue: その曲が 鳴っていたら そこへ とぶ（空の場面の もりあがり）
-const SCENES={village:{first:0},shelf:{first:0},wear:{first:0},deco:{first:1},paint:{first:1},carry:{first:1,at:{party:70}},run:{first:2,at:{happy:8}},sky:{first:2,cue:{happy:103}}};
+const SCENES={village:{first:0},shelf:{first:0},wear:{first:0},deco:{first:1},paint:{first:1},carry:{first:1,at:{party:70}},run:{first:2,at:{happy:0}},sky:{first:2,cue:{happy:118}}};
 const IDS=SONGS.map(s=>s[0]),OFF='usapon-easter-songs-off',VISIT='usapon-easter-songs-visit',load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d;}catch{return d;}},store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}};
 let off=load(OFF,[]).filter(x=>IDS.includes(x));if(off.length>=IDS.length)off=[];
 const visits=load(VISIT,{});
