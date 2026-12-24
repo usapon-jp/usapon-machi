@@ -2,7 +2,8 @@
 import {pastelCastle} from './castle.js';
 import {T,springStage,springSky,SPRING,makePiyo,load,createSparks,createPetals,petalGeo,glowTex,mat,merge,tint,clamp,lerp,smooth,damp,rnd,pick,calm,coarse,seeded,save,query} from './kit.js';
 import {audio,sfx,playTune} from './audio.js';
-import {el,root,topBar,card,toast,hint,countdown,wait,HOME} from './ui.js';
+import {el,root,topBar,toast,hint,countdown,wait,HOME} from './ui.js';
+import {intro} from './howto.js';
 import {createField,cottages,at,height,near,SPEEDLEN,L as LEN,CASTLE,RSUN} from './field.js';
 import {gain,dressMe} from './outfits.js';
 import {giantDandelion,rideSeed,drifting,windPetals} from './dandelion.js';
@@ -129,5 +130,5 @@ export default async function(){
     sparks.update(dt);petals.update(dt,-.8);
   });
   reset();state='menu';window.V={stage,F,play,burst,leap,me,get state(){return state;},get t(){return t;},set t(x){t=x;},get q(){return q;},set q(x){q=x;},set power(x){power=x;},get info(){return {t,speed,power,n:F.count+bonus,o,y};},fillTo(x){for(let i=0;i<x;i+=.001)F.boom(i,24,-9,.002);},get skyT(){return skyT;}};
-  if(!query.has('auto'))card({title:'お花ばたけ ダッシュ',text:'まだ さむそうな お城の森。<br>ピヨが 走ると…お花が さくんだって！',how:'ゆびを <b>左右に すべらせる</b>だけ<br>さいごは 大きな たんぽぽへ ダイブ！',go:'はしる！'}).then(()=>play());
+  if(!query.has('auto'))intro('run').then(()=>play());
 }

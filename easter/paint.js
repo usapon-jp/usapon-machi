@@ -3,7 +3,8 @@ import {pastelCastle} from './castle.js';
 import {dressMe} from './outfits.js';
 import {T,springStage,springSky,SUN,SPRING,makePiyo,bow,thing,createSparks,createPetals,mat,merge,tint,paint as vpaint,load,clamp,lerp,smooth,damp,rnd,pick,calm,coarse,save,eggs,query} from './kit.js';
 import {audio,sfx,playTune,spray} from './audio.js';
-import {el,root,topBar,card,toast,hint,floatAt,wait,HOME} from './ui.js';
+import {el,root,topBar,toast,hint,floatAt,wait,HOME} from './ui.js';
+import {intro} from './howto.js';
 import {lens} from './lens.js';
 import {eggGeo,eggMaterial,createPaint,ontoEgg,eggUV,bakeEgg,setFinish,FINISH,EH,ER,PEAR} from './egg.js';
 import {STICKERS,BANDS,makeSticker,bakeScene,stickerIcon,bandIcon} from './stickers.js';
@@ -67,14 +68,14 @@ export default async function(){
   const shower=spray(),aim=new T.Vector2(0,.3),aimS=new T.Vector2(0,.3),ray=new T.Raycaster(),target=new T.Vector3(0,4,2),stickers=[];
   const NOZ=[['ほそい',.6,.03,2],['ふつう',1,.42,3],['ドバッ',1.55,1.1,3]];
   /* ---------- 画面の部品 ---------- */
-  const hud=topBar({title:'たまごの絵つけ'});hud.innerHTML='<div class="meter"><b>カラフルど</b><span>0<small>%</small></span><div class="gauge"><s></s></div></div>';const pct=hud.querySelector('span'),bar=hud.querySelector('.gauge s');
+  const hud=topBar({title:'たまごの絵つけ'});hud.innerHTML='<div class="meter"><b>① ぬる</b><span>0<small>%</small></span><div class="gauge"><s></s></div></div>';const pct=hud.querySelector('span'),bar=hud.querySelector('.gauge s');
   const pal=el('div','pal',PAINTS.map(([n,c],i)=>`<button data-i="${i}" aria-label="${n}" style="--c:#${c.toString(16).padStart(6,'0')}"><i></i></button>`).join(''));
-  const side=el('div','side','<button class="chip noz"></button><button class="chip wash">あらう</button>'),next=el('button','big nextb','シールを はる');root.append(pal,side,next);
+  const side=el('div','side','<button class="chip noz"></button><button class="chip wash">あらう</button>'),next=el('button','big nextb','つぎは シール');root.append(pal,side,next);
   const feverBar=el('div','fever','<i></i><b>にじ</b>');root.append(feverBar);
   const pickColor=i=>{cid=i;pal.querySelectorAll('button').forEach((b,k)=>b.classList.toggle('on',k===i));tankM.color.set(PAINTS[i][1]);tankM.emissive.set(PAINTS[i][1]);};
   pal.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b){pickColor(+b.dataset.i);sfx('pop',1+.05*b.dataset.i);}});
   const nz=side.querySelector('.noz'),setNoz=i=>{nozzle=i;nz.innerHTML=`<i style="--s:${[7,13,21][i]}px"></i>${NOZ[i][0]}`;};nz.onclick=()=>{setNoz((nozzle+1)%3);sfx('tap');};setNoz(1);pickColor(0);
-  let washAt=0;side.querySelector('.wash').onclick=e=>{if(performance.now()-washAt>2500){washAt=performance.now();e.target.textContent='ほんとに？';setTimeout(()=>e.target.textContent='あらう',2500);return;}washAt=0;e.target.textContent='あらう';paint.clear();shown=-1;milestone=0;sfx('sploosh');petals.pop(egg.position,50,{colors:[0xffffff,0xd8f3ff],speed:7});};
+  let washAt=0;side.querySelector('.wash').onclick=e=>{if(performance.now()-washAt>2500){washAt=performance.now();e.target.textContent='ほんとに？';setTimeout(()=>e.target.textContent='あらう',2500);return;}washAt=0;e.target.textContent='あらう';paint.clear();shown=-1;milestone=0;next.classList.remove('call');sfx('sploosh');petals.pop(egg.position,50,{colors:[0xffffff,0xd8f3ff],speed:7});};
   next.onclick=()=>{sfx('tap');toDeco();};
   const show=(e,on)=>e.classList.toggle('on',on);
   /* ---------- 撃つ ---------- */
@@ -137,7 +138,9 @@ export default async function(){
   cv.addEventListener('wheel',e=>{if(state==='deco'&&sel){const d=sel.userData.d;d.s=clamp(d.s*(1-e.deltaY*.001),.055,.42);sel.userData.shape();}},{passive:true});
   /* ---------- 場面 ---------- */
   function play(){state='spray';show(pal,true);show(side,true);show(hud.firstChild,true);tune?.stop();tune=playTune('paint');hint('たまごを ゆびで なぞってね！<br>はしっこを ねらうと くるっと まわるよ',4200);}
-  function toDeco(){state='deco';root.classList.add('deco');fire=false;fever=0;show(pal,false);show(side,false);show(next,false);show(feverBar,false);show(hud.firstChild,false);tune?.stop(.8);tune=playTune('deco');shower.set(0);fill(0);show(tray,true);show(done,true);em.userData.u.glow.value=.35;sfx('shine');sparks.burst(v.copy(egg.position).setZ(3),40,{speed:7,size:.7});pitch=0;hint('シールを タップか うえに ひっぱってね<br>たまごは なぞると くるくる まわるよ',4600);}
+  // 100%に なったら: きらきらと、つぎの ボタンが ぽわん。画面は 止めない（ぬりつづけても よい）。文の 案内は はじめの 1回だけ
+  function allDone(){next.classList.add('call');if(save.get().sawFull)return;save.set({sawFull:1});later(1.2,()=>{if(state==='spray')hint('ぜんぶ ぬれたよ！ 気に入ったら<br><b>「つぎは シール」</b>を おしてね',6500);});}
+  function toDeco(){state='deco';next.classList.remove('call');root.classList.add('deco');fire=false;fever=0;show(pal,false);show(side,false);show(next,false);show(feverBar,false);show(hud.firstChild,false);tune?.stop(.8);tune=playTune('deco');shower.set(0);fill(0);show(tray,true);show(done,true);em.userData.u.glow.value=.35;sfx('shine');sparks.burst(v.copy(egg.position).setZ(3),40,{speed:7,size:.7});pitch=0;hint('シールを タップか うえに ひっぱってね<br>かざりおわったら 右上の「できた！」を おしてね',5200);}
   const tone=()=>{const t=paint.tally(),L=Object.entries(t).sort((a,b)=>b[1]-a[1]);return L;};
   function naming(){const L=tone(),used=[...new Set(stickers.filter(m=>m.userData.d.k!==undefined).map(m=>m.userData.d.k))],count={};stickers.forEach(m=>{const k=m.userData.d.k;if(k!==undefined)count[k]=(count[k]??0)+1;});const topS=Object.entries(count).sort((a,b)=>b[1]-a[1])[0]?.[0];
     const mix={'0':'いちごみるく','1':'みかんゼリー','2':'レモンケーキ','3':'わかばの はら','4':'はれた おそら','5':'ブルーベリー','6':'すみれの ゆめ','7':'ミルクの くも','0-6':'ゆうやけ すみれ','0-2':'ピーチソーダ','2-3':'なのはな ばたけ','3-4':'はるの こみち','4-6':'よあけの おそら','0-4':'わたあめ','1-2':'おひさま','4-5':'うみの ソーダ','5-6':'ほしぞら','0-7':'さくらもち','0-1':'トロピカル','0-3':'チューリップ','4-7':'わたぐも'};
@@ -189,7 +192,7 @@ export default async function(){
     // したたり
     if(paint.busy&&run){drip-=dt;if(drip<0){drip=.12;let i=Math.random()*48|0,c=paint.cells[(Math.random()*4|0)*48+i];if(c){const a=(i+.5)/48*Math.PI*2+yaw;v.set(Math.sin(a)*1.05,egg.position.y-2.55,Math.cos(a)*1.05);drop(v,S.set(0,-.3,0),rnd(.05,.11),PAINTS[c-1]?.[1]??0xffffff,0,0,2);}}}
     paint.update(dt,2);u.P.value=paint.texture;puddle.update(dt);sparks.update(dt);petals.update(dt,.5);if(Math.random()<dt*2.2)petals.add(v.set(rnd(-7,5),rnd(6,9),rnd(-6,4)),S.set(rnd(.2,1),-.3,rnd(-.3,.3)),{s:.13,life:8,c:pick([0xffc6d6,0xffe1ea,0xffffff])});
-    if(run){const c=Math.min(100,Math.round(paint.cover()*106));if(c!==shown){shown=c;pct.firstChild.nodeValue=c;bar.style.transform=`scaleX(${c/100})`;show(next,c>=25);for(const [m,w] of [[50,'はんぶん ぬれた！'],[80,'カラフル〜！'],[100,'ぜんぶ ぬれた！！']])if(c>=m&&milestone<m){milestone=m;toast(w,m===100?'rain':'gold');sfx(m===100?'win':'gem');petals.pop(v.set(0,6.4,1.5),m===100?130:50,{speed:8,up:8});if(m===100)sparks.burst(egg.position,80,{speed:12,size:.9,life:1.3});}}}
+    if(run){const c=Math.min(100,Math.round(paint.cover()*106));if(c!==shown){shown=c;pct.firstChild.nodeValue=c;bar.style.transform=`scaleX(${c/100})`;show(next,c>=25);for(const [m,w] of [[50,'はんぶん ぬれた！'],[80,'カラフル〜！'],[100,'ぜんぶ ぬれた！！']])if(c>=m&&milestone<m){milestone=m;toast(w,m===100?'rain':'gold');sfx(m===100?'win':'gem');petals.pop(v.set(0,6.4,1.5),m===100?130:50,{speed:8,up:8});if(m===100)sparks.burst(egg.position,80,{speed:12,size:.9,life:1.3}),allDone();}}}
     // シールの うごき
     for(const m of stickers){const q=m.userData;if(q.anim===undefined)continue;q.anim+=dt;const a=clamp(q.anim/.34);q.peel=(1-a)*(1-a)*Math.max(q.peel,.0001)*(a<1?1:0);q.pop=1+(.28*(1-a)+.1*Math.sin(a*Math.PI*2)*(1-a));if(a>=1){q.anim=undefined;q.peel=0;q.pop=1;}q.shape();}
     if(sel&&state==='deco'){const [x,y]=mid(sel),d=sel.userData.d,r=clamp(d.s*ES*innerHeight/(2*Math.tan(camera.fov*Math.PI/360)*camera.position.distanceTo(egg.position))*1.12,34,innerWidth*.42);box.style.transform=`translate(${x}px,${y}px)`;box.style.setProperty('--r',(d.b===undefined?r:Math.min(innerWidth*.4,150))+'px');}
@@ -207,5 +210,5 @@ export default async function(){
     const k=1-Math.exp(-(state==='spray'?5:2.6)*dt);camP.lerp(wantP,k);camT.lerp(wantT,k);camera.position.copy(camP);camera.lookAt(camT);
   });
   camP.set(0,3.1,18);window.V={stage,play,toDeco,reveal,place,stick,fill,paint,stickers,egg,drops,balloon,burst,balloons,later,get state(){return state;},set nozzle(i){setNoz(i);},pickColor,set yaw(v){yaw=v;},set heat(v){heat=v;},select,setFinish:i=>{finish=i;setFinish(em,i);}};
-  if(!query.has('auto'))card({title:'たまごの 絵つけ',text:'絵の具の 水鉄砲で、大きな たまごを<br>カラフルに そめちゃおう！',how:'ゆびで <b>なぞる</b> → 絵の具が ビューッ！<br>そのあと シールで かわいく デコろう'}).then(play);
+  if(!query.has('auto'))intro('paint').then(play);
 }

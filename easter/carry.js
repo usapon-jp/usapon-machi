@@ -1,7 +1,8 @@
 // ④ たまごはこび競争。スプーンの上に たまごを つみあげて、ぐらぐら はこぶ。おとしたら…われて 赤ちゃんピヨが うまれて ついてくる！
 import {T,springStage,springSky,SPRING,makePiyo,createSparks,createPetals,mat,merge,tint,clamp,lerp,smooth,damp,rnd,coarse,seeded,save,query,thing} from './kit.js';
 import {audio,sfx,playTune} from './audio.js';
-import {el,root,topBar,card,toast,hint,countdown,wait,HOME} from './ui.js';
+import {el,root,topBar,toast,hint,countdown,wait,HOME} from './ui.js';
+import {intro} from './howto.js';
 import {EGGS,patternEgg} from './patterns.js';
 import {planting,plantMat,wind,ribbonBow,fence} from './garden.js';
 import {bloomGeo,blades,blossomGeo} from './field.js';
@@ -100,5 +101,5 @@ export default async function(){
     sparks.update(dt);petals.update(dt,.3);
   });
   reset();window.V={stage,play,racers,get state(){return state;},get info(){return {s:me.s,n:me.eggs.length,drops,place,babies:babies.length,rivals:racers.slice(1).map(r=>r.s|0)};},set s(x){me.s=x;racers[1].s=x+2;racers[2].s=x-2;},spill:i=>spill(me,i)};
-  card({title:'たまごはこび競争',text:'スプーンに たまごを のせて ゴールまで！<br>ひろうほど タワーが たかくなるよ',how:'ゆびを <b>ゆっくり 左右に</b><br>おとしても だいじょうぶ。なにかが うまれるかも…？',go:'よーい！'}).then(()=>play());
+  intro('carry').then(()=>play());
 }
