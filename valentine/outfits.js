@@ -23,6 +23,34 @@ suit:`
 dress:`
   { float ax=abs(x),n=vB.z>0.?.462+.012*smoothstep(0.,.08,ax)-.02*smoothstep(.12,.22,ax):.445;bool st=abs(ax-.125-.35*(y-.43))<.0155;if(vArm>.5||(y>n&&!st)||y>.53||y<.2)discard;c=c1;
     if(y>n-.017)c=c2*(.93+.07*step(.5,fract(atan(vB.x,vB.z)*9.)));}`};
+// ダンスの ステージいしょう（stage-wear.js）
+CLOTH_GLSL.stage=`
+  float ax=abs(x),v=(y-.285)*.66;bool f=vB.z>0.;vec3 gold=vec3(.98,.66,.22);c=c1;
+  if(vArm<.5){ if(y>.494||y<.1)discard;
+    if(kind<1.5){ // ゆうびんやさん: えりと ポケット、ななめがけの ひも
+      if(f&&y>.4&&ax<(y-.4)*1.5)c=c3;if(f&&y>.4&&abs(ax-(y-.4)*1.5)<.008)c=c2;
+      if(f&&y<=.4&&ax<.004)c*=.6;if(f&&y<=.4)for(int i=0;i<3;i++)if(length(vec2(ax-.03,y-.36+float(i)*.06))<.012)c=gold;
+      if(y<.172)c=c4;if(abs(y-.176)<.008)c=gold;float s=x*.62+(y-.335);if(abs(s)<.02)c=c5;if(abs(abs(s)-.014)<.0025)c=c5*1.7;
+    }else if(kind<2.5){ // ロック: 前を あけた 革ジャンと いちごシャツ
+      if(f&&ax<.085+v*.25){c=c2;vec2 g=fract(vec2(x*13.,y*13.+floor(x*13.)*.5))-.5;if(length(g)<.13)c=c3;}
+      else if(f&&ax<.103+v*.25)c=vec3(.75,.78,.85)*(.6+.4*step(.4,fract(y*70.)));
+      else if(f&&y>.33&&ax<.15+(y-.33)*.35)c=c1*2.6;
+      if(y<.18){c=c4;}if(y>.165&&y<.19){c=vec3(.03);if(fract(atan(vB.x,vB.z)*7.)<.42)c=vec3(.8,.83,.9);}
+    }else if(kind<3.5){ // ディスコ: スパンコール
+      vec2 q=vec2(atan(vB.x,vB.z)*15.,y*48.);vec2 i=floor(q);float h=fract(sin(dot(i,vec2(12.9,78.2)))*43758.5);vec2 g=fract(q)-.5;
+      c=mix(c1,c2,smoothstep(.2,.45,y+h*.06));float d=dot(normalize(vViewPosition),vec3(9.,13.,4.));c*=.72+.4*h;c+=vec3(1.,.95,.8)*pow(.5+.5*sin(h*40.+d*5.),14.)*1.5;c*=1.-.45*smoothstep(.36,.5,length(g));
+      if(f&&y>.33&&ax<(y-.33)*.95)c=c3;if(f&&y>.33&&abs(ax-(y-.33)*.95-.02)<.02)c=c4;if(abs(y-.185)<.014)c=gold;
+    }else{ // パジャマ: 星もよう
+      vec2 q=vec2(atan(vB.x,vB.z)*4.6,y*15.);q.x+=.5*mod(floor(q.y),2.);vec2 g=fract(q)-.5;float a=atan(g.x,g.y);if(length(g)<.2*(.72+.28*cos(a*5.)))c=c2;
+      if(f&&ax<.012)c=c3;if(f)for(int i=0;i<3;i++)if(length(vec2(x,y-.37+float(i)*.075))<.013)c=c4;
+      if(f&&y>.405&&ax<(y-.405)*1.5+.02)c=c3;if(y<.125)c=c3;
+    }
+  }else{ if(vAlong>.9)discard;
+    if(kind<1.5){if(vAlong>.76)c=c3;if(abs(vAlong-.75)<.018)c=gold;}
+    else if(kind<2.5){if(abs(vAlong-.5)<.035||abs(vAlong-.6)<.02)c=c2;if(vAlong>.84)c=vec3(.75,.78,.85);}
+    else if(kind<3.5){vec2 q=vec2(vB.z*45.,vAlong*13.);float h=fract(sin(dot(floor(q),vec2(12.9,78.2)))*43758.5),d=dot(normalize(vViewPosition),vec3(9.,13.,4.));c=mix(c2,c1,vAlong)*(.72+.4*h)+vec3(1.,.95,.8)*pow(.5+.5*sin(h*40.+d*5.),14.)*1.5;if(vAlong>.72)c=c3;}
+    else{vec2 g=fract(vec2(vB.z*13.,vAlong*4.))-.5;float a=atan(g.x,g.y);if(length(g)<.2*(.72+.28*cos(a*5.)))c=c2;if(vAlong>.78)c=c3;}
+  }`;
 const armSpace=(x,y)=>{const u=(Math.abs(x)-.2)*.726-(y-.43)*.688;return u/.25;};
 function cloth(mesh,look){
   const g=mesh.geometry,P=g.attributes.position,N=g.attributes.normal,J=g.attributes.skinIndex,S=g.attributes.skinWeight,names=mesh.skeleton.bones.map(b=>b.name.replace(/^mixamorig:?/,'')),keep=new Int32Array(P.count).fill(-1);
@@ -33,10 +61,10 @@ function cloth(mesh,look){
     const o=a?.016:.017;pos.push(x+nx*o,y+ny*o,z+nz*o);nor.push(nx,ny,nz);bind.push(x,y,z);arm.push(a?1:0);along.push(t);for(let q=0;q<4;q++){sk.push(J.getComponent(i,q));sw.push(S.getComponent(i,q));}return keep[i]=n++;};
   const I=g.index;for(let i=0;i<I.count;i+=3){const a=I.getX(i),b=I.getX(i+1),c=I.getX(i+2);if(ok[a]&&ok[a]===ok[b]&&ok[b]===ok[c])index.push(take(a),take(b),take(c));}
   const q=new T.BufferGeometry(),F=(k,v,s)=>q.setAttribute(k,new T.Float32BufferAttribute(v,s));F('position',pos,3);F('normal',nor,3);F('aBind',bind,3);F('aArm',arm,1);F('aAlong',along,1);q.setAttribute('skinIndex',new T.Uint16BufferAttribute(sk,4));F('skinWeight',sw,4);q.setIndex(index);
-  const m=new T.MeshStandardMaterial({roughness:.62,side:T.DoubleSide,envMapIntensity:.7}),U=Object.fromEntries(look.colors.map((c,i)=>['c'+(i+1),{value:new T.Color(c)}]));U.kind={value:look.theme.id==='royal'?3:0};
+  const m=new T.MeshStandardMaterial({roughness:.62,side:T.DoubleSide,envMapIntensity:.7}),U=Object.fromEntries(look.colors.map((c,i)=>['c'+(i+1),{value:new T.Color(c)}]));U.kind={value:look.stage??(look.theme.id==='royal'?3:0)};
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aBind;attribute float aArm,aAlong;varying vec3 vB;varying float vArm,vAlong;').replace('#include <begin_vertex>','#include <begin_vertex>\nvB=aBind;vArm=aArm;vAlong=aAlong;');
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 c1,c2,c3,c4,c5;uniform float kind;varying vec3 vB;varying float vArm,vAlong;').replace('#include <color_fragment>',`#include <color_fragment>\n{float x=vB.x,y=vB.y;vec3 c=c1;${CLOTH_GLSL[look.kind]}diffuseColor.rgb=c;}`);};
-  m.customProgramCacheKey=()=>'vt-cloth-'+look.kind;
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 c1,c2,c3,c4,c5;uniform float kind;varying vec3 vB;varying float vArm,vAlong;').replace('#include <color_fragment>',`#include <color_fragment>\n{float x=vB.x,y=vB.y;vec3 c=c1;${CLOTH_GLSL[look.stage?'stage':look.kind]}diffuseColor.rgb=c;}`);};
+  m.customProgramCacheKey=()=>'vt-cloth-'+(look.stage?'stage':look.kind);
   const o=new T.SkinnedMesh(q,m);o.name='vt cloth '+look.id;o.position.copy(mesh.position);o.quaternion.copy(mesh.quaternion);o.scale.copy(mesh.scale);o.frustumCulled=false;o.bind(mesh.skeleton,mesh.bindMatrix.clone());return o;
 }
 /* ---------- かたい かざり: 骨ごとに まとめて 1つの形に ---------- */
@@ -111,6 +139,11 @@ export function buildClothes(mesh,id,fine=1){FINE=fine; // → つけた物の�
   return out;
 }
 export function buildHead(mesh,id,fine=1){FINE=fine;const K=newKit();HEADS[id](K);return [mount(mesh,'Head',K.build())];}
+
+// ほかの いしょう帳（stage-wear.js）から 同じ布と 道具で 作る。look={id,kind,colors,stage?}、body(H,S)=腰と胸、head(K)=頭
+export function buildCustom(mesh,{look,body,head},fine=1){FINE=fine;const out=[];if(look){const H=newKit(),S=newKit(),c=cloth(mesh,{theme:{id:''},...look});mesh.parent.add(c);body?.(H,S);out.push(c,mount(mesh,'Hips',H.build()),mount(mesh,'Spine',S.build()));}
+  if(head){const K=newKit();head(K);out.push(mount(mesh,'Head',K.build()));}return out;}
+export {skirt,flare,hemPoint,WAIST,LONG,CZ,TOP,TAU};
 
 /* ---------- もっている服・着ている服 ---------- */
 export const owned=()=>save.get().outfits??[];
