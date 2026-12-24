@@ -100,25 +100,38 @@ export default async function(){
       c+=hc*warm*(ln*run*1.5+exp(-u.y*5.5)*(.14+.16*exp(-fract(beat)*4.)));gl_FragColor=vec4(c,min(1.,.62+.3*pr+.3*warm*ln*run)*far);
       #include <colorspace_fragment>
       }`}));lane.rotation.x=-Math.PI/2;lane.position.z=-8;hw.add(lane);
-  const LC=[COL.pink,COL.berry,COL.gold];
+  const LC=[COL.pink,COL.berry,COL.gold],HG=0xffb52e; // HG=ながおしの 金いろ（3つの道とも おなじ）
   const NG=[heartGeo(.62,.55,10),(()=>{const g=berryGeo().clone();g.rotateX(-.7);g.scale(1.1,1.1,1.1);return g;})(),(()=>{const g=new T.BoxGeometry(.92,.3,.92,1,1,1);return g;})()];
   // 3つとも チョコ菓子: ハートチョコ・チョコいちご・板チョコ（金の星つき）
   const NM=[chocoMat({color:0x6d3018}),berryMat(),chocoMat({color:0x7a3b1c})];
-  const FACE=(()=>{const t=icing('',{w:256,h:256,face:true,base:'#6a3018'});return new T.MeshStandardMaterial({map:t.map,bumpMap:t.bump,bumpScale:3,roughness:.25});})();
-  const pool=[0,1,2].map(l=>Array.from({length:14},()=>{const g=new T.Group(),m=new T.Mesh(NG[l],NM[l]);g.add(m);if(l===0){const k=new T.Mesh(heartGeo(.36,.4,8),mat(COL.pink,.25));k.position.z=.2;g.add(k);g.rotation.x=-.95;}if(l===2){const k=new T.Mesh(new T.BoxGeometry(.8,.12,.8),[NM[2],NM[2],FACE,NM[2],NM[2],NM[2]]);k.position.y=.18;g.add(k);g.rotation.x=.55;}
-    const halo=new T.Mesh(new T.PlaneGeometry(1.7,1.7),new T.MeshBasicMaterial({map:shad,color:LC[l],transparent:true,opacity:.7,depthWrite:false,blending:T.AdditiveBlending}));halo.position.set(0,-.2,0);halo.rotation.x=-Math.PI/2-g.rotation.x;g.add(halo);g.visible=false;hw.add(g);return g;}));
-  // 長押しの チョコのリボン。音符と同じ道すじを なぞる
+  const faceMat=(base,o)=>{const t=icing('',{w:256,h:256,face:true,base});return new T.MeshStandardMaterial({map:t.map,bumpMap:t.bump,bumpScale:3,roughness:.25,...o});},FACE=faceMat('#6a3018');
+  // ながおしは 金のハートチョコ・金のいちご・金の板チョコ
+  // 金いろは 映りこみの絵（明るい所と こい影の 帯）を はって、金ぞくらしく 見せる
+  const GT=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createLinearGradient(30,0,98,128);[[0,'#ffe27a'],[.16,'#ffc93a'],[.34,'#f9ae14'],[.55,'#f0980a'],[.68,'#a85c06'],[.76,'#c97a0c'],[.86,'#ffd04a'],[1,'#8f4c05']].forEach(q=>g.addColorStop(...q));x.fillStyle=g;x.fillRect(0,0,128,128);
+    const h=x.createRadialGradient(36,30,0,36,30,13);h.addColorStop(0,'#fffef0');h.addColorStop(.4,'#fff8d0cc');h.addColorStop(1,'#fff0a000');x.fillStyle=h;x.fillRect(0,0,128,128);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;})();
+  // vP=見た目の 位置。平らな面でも 映りこみが 流れるように 向きを 少し まげて、ときどき キラーンと 光の帯を 走らせる
+  const metal=(o,col='')=>{const m=new T.MeshMatcapMaterial({matcap:GT,...o});m.onBeforeCompile=q=>{q.uniforms.gt=U.t;
+    q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vB;varying vec2 vP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvB=position;vP=(modelViewMatrix*vec4(position,0.)).xy;');
+    q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vB;varying vec2 vP;uniform float gt;').replace('#include <color_fragment>','#include <color_fragment>\n'+col)
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+vec3(vP.x*.75,vP.y*.95-.12,0.));')
+      .replace('#include <opaque_fragment>',`float gl=vP.x*.8+vP.y*.6-(fract(gt*.75)*4.-1.6);outgoingLight+=vec3(1.,.9,.6)*(smoothstep(.15,.0,abs(gl))*.75+smoothstep(.05,.0,abs(gl+.27))*.5);
+      #include <opaque_fragment>`);};m.customProgramCacheKey=()=>'gold'+col.length;return m;};
+  const GD=metal({}),GB=metal({vertexColors:true},`if(vColor.r>vColor.g*2.){float row=floor(vB.y*7.5+.5),n=max(4.,floor(length(vB.xz)*30.));vec2 e=vec2((fract(atan(vB.x,vB.z)/6.28318*n+row*.5)-.5)*6.28*length(vB.xz)/n,(vB.y*7.5-row)/7.5);
+      diffuseColor.rgb=mix(vec3(1.),vec3(.42,.2,.05),smoothstep(.034,.022,length(e*vec2(1.7,1.)))*step(vB.y,.38));}else diffuseColor.rgb=mix(vec3(.5,.62,.16),vec3(.95,1.,.5),smoothstep(.1,.5,vColor.g));`);
+  const GM=[GD,GB,GD],GF=(()=>{const t=icing('',{w:256,h:256,face:true,base:'#fff0c8'});return metal({map:t.map,bumpMap:t.bump,bumpScale:6});})();  const makePool=(num,NM,FACE,hc)=>[0,1,2].map(l=>Array.from({length:num},()=>{const g=new T.Group(),m=new T.Mesh(NG[l],NM[l]);g.add(m);if(l===0){const k=new T.Mesh(heartGeo(.36,.4,8),mat(COL.pink,.25));k.position.z=.2;g.add(k);g.rotation.x=-.95;}if(l===2){const k=new T.Mesh(new T.BoxGeometry(.8,.12,.8),[NM[2],NM[2],FACE,NM[2],NM[2],NM[2]]);k.position.y=.18;g.add(k);g.rotation.x=.55;}
+    const halo=new T.Mesh(new T.PlaneGeometry(1.7,1.7),new T.MeshBasicMaterial({map:shad,color:hc??LC[l],transparent:true,opacity:.7,depthWrite:false,blending:T.AdditiveBlending}));halo.position.set(0,-.2,0);halo.rotation.x=-Math.PI/2-g.rotation.x;g.add(halo);g.visible=false;hw.add(g);return g;})),pool=makePool(14,NM,FACE),poolG=makePool(5,GM,GF,HG);
+  // 長押しの 金いろの リボン。音符と同じ道すじを なぞる
   const zAt=u=>lerp(HIT,FAR,u),yAt=u=>.34+Math.max(0,Math.sin(clamp(u*1.1)*Math.PI))*1.1,RS=22;
   const ribbons=Array.from({length:4},()=>{const g=new T.BufferGeometry(),pos=new Float32Array((RS+1)*9),uv=[],ix=[];for(let i=0;i<=RS;i++){uv.push(0,i/RS,.5,i/RS,1,i/RS);if(i<RS)for(const k of [0,1]){const a=i*3+k;ix.push(a,a+1,a+3,a+1,a+4,a+3);}}
     g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);
     const m=new T.Mesh(g,new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,uniforms:{c:{value:new T.Color()},on:{value:0},near:{value:0},t:U.t},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader:`uniform vec3 c;uniform float on,near,t;varying vec2 u;void main(){float x=abs(u.x-.5)*4.;vec3 hot=mix(c,vec3(1.,.93,.75),.45);
-        vec3 k=mix(vec3(.42,.17,.07),c*.75,.25+.35*near+.4*on);k+=vec3(1.,.8,.65)*smoothstep(.16,.0,abs(x-.32))*.22;
+        vec3 k=mix(vec3(.55,.2,.02),c*.8,.35+.3*near+.35*on);k+=vec3(1.,.8,.65)*smoothstep(.16,.0,abs(x-.32))*.22;
         float w=pow(.5+.5*sin(u.y*20.+x*1.6+t*(on>.5?11.:6.)),4.);k+=hot*w*(.35+.4*near+.6*on)*(1.-x*.4);k=mix(k,hot*(1.+.5*on),smoothstep(.70,.82,x));
         float core=smoothstep(1.06,.98,x),g=pow(clamp(2.-x,0.,1.),2.)*(.35+.3*near+.35*on);gl_FragColor=vec4(mix(hot,k,core),max(core*.97,g));
       #include <colorspace_fragment>
-      }`}));m.frustumCulled=false;m.renderOrder=1;m.visible=false;hw.add(m);const cap=new T.Mesh(heartGeo(.34,.24,8),mat(COL.cream??0xfff0dc,.3));cap.rotation.x=-.95;cap.visible=false;hw.add(cap);m.cap=cap;return m;});
-  function drawRibbon(m,l,u0,u1,on,near){const a=m.geometry.attributes.position,w=on?.92:.76+.1*near;for(let i=0;i<=RS;i++){const u=lerp(u0,u1,i/RS),z=zAt(u),y=yAt(u)-.16;a.setXYZ(i*3,LX[l]-w,y,z);a.setXYZ(i*3+1,LX[l],y+.09,z);a.setXYZ(i*3+2,LX[l]+w,y,z);}a.needsUpdate=true;m.material.uniforms.c.value.set(LC[l]);m.material.uniforms.on.value=on?1:0;m.material.uniforms.near.value=near;m.visible=true;m.cap.visible=u1<.99;m.cap.position.set(LX[l],yAt(u1),zAt(u1));}
+      }`}));m.frustumCulled=false;m.renderOrder=1;m.visible=false;hw.add(m);const cap=new T.Mesh(heartGeo(.34,.24,8),GM[0]);cap.rotation.x=-.95;cap.visible=false;hw.add(cap);m.cap=cap;return m;});
+  function drawRibbon(m,l,u0,u1,on,near){const a=m.geometry.attributes.position,w=on?.92:.76+.1*near;for(let i=0;i<=RS;i++){const u=lerp(u0,u1,i/RS),z=zAt(u),y=yAt(u)-.16;a.setXYZ(i*3,LX[l]-w,y,z);a.setXYZ(i*3+1,LX[l],y+.09,z);a.setXYZ(i*3+2,LX[l]+w,y,z);}a.needsUpdate=true;m.material.uniforms.c.value.set(HG);m.material.uniforms.on.value=on?1:0;m.material.uniforms.near.value=near;m.visible=true;m.cap.visible=u1<.99;m.cap.position.set(LX[l],yAt(u1),zAt(u1));}
   const PG=new T.CylinderGeometry(.62,.55,2.6,28,1,true).translate(0,1.3,0);
   const pads=[0,1,2].map(l=>{const g=new T.Group(),r=new T.Mesh(new T.TorusGeometry(.55,.085,12,40),mat(LC[l],.25,{emissive:LC[l],emissiveIntensity:.35})),d=new T.Mesh(new T.CircleGeometry(.5,32),new T.MeshBasicMaterial({color:LC[l],transparent:true,opacity:.22}));r.rotation.x=d.rotation.x=-Math.PI/2;g.add(r,d);g.position.set(LX[l],.02,HIT);hw.add(g);
     const pil=new T.Mesh(PG,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{c:{value:new T.Color(LC[l])},a:{value:0},t:U.t},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -166,7 +179,7 @@ export default async function(){
   }
   // 長押しの おわり。さいごまで のばせたら おまけ。早く はなしても れんぞくは とぎれない
   function letGo(l,full=false){const b=held[l];if(!b)return;held[l]=null;b.stop?.();const t=now_()-adj;if(!full&&t<b.t+b.d-.24)return;
-    taught=true;holds[0]++;score+=2;hype=clamp(hype+.05);judge('のび〜る！','a',0);hands.hit(l,true,fever.tier);if(b.m)bell(b.m+12,(play_?.start??0)+b.t+b.d,.13);const p=new T.Vector3(LX[l],.4,HIT);hsp.burst(p,22,{speed:6,size:.6,life:.7,color:LC[l],up:3});const w=me.root.position;sparks.burst(new T.Vector3(w.x,2,w.z+.4),8,{speed:5,size:.7});}
+    taught=true;holds[0]++;score+=2;hype=clamp(hype+.05);judge('のび〜る！','a',0);hands.hit(l,true,fever.tier);if(b.m)bell(b.m+12,(play_?.start??0)+b.t+b.d,.13);const p=new T.Vector3(LX[l],.4,HIT);hsp.burst(p,22,{speed:6,size:.65,life:.75,color:HG,up:3});const w=me.root.position;sparks.burst(new T.Vector3(w.x,2,w.z+.4),8,{speed:5,size:.7});}
   keysEl.querySelectorAll('button').forEach(b=>{for(const k of ['pointerup','pointercancel'])b.addEventListener(k,()=>letGo(+b.dataset.l));b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch{}press(+b.dataset.l);});b.addEventListener('contextmenu',e=>e.preventDefault());});
   const KEY={ArrowLeft:0,KeyF:0,KeyA:0,ArrowDown:1,ArrowUp:1,Space:1,KeyS:1,KeyG:1,ArrowRight:2,KeyD:2,KeyH:2,KeyJ:2};
   addEventListener('keydown',e=>{if(e.repeat)return;const l=KEY[e.code];if(l!==undefined)press(l);});addEventListener('keyup',e=>{const l=KEY[e.code];if(l!==undefined)letGo(l);});addEventListener('blur',()=>[0,1,2].forEach(l=>letGo(l)));
@@ -174,20 +187,20 @@ export default async function(){
   // はじめての ながいチョコが 出てきたら「ながおし だよ！」。できるまで、つぎの ながいチョコでも 知らせる。わっかの 下の札は 毎回 出す
   const pop=(...a)=>call?.e||toast(...a);
   function endCall(){call?.e?.remove();call?.k.remove();call=null;}
-  const SAY={wait:['ながおし だよ！<small>ながい チョコが きたら おしたまま♪</small>','ながおし'],now:['おして〜！<small>おしたままに してね</small>','おして！'],on:['そのまま〜♪<small>おわるまで はなさないでね</small>','そのまま♪']};
+  const SAY={wait:['ながおし だよ！<small>きんの チョコが きたら おしたまま♪</small>','ながおし'],now:['おして〜！<small>おしたままに してね</small>','おして！'],on:['そのまま〜♪<small>おわるまで はなさないでね</small>','そのまま♪']};
   function teach(t){
     if(call){const {n,e,k}=call,on=held[n.l]===n,m=on?'on':t>n.t-GOOD?'now':'wait';if(!on&&(n.done||t>n.t+n.d)){endCall();return;}
       k.hidden=m==='wait'&&notes.some(o=>o.l===n.l&&!o.done&&o.t<n.t);if(m!==call.m){call.m=m;k.textContent=SAY[m][1];k.classList.toggle('go',m!=='wait');if(e){e.classList.toggle('on',on);e.innerHTML=SAY[m][0];}}return;}
     const n=notes.find(n=>n.d&&!n.done&&n.t>t&&n.t<=t+LOOK);if(!n)return;
     let e=null;if(!taught){root.querySelectorAll('.pop').forEach(e=>e.remove());e=el('div','holdcall',SAY.wait[0]);root.append(e);}
-    const p=new T.Vector3(LX[n.l],.02,HIT).project(hc),k=el('div','holdkey',SAY.wait[1]);k.style.cssText=`left:clamp(72px,${(p.x+1)*50}%,calc(100% - 72px));top:min(calc(${(1-p.y)*50}% + 34px),calc(100% - 42px));--c:#${LC[n.l].toString(16).padStart(6,'0')}`;k.hidden=true;root.append(k);call={n,e,k,m:'wait'};
+    const p=new T.Vector3(LX[n.l],.02,HIT).project(hc),k=el('div','holdkey',SAY.wait[1]);k.style.cssText=`left:clamp(72px,${(p.x+1)*50}%,calc(100% - 72px));top:min(calc(${(1-p.y)*50}% + 34px),calc(100% - 42px));--c:#${HG.toString(16)}`;k.hidden=true;root.append(k);call={n,e,k,m:'wait'};
   }
   // 上の ？: いつでも あそびかたを 見られる。おどっている間は 曲を とめて、つづきから
   let helping=false;
   help.onclick=async()=>{
     if(helping||help.classList.contains('off'))return;helping=true;const run=state==='run';let at=0;sfx('tap');
     if(run){[0,1,2].forEach(l=>letGo(l));at=Math.max(0,play_.time());paused=now_();play_.stop(.05);}
-    await danceGuide(run?{foot:'きょくは とまっているよ。つづきから おどれるよ',go:'つづける！'}:{foot:'ながい チョコを とちゅうで はなしても だいじょうぶ！',go:'わかった！'});
+    await danceGuide(run?{foot:'きょくは とまっているよ。つづきから おどれるよ',go:'つづける！'}:{foot:'きんの チョコを とちゅうで はなしても だいじょうぶ！',go:'わかった！'});
     if(run){help.classList.add('off');await countdown();play_=file.play(.08,at);paused=null;help.classList.remove('off');}
     helping=false;
   };
@@ -198,7 +211,7 @@ export default async function(){
     if(song){[chart,file]=await Promise.all([fetch('./songs/'+song.chart).then(r=>r.json()),playFile('./songs/'+song.file)]).catch(()=>[null,null]);}
     if(!chart||!song)chart=demoChart();
     notes=chart.notes.map(([t,l,m,d])=>({t,l,m,d}));held.fill(null);holds=[0,notes.filter(n=>n.d).length];score=rival=combo=best=ok=0;hits=[0,0,0];hype=0;lv=li=0;fever.reset();errs=[];lastBeat=-1;shotAt=-1;vs.set(0,0);vs.bar(0);
-    await countdown();await wait(250);play_=file?file.play(.15):playTune('dance',{gain:1.15});state='run';if(file)help.classList.remove('off');hint(holds[1]?'<b>わっか</b>に かさなったら タップ！ <b>ながいチョコ</b>は おしたまま♪':'チョコが <b>わっか</b>に かさなったら タップ！',3600);
+    await countdown();await wait(250);play_=file?file.play(.15):playTune('dance',{gain:1.15});state='run';if(file)help.classList.remove('off');hint(holds[1]?'<b>わっか</b>に かさなったら タップ！ <b>きんのチョコ</b>は おしたまま♪':'チョコが <b>わっか</b>に かさなったら タップ！',3600);
   }
   async function finish(){
     [0,1,2].forEach(l=>letGo(l));endCall();help.classList.add('off');state='end';play_?.stop(.8);save.set({tapAdj:+adj.toFixed(3)});const total=notes.length,rate=ok/total,win=score>=rival,all=total>0&&ok===total,s=save.get(),bests={...(s.songBest??{})};if(song)bests[song.id]=Math.max(bests[song.id]??0,Math.min(100,Math.round(score/(total*3+holds[1]*2)*100)));save.set({songBest:bests,danceBest:Math.max(s.danceBest??0,score),danceLost:win?0:(s.danceLost??0)+1});
@@ -231,13 +244,13 @@ export default async function(){
       if(Math.floor(beat)!==lastBeat){lastBeat=Math.floor(beat);if(lastBeat>=0){team.forEach(P=>{});if(energy>.55&&lastBeat%2===0)for(const x of [-7,7])sparks.burst(new T.Vector3(x,3.4,-4.4),5+energy*8,{speed:5,up:4,size:.6});if(energy>.75&&lastBeat%4===0)blobs.burst(new T.Vector3(pick([-7,7]),3,-4.4),14,{speed:3,up:7,r:[.05,.15]});}}
     }
     // 音符
-    const used=[0,0,0],want=[0,0,0];let ri=0;if(state==='run'){
-      for(let l=0;l<3;l++){const b=held[l];if(!b)continue;if(t-adj>=b.t+b.d){letGo(l,true);continue;}pads[l].k=Math.max(pads[l].k,.7);laneU.p.value.setComponent(l,.8);if(Math.random()<dt*26)hsp.burst(new T.Vector3(LX[l],.35,HIT),2,{speed:3,size:.4,life:.4,color:LC[l],up:2});}
+    const used=[0,0,0],usedG=[0,0,0],want=[0,0,0];let ri=0;if(state==='run'){
+      for(let l=0;l<3;l++){const b=held[l];if(!b)continue;if(t-adj>=b.t+b.d){letGo(l,true);continue;}pads[l].k=Math.max(pads[l].k,.7);laneU.p.value.setComponent(l,.8);if(Math.random()<dt*26)hsp.burst(new T.Vector3(LX[l],.35,HIT),2,{speed:3,size:.45,life:.45,color:HG,up:2});}
       for(const n of notes){if(n.t>t+LOOK||ri>=4)break;if(!n.d||n.t+n.d<t-.3)continue;const on=held[n.l]===n;if(n.done&&!on)continue;const near=on||n.t<t?1:clamp(1-(n.t-t)/LOOK);want[n.l]=Math.max(want[n.l],on?1:n.t<t?.6+.2*Math.sin(now*9):near*.55);drawRibbon(ribbons[ri++],n.l,on?0:Math.max(0,(n.t-t)/LOOK),clamp((n.t+n.d-t)/LOOK),on,near);}
-      for(const n of notes){if(n.t>t+LOOK)break;if(n.done&&!n.miss)continue;let u=(n.t-t)/LOOK;if(n.d&&!n.done)u=Math.max(0,u);if(u<-.22)continue;const g=pool[n.l][used[n.l]++];if(!g)continue;g.visible=true;g.position.set(LX[n.l],.34+Math.max(0,Math.sin(clamp(u*1.1)*Math.PI))*1.1,lerp(HIT,FAR,u));const s=(n.miss?.6:n.d?1.22:1)*clamp((1-u)*6),ha=g.children.at(-1);ha.scale.setScalar(n.d?1.7:1);ha.material.opacity=n.d?1:.7;g.scale.setScalar(s*(1+.08*pu));g.rotation.y=n.l===1?now*2:Math.sin(now*3+n.t)*.3;}}
+      for(const n of notes){if(n.t>t+LOOK)break;if(n.done&&!n.miss)continue;let u=(n.t-t)/LOOK;if(n.d&&!n.done)u=Math.max(0,u);if(u<-.22)continue;const g=n.d?poolG[n.l][usedG[n.l]++]:pool[n.l][used[n.l]++];if(!g)continue;g.visible=true;g.position.set(LX[n.l],.34+Math.max(0,Math.sin(clamp(u*1.1)*Math.PI))*1.1,lerp(HIT,FAR,u));const s=(n.miss?.6:n.d?1.22:1)*clamp((1-u)*6),ha=g.children.at(-1);ha.scale.setScalar(n.d?1.7:1);ha.material.opacity=n.d?1:.7;g.scale.setScalar(s*(1+.08*pu));g.rotation.y=n.l===1?now*2:Math.sin(now*3+n.t)*.3;}}
     ribbons.forEach((m,i)=>{if(i>=ri)m.visible=m.cap.visible=false;});
-    pool.forEach((a,l)=>a.forEach((g,i)=>{if(i>=used[l])g.visible=false;}));
-    pads.forEach((p,l)=>{p.k=damp(p.k,0,9,dt);laneU.p.value.setComponent(l,damp(laneU.p.value.getComponent(l),0,8,dt));p.g.scale.setScalar(1+.05*pu+p.k*.22);p.d.material.opacity=.2+p.k*.6+p.glow*.3;p.glow=damp(p.glow,want[l],14,dt);const hg=hands.glow(l),pa=Math.max(p.glow*.8,hg*.62);p.pil.visible=pa>.02;p.pil.material.uniforms.a.value=pa;p.pil.material.uniforms.c.value.copy(p.glow>.3?tmp.set(LC[l]):hands.color(l));const gv=Math.max(p.glow*.6,hg*(.4+.1*fever.tier)).toFixed(2);if(gv!==p.gv){const st=keysEl.children[l].style;st.setProperty('--g',p.gv=gv);st.setProperty('--c','#'+(p.glow>.3?tmp.set(LC[l]):hands.color(l)).getHexString());}});hands.update(dt,now,pu,state==='run'?combo:0,state==='run'?fever.tier:0);
+    for(const [q,k] of [[pool,used],[poolG,usedG]])q.forEach((a,l)=>a.forEach((g,i)=>{if(i>=k[l])g.visible=false;}));
+    pads.forEach((p,l)=>{p.k=damp(p.k,0,9,dt);laneU.p.value.setComponent(l,damp(laneU.p.value.getComponent(l),0,8,dt));p.g.scale.setScalar(1+.05*pu+p.k*.22);p.d.material.opacity=.2+p.k*.6+p.glow*.3;p.glow=damp(p.glow,want[l],14,dt);const hg=hands.glow(l),pa=Math.max(p.glow*.8,hg*.62);p.pil.visible=pa>.02;p.pil.material.uniforms.a.value=pa;p.pil.material.uniforms.c.value.copy(p.glow>.3?tmp.set(HG):hands.color(l));const gv=Math.max(p.glow*.6,hg*(.4+.1*fever.tier)).toFixed(2);if(gv!==p.gv){const st=keysEl.children[l].style;st.setProperty('--g',p.gv=gv);st.setProperty('--c','#'+(p.glow>.3?tmp.set(HG):hands.color(l)).getHexString());}});hands.update(dt,now,pu,state==='run'?combo:0,state==='run'?fever.tier:0);
     // おどり
     team.forEach((P,i)=>{if(state==='end'){P.rest();const w=score>=rival;(i===0?(w?P.cheer:P.sad):i===1?(w?P.idle:P.cheer):P.cheer)(dt);}else choreo(P,state==='run'?step:beat*.5,energy,i,dt);shs[i].position.x=P.root.position.x+P.body.position.x;shs[i].position.z=P.root.position.z+P.body.position.z;shs[i].material.opacity=.6*clamp(1-P.body.position.y*.5);});
     fever.update(dt,now,beat,pu,me,state==='run'&&paused===null);me.root.scale.setScalar(fever.scale());
