@@ -138,7 +138,7 @@ export default async function(){
   const chordAt=t=>{const c=chart.chords;if(!c?.length)return null;let k=0;while(k+1<c.length&&c[k+1][0]<=t+.03)k++;const [,r,m]=c[k];return [0,m?3:4,7].map(x=>r+x);};
   function layers(){ // 音の時計で 少し先まで 予約する（指の おくれに かかわらず ぴったり重なる）
     const b=chart.beatTimes,cx=audio.ctx;if(!b||!cx||!play_?.start)return;const a=cx.currentTime-play_.start;
-    while(li+1<b.length&&b[li]<a+.12){const i=li++,t=b[i];if(t<a-.02||t>chart.length-1.2||!lv)continue;const at=play_.start+t,h=(b[i+1]-t)/2,c=chordAt(t),g=i%(chart.beats||4),w=chart.beats===3;
+    while(li+1<b.length&&b[li]<a+.12){const i=li++,t=b[i];if(t<a-.02||t>(chart.outro??chart.length-1.2)||!lv)continue;const at=play_.start+t,h=(b[i+1]-t)/2,c=chordAt(t),g=i%(chart.beats||4),w=chart.beats===3;
       if(c){const up=[c[0]+72,c[1]+72,c[2]+72,c[0]+84];bell(up[i*2%4],at,.08,audio.music());bell(up[(i*2+1)%4],at+h,.065,audio.music());}
       if(lv>1){if(w?g>0:g===1||g===3)clap(at,w?.13:.2);shaker(at,.03);shaker(at+h,.055);}
       if(lv>2&&c){if(g===0)pad(c.map(x=>x+60),at,h*(w?5.4:3.4),.03);if(!w&&g===2)pad(c.map(x=>x+60),at+h,h*2.6,.027);bell(c[i%3]+84,at+h,.03,audio.music());}}
