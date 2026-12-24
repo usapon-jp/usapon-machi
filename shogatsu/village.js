@@ -112,6 +112,7 @@ export function createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfi
   let greeted=prayed.count>0||omikuji.drawn(),quiet=0;
 
   return {
+    seats:[{x:9.55,z:-72.6,yaw:-1.25,top:.595,u:.46}], // 赤い傘の 縁台（street.js）。よこに おだんご
     hint,counts:()=>({done:steps().filter(Boolean).length,total:steps().length}),
     note:()=>{const id=next();return (id?GUIDE[id]:doneText()).replace('\n',' ');},
     busy:()=>!!scenePlay,actionVisible:()=>!button.hidden,village,omikuji,race,
