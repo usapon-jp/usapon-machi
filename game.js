@@ -23,6 +23,7 @@ import {createLoginBonus} from './login-bonus.js';
 import {createTreePresents} from './tree-presents.js?v=christmas-present-6';
 import {createNewYear} from './shogatsu/village.js';
 import {createValentine} from './valentine/village.js';
+import {createBenchSit} from './bench-sit.js';
 import {createLookBack} from './shogatsu/look-back.js';
 import {
   bounds, bridge, canWalk, castle, clamp, court, groundHeight, houses, inHouse, northFir,
@@ -269,7 +270,7 @@ async function play() {
   const markMenuNew=()=>menuButton.classList.add('has-badge');
   // ひかりのたね: 5 trial seeds with the stick (the first letter), then 2 more for each other Santa taken home,
   // and 2 for each やってみよう that gives seeds (missions.js).
-  let missions=null,newYear=null,lookBack=null;
+  let missions=null,newYear=null,lookBack=null,benchSit=null;
   const seedTotal=()=>NEW_YEAR?35:3+2*santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id)&&
     (definition.id==='letter'?window.VillageSeasons.owns('letter-found'):window.VillageSeasons.owns('santa-letter-'+definition.id))).length+
     (missions?.seeds()??0);
@@ -670,6 +671,21 @@ async function play() {
     body.position.y=(hop*(1-.74*walkBlend)+idle)*HALLOWEEN_SCALE*groundBob;
   }
 
+  // ベンチに すわっている間の かっこう（bench-sit.js）。歩く処理は とまっている
+  function sitPose(dt,t,{sit,look,selfie}){
+    velocity.set(0,0);jumpY=jumpV=0;flightGround=null;bob+=dt*1.5;walkBlend=0;walkPhase=Math.PI/2;walkFeet.reset();
+    if(walkFeetDirty){for(const name of ['LeftFoot','RightFoot']){const foot=bones[name];if(foot)foot.b.quaternion.copy(foot.q);}walkFeetDirty=false;}
+    wave+=((selfie?1:0)-wave)*(1-Math.exp(-dt*8));ride=0;wandArmW+=((season.wandHeld()?1:0)-wandArmW)*Math.min(1,dt*8);
+    walkPose(dt,'idle',bob,t,wave,0,wandArmW);outfit.tuck(wandArmW>.05?WAND_ARM.tuck:0);outfit.ride(0);outfit.wand(wandArmW);placeWand();
+    if(arm)arm.bone.rotation[WAVE.axis]+=wave*(WAVE.amt+Math.sin(t*9)*.12);
+    const kick=Math.sin(t*2.6)*.16;poseXYZ('LeftUpLeg',(-1.2+kick)*sit,0,0);poseXYZ('RightUpLeg',(-1.2-kick)*sit,0,0);poseXYZ('Head',0,look,Math.sin(t*1.7)*.05*sit);
+    for(const name of ['LeftUpLeg','RightUpLeg']){ // まるい おなかに かくれないよう、足を ちょこんと 前へ
+      const o=bones[name];if(!o)continue;o.home??=o.b.position.clone();o.b.position.copy(o.home);if(sit<=0)continue;
+      o.b.parent.updateWorldMatrix(true,false);const w=o.b.parent.localToWorld(o.home.clone()),d=.2*sit;w.x+=Math.sin(player.rotation.y)*d;w.z+=Math.cos(player.rotation.y)*d;o.b.position.copy(o.b.parent.worldToLocal(w));
+    }
+    body.position.y=(1+Math.sin(t*2.4))*.015*HALLOWEEN_SCALE;
+  }
+
   faceTownFromGate();
   // Where Piyo was when the game was closed, and the Santas walking with her (フミオ 2026-12-08: it always
   // started again at the bridge). Only the last calm spot on open ground is kept, so a closed movie, the
@@ -708,11 +724,15 @@ async function play() {
     noteResumeSpot();
   }
   if(NEW_YEAR)newYear=(VALENTINE?createValentine:createNewYear)({scene,camera,player,body,walkHeight,hud,rig,outfit,album,pose,showHintBanner,clearHint,hintTrail,markMenuNew,
-    free:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!season.flying()&&season.height()<.10&&jumpY===0,
+    free:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!season.flying()&&season.height()<.10&&jumpY===0&&!benchSit?.active(),
     otherAction:()=>!tailorButton.hidden,rideBroom:season.RIDE_BROOM});
   lookBack=createLookBack({scene,player,walkHeight,hud,
-    free:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!season.flying()&&!santa.active()&&!season.meeting.active()&&!season.teaching()&&!newYear?.busy(),
+    free:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!season.flying()&&!santa.active()&&!season.meeting.active()&&!season.teaching()&&!newYear?.busy()&&!benchSit?.active(),
     otherAction:()=>!tailorButton.hidden||santa.talkVisible()||season.guideActionVisible()||season.lightActionVisible()||!!newYear?.actionVisible()});
+  if(NEW_YEAR)benchSit=createBenchSit({player,hud,rig,walkHeight,extra:newYear.seats??[],pose:sitPose,
+    free:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!season.flying()&&season.height()<.10&&jumpY===0&&!newYear.busy()&&!santa.active()&&!season.meeting.active()&&!season.teaching(),
+    otherAction:()=>!tailorButton.hidden||santa.talkVisible()||season.guideActionVisible()||season.lightActionVisible()||!!newYear.actionVisible()||!!lookBack?.actionVisible(),
+    interrupted:()=>season.flying()||newYear.busy(),blocked:isBlocked});
   rig.update(0,true);
   status.hidden=true;
   let start=performance.now(),previous=start,perfTime=0,perfN=0;
@@ -732,11 +752,11 @@ async function play() {
       requestAnimationFrame(update);return;
     }
     if(!document.hidden){
-      if(santa.active()||season.meeting.active()||newYear?.busy()){velocity.set(0,0);jumpY=jumpV=0;hud.input.jump=false;}
+      if(santa.active()||season.meeting.active()||newYear?.busy()||benchSit?.active()){velocity.set(0,0);jumpY=jumpV=0;if(!benchSit?.active())hud.input.jump=false;}
       else move(dt,t);
       season.update(dt,t);
       santa.update(dt);pictures.update(dt);
-      loginBonus?.update(dt);missions?.update(dt);newYear?.update(dt,t);lookBack?.update();
+      loginBonus?.update(dt);missions?.update(dt);newYear?.update(dt,t);lookBack?.update();benchSit?.update(dt,t);
       if(now-resumeTimer>1500){resumeTimer=now;noteResumeSpot();saveResume();}
       if(!inTailor)hintTrail.update(dt);
       const escortNow=santa.escorting(), guideNow=season.guideTarget(), tailorNow=season.tailorLessonTarget();
@@ -778,7 +798,7 @@ async function play() {
           z>-64?'小川のほとり':z>-76?VALENTINE?'巨大ケーキの広場':NEW_YEAR?'門松の広場':'ツリー広場':onTerrace?'展望テラス':z>-92&&x>9.15?'商店街':
           z>court.z+5?'城へ続く小道':'城前の広場';
         nearView=inTailor||rig.camMode?null:viewpoints.find(v=>Math.hypot(v.x-x,v.z-z)<=v.radius)??null;
-        const otherAction=treePresents?.linksVisible()||newYear?.actionVisible()||lookBack?.actionVisible()||santa.talkVisible()||season.guideActionVisible()||!tailorButton.hidden||season.lightActionVisible();
+        const otherAction=treePresents?.linksVisible()||newYear?.actionVisible()||lookBack?.actionVisible()||benchSit?.actionVisible()||santa.talkVisible()||season.guideActionVisible()||!tailorButton.hidden||season.lightActionVisible();
         viewButton.hidden=(!nearView||otherAction)&&!rig.eyeView;
         const caption=inTailor?'仕立て屋さん':santa.locationLabel()??nearView?.name??current;
         if(place.textContent!==caption)place.textContent=caption;
@@ -817,7 +837,7 @@ async function play() {
       camera:camera.position.toArray().map(v=>+v.toFixed(2)),fov:+camera.fov.toFixed(1),
       rig:{yaw:rig.yaw,pitch:rig.pitch,dist:rig.dist,camMode:rig.camMode,selfie:rig.selfie,zoom:rig.zoom},fx:fx.inspect(),photo:photo.inspect()
     });
-    window.townTest={newYear,lookBack,wardrobe,missions,postcards,outfit,bones,RIDE_ARM,DENT,buildDent,WAVE,BROOM_POSE,WAND_ARM,rig,photo,fx,hud,player,season,ending:season.ending,m5:()=>season.replayEnding(),santa:santa.inspect,arrive:santa.testArrival,door:town.letterDoor,pictures,
+    window.townTest={newYear,benchSit,lookBack,wardrobe,missions,postcards,outfit,bones,RIDE_ARM,DENT,buildDent,WAVE,BROOM_POSE,WAND_ARM,rig,photo,fx,hud,player,season,ending:season.ending,m5:()=>season.replayEnding(),santa:santa.inspect,arrive:santa.testArrival,door:town.letterDoor,pictures,
       // inspect only: hold the camera at a spot to check something (pass null to let it follow again)
       shot:(from,to)=>{window.__shotCamera=!!from;if(from){camera.position.set(...from);camera.lookAt(...to);}},teleport:(x,z,yaw)=>{player.position.set(x,walkHeight(x,z),z);if(yaw!==undefined)rig.yaw=yaw;rig.update(0,true);}};
   }

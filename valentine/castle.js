@@ -165,7 +165,9 @@ export default async function(){
     shop:[[-KW+.7,KW-.7,-KZ+.7,KZ-.7,()=>0]],tower:[[-QR,QR,-QR,QR,()=>0]]};
   const PAIR_R=1.75,BLOCK={hall:[[-6.2,11.6,1.1],[-11,8,1.7,4],[11,8,1.7,4],[6.9,15,1.2],[-6.9,14.8,1.2],[5.9,-6,1.5],[-6,-6,1.5],...[3.4,9.2,15].flatMap(z=>[[W-4.1,z,.85],[-W+4.1,z,.85]]),[3.2,12.6,.8],[-4.2,11.8,.8]],shop:[[-4.7,-3.6,2.3],[3.8,-2.4,5.8,1],[3.6,3,2.4,1.25],[-8,2.95,1.15,2.8],[6.7,2.2,.7]],tower:[[0,-1.6,1.9,1.4],[-3.7,-3.6,2.6],[3.8,-3.4,2.5],[0,-5.6,2.6],[5.3,.6,1.4],[-5.4,.4,1.4],[-2.9,.3,.7],[-4.7,-1.15,1],[4.75,-1.1,1],[-2.1,-1,.5],[2.1,-1,.5],[-5.9,3.3,1.1],[5.9,3.3,1.1]]};
   const ground=(x,z,y)=>{let best=null;for(const [a,b,c,d,h] of AREA[room]){if(x<a||x>b||z<c||z>d)continue;const g=h(x,z);if(Math.abs(g-y)<.75&&(best===null||g>best))best=g;}return best;};
-  const free=(x,z,y)=>{if(room==='tower'&&Math.hypot(x,z)>QR-.7)return false;if(y<1)for(const [a,b,r,d] of BLOCK[room]){if(d!==undefined?Math.abs(x-a)<r+.3&&Math.abs(z-b)<d+.3:Math.hypot(x-a,z-b)<r+.15)return false;}return ground(x,z,y)!==null;};
+  // ステンドグラスの前の いす: すりぬけない。「すわる」で すわれて、そのまま カメラ・じどりも できる
+  const SEAT_Y=UPY+1.13,seats=thrones.map(c=>({x:c.position.x,z:-11.98,sx:c.position.x,sz:-11.2}));let sit=null;const LEG=-1.2;
+  const free=(x,z,y)=>{if(room==='hall'&&Math.abs(y-UPY)<.9&&Math.abs(x)<2.62&&z<-11.45&&z>-13.35)return false;if(room==='tower'&&Math.hypot(x,z)>QR-.7)return false;if(y<1)for(const [a,b,r,d] of BLOCK[room]){if(d!==undefined?Math.abs(x-a)<r+.3&&Math.abs(z-b)<d+.3:Math.hypot(x-a,z-b)<r+.15)return false;}return ground(x,z,y)!==null;};
   // yaw=「カメラを この向きにして」の お願い。つぎの歩きの コマで 使って null に もどす
   let room='hall',yaw=0,busy=true,mode='intro',modeT=0,jumpY=0,jumpV=0,blend=0,was='',lift=0,wave=0,dragT=9,vel=new T.Vector2(),near=null,tune=null,act=null;
   document.title='チョコレートのお城｜うさぽん村のバレンタイン';
@@ -193,6 +195,9 @@ export default async function(){
   const SPOT={hall:[{x:-W+1.6,z:11.6,y:TOPY,r:2,t:'チョコ工房へ',go:()=>enter('shop',0,0,4.2,Math.PI)},{x:W-1.6,z:11.6,y:TOPY,r:2,t:'宝物庫の 塔へ のぼる',go:()=>enter('tower',0,0,4.1,Math.PI)},{x:3.2,z:12.6,y:0,r:2,t:'はなす',go:()=>talk('舞踏会の おじさまピヨ','ようこそ！ まんなかで いっしょに おどれるよ。まわりの ふたり組に しょうぶで かつと、おそろいの お洋服が もらえるとか…！ 階段の うえには、うさぎさんたちの 肖像画。その先は 工房と 宝物庫さ。')},{x:0,z:6,y:0,r:4.2,t:'いっしょに おどる',go:()=>dance()},{x:0,z:FZ-.9,y:0,r:1.7,t:'お城を でる',go:()=>{location.href=HOME();}}],
     shop:[{x:0,z:6.4,y:0,r:1.5,t:'ホールへ もどる',go:()=>enter('hall',-W+1.9,TOPY,11.6,Math.PI/2)},{x:3.6,z:4.6,y:0,r:2.6,t:'チョコを 箱につめる',go:()=>packing()}],
     tower:[{x:0,z:5.6,y:0,r:1.5,t:'ホールへ もどる',go:()=>enter('hall',W-1.9,TOPY,11.6,-Math.PI/2)},{x:0,z:.6,y:0,r:2.2,t:'宝箱を あける',go:()=>openChest()}]};
+  for(const c of seats)SPOT.hall.push({x:c.sx,z:c.sz,y:UPY,r:1.35,t:'すわる',go:()=>{sit={c,k:0,to:1,from:me.root.position.clone(),turn:me.root.rotation.y};vel.set(0,0);sfx('jump');yaw=Math.PI;}});
+  const feet=u=>{for(const n of ['LeftUpLeg','RightUpLeg']){const {b,p:home}=me.bones[n];b.position.copy(home);if(u<=0)continue;b.parent.updateWorldMatrix(true,false);const w=b.parent.localToWorld(home.clone()),a=me.root.rotation.y;w.x+=Math.sin(a)*.25*u;w.z+=Math.cos(a)*.25*u;b.position.copy(b.parent.worldToLocal(w));}}; // まるい おなかに かくれないよう、足を ちょこんと 前へ
+  const STAND={t:'たつ',go:()=>stand()};function stand(){if(!sit||!sit.to)return;sit.to=0;sit.k=0;sit.from=V3(sit.c.sx,UPY,sit.c.sz);sit.turn=0;sfx('jump');}
   // 踊っている ふたり組に ちかづくと しょうぶ できる
   for(const q of pairs)SPOT.hall.push({pair:q,get x(){return q.x;},get z(){return q.z;},y:0,r:2.5,t:THEMES[q.theme].pair+'と しょうぶ',go:()=>challenge(q)});
   const backs=[doorway(K,0,0,KZ-.05,Math.PI,'ホールへ'),doorway(Q,0,0,QR-.12,Math.PI,'ホールへ')];
@@ -260,20 +265,25 @@ export default async function(){
     const p=me.root.position;
     if(mode==='walk'){
       if(yaw!==null){if(rig.camMode)pad.photo.setCamMode(false);rig.yaw=Math.PI-yaw;rig.pitch=.3;yaw=null;}
-      dragT+=dt;const ax=hud.axes(dt),still=busy||hud.anyModal();let ix=still?0:ax.x,iy=still?0:ax.y;if(window.__walk)[ix,iy]=window.__walk;const m=Math.min(1,Math.hypot(ix,iy)),fast=(ax.running||window.__dash)&&m>.05?8:4.9;
+      dragT+=dt;const ax=hud.axes(dt),still=busy||hud.anyModal();let ix=still?0:ax.x,iy=still?0:ax.y;if(window.__walk)[ix,iy]=window.__walk;if(sit){if(!rig.camMode&&!still&&sit.k===1&&(Math.hypot(ix,iy)>.25||hud.input.jump))stand();hud.input.jump=false;ix=iy=0;}const m=Math.min(1,Math.hypot(ix,iy)),fast=(ax.running||window.__dash)&&m>.05?8:4.9;
       if(hud.input.jump){hud.input.jump=false;if(!still&&jumpY===0){jumpV=5.4;jumpY=.0001;sfx('jump');}}
       if(jumpY>0){const o=jumpY;jumpV-=19*dt;jumpY=Math.max(0,jumpY+jumpV*dt);p.y+=jumpY-o;if(jumpY===0)jumpV=0;}
       const fy=p.y-jumpY;
       const f=Math.PI-rig.moveYaw();vel.x=damp(vel.x,(Math.sin(f)*iy-Math.cos(f)*ix)*fast,10,dt);vel.y=damp(vel.y,(Math.cos(f)*iy+Math.sin(f)*ix)*fast,10,dt);
-      const ox=p.x,oz=p.z,nx=p.x+vel.x*dt,nz=p.z+vel.y*dt;if(free(nx,nz,fy)){p.x=nx;p.z=nz;}else if(free(nx,p.z,fy))p.x=nx;else if(free(p.x,nz,fy))p.z=nz;
+      const ox=p.x,oz=p.z,nx=p.x+vel.x*dt,nz=p.z+vel.y*dt;if(sit);else if(free(nx,nz,fy)){p.x=nx;p.z=nz;}else if(free(nx,p.z,fy))p.x=nx;else if(free(p.x,nz,fy))p.z=nz;
       // おどる ふたり組は すりぬけず、まるく よける（くるくる 回っているので 1組を 1つの円で見る）
       if(room==='hall'&&fy<.6)for(const q of pairs){let dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz);if(d>=PAIR_R)continue;if(d<.01){dx=0;dz=d=1;}const ax=q.x+dx/d*PAIR_R,az=q.z+dz/d*PAIR_R;if(free(ax,az,fy)){p.x=ax;p.z=az;}else if(d<Math.hypot(ox-q.x,oz-q.z)){p.x=ox;p.z=oz;}} // せまくて よけられない時は その場で とまる
-      const g=ground(p.x,p.z,fy);if(g!==null)p.y=damp(fy,g,18,dt)+jumpY;myShade.position.y=.025-jumpY;
+      const g=sit?null:ground(p.x,p.z,fy);if(g!==null)p.y=damp(fy,g,18,dt)+jumpY;myShade.position.y=.025-jumpY;
       const sp=Math.hypot(vel.x,vel.y);if(m>.05){const h=Math.atan2(vel.x,vel.y);me.root.rotation.y+=Math.atan2(Math.sin(h-me.root.rotation.y),Math.cos(h-me.root.rotation.y))*(1-Math.exp(-11*dt));if(!rig.camMode&&dragT>1.6){const da=Math.atan2(Math.sin(h-f),Math.cos(h-f));if(Math.abs(da)<2.5)rig.yaw-=da*(1-Math.exp(-.8*dt))*Math.min(1,sp/3);}} // しばらく 指で見まわしていない時だけ、カメラが そっと うしろへ
-      const selfie=rig.camMode&&rig.selfie&&m<.05&&jumpY===0;wave=damp(wave,selfie?1:0,8,dt);if(selfie){const to=-rig.selfieYaw,y=me.root.rotation.y;me.root.rotation.y+=Math.atan2(Math.sin(to-y),Math.cos(to-y))*(1-Math.exp(-10*dt));}
-      if(jumpY>0){me.body.position.y=0;me.squash(-.05);me.wings(.7+.16*Math.sin(t*26));me.legs(.5,-.25);me.head(-.1);}else if(sp>.4)me.walk(dt,Math.min(1.75,sp/3.4));else{me.body.position.y=0;me.spine();me.idle(dt);if(wave>.02)me.wings(.05,wave*(.95+.22*Math.sin(t*9)));}
-      near=busy||rig.camMode||jumpY>0||hud.anyModal()?null:SPOT[room].filter(s=>Math.abs(s.y-fy)<1&&Math.hypot(s.x-p.x,s.z-p.z)<s.r).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0]??null;setPlace();
-    }else{near=null;jumpY=jumpV=0;myShade.position.y=.025;}
+      const selfie=rig.camMode&&rig.selfie&&m<.05&&jumpY===0;wave=damp(wave,selfie?1:0,8,dt);if(selfie&&!sit){const to=-rig.selfieYaw,y=me.root.rotation.y;me.root.rotation.y+=Math.atan2(Math.sin(to-y),Math.cos(to-y))*(1-Math.exp(-10*dt));}
+      if(sit){ // ぴょんと のって、足を ぶらぶら。じどりの時は 顔だけ カメラへ
+        if(!!sit.cam!==rig.camMode){sit.cam=rig.camMode;if(!rig.selfie)rig.yaw=sit.cam?Math.PI:0;} // カメラは 部屋のほうを、とじたら また 正面から
+        sit.k=Math.min(1,sit.k+dt*2.6);const c=sit.c,e=smooth(0,1,sit.k),u=sit.to?e:1-e,a=sit.from;p.set(lerp(a.x,c.x,u),lerp(a.y,SEAT_Y,u)+Math.sin(e*Math.PI)*.45,lerp(a.z,c.z,u));me.root.rotation.y=Math.atan2(Math.sin(sit.turn),Math.cos(sit.turn))*(1-u);
+        me.body.position.y=0;me.spine();me.idle(dt);me.legs(LEG*u+Math.sin(t*2.6)*.16*u,LEG*u-Math.sin(t*2.6)*.16*u);feet(u);if(selfie){const q=Math.atan2(Math.sin(-rig.selfieYaw),Math.cos(-rig.selfieYaw));sit.look=damp(sit.look??0,clamp(q,-.75,.75),8,dt);}else sit.look=damp(sit.look??0,0,8,dt);me.head(0,sit.look*u,Math.sin(t*1.7)*.05);if(wave>.02)me.wings(.05,wave*(.95+.22*Math.sin(t*9)));
+        myShade.visible=false;if(!sit.to&&sit.k===1){sit=null;myShade.visible=true;p.y=UPY;}
+      }else if(jumpY>0){me.body.position.y=0;me.squash(-.05);me.wings(.7+.16*Math.sin(t*26));me.legs(.5,-.25);me.head(-.1);}else if(sp>.4)me.walk(dt,Math.min(1.75,sp/3.4));else{me.body.position.y=0;me.spine();me.idle(dt);if(wave>.02)me.wings(.05,wave*(.95+.22*Math.sin(t*9)));}
+      near=busy||rig.camMode||jumpY>0||hud.anyModal()||sit&&(sit.k<1||!sit.to)?null:sit?STAND:SPOT[room].filter(s=>Math.abs(s.y-fy)<1&&Math.hypot(s.x-p.x,s.z-p.z)<s.r).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0]??null;setPlace();
+    }else{if(sit){p.set(sit.c.sx,UPY,sit.c.sz);sit=null;myShade.visible=true;me.legs(0,0);feet(0);}near=null;jumpY=jumpV=0;myShade.position.y=.025;}
     actB.hidden=!near||!!gal;pad.rest(mode!=='walk'||busy||!!gal);if(near&&actB.textContent!==near.t)actB.textContent=near.t;
     const P=stage.portrait;let k=5;
     if(mode==='walk'){const cut=camSnap||was!=='walk';if(cut&&!camSnap)blend=1;camSnap=false;const pq=camera.quaternion.clone();// うしろが すぐ かべの時は、近づきすぎないように 上から見る
@@ -296,7 +306,7 @@ export default async function(){
   // 舞踏会の曲: お城で使う曲（songs.json の use が castle の 1曲目）を くりかえし。なければ その場で合成した ワルツ
   async function ballMusic(){audio.wake();try{const list=await fetch('./songs/songs.json').then(r=>r.json()),c=list.find(x=>x.use==='castle');const f=await playFile('./songs/'+c.file);const go=()=>{tune=f.play(.1);tune.loop=setTimeout(go,(f.duration-.6)*1000);};go();}catch{tune=playTune('waltz');}}
   async function begin(){modeT=0;ballMusic();sfx('door');await wait(2300);conf.pop(V3(0,6,12),120,{speed:9,up:9,size:.16});sfx('win');await wait(3500);mode='walk';busy=false;yaw=Math.PI;camSnap=false;if(!save.get().sawHall){save.set({sawHall:true});await talk('舞踏会の おじさまピヨ','ようこそ、チョコレートのお城へ！ 今夜は ごゆっくり。');}hint(coarse?'左の まるで あるく・えは タップ':'WASD・矢印で あるく・えは クリック');}
-  window.V={pad,cam:()=>({p:camera.position.toArray(),yaw:rig.yaw,cam:rig.camMode,selfie:rig.selfie}),get jump(){return jumpY;},duel,challenge,closet,pairs,gift,stage,me,enter,packing,openChest,dance,begin,gallery,rooms,get mode(){return mode;},go(x,y,z,ry){mode='walk';busy=false;me.root.position.set(x,y,z);yaw=ry;me.root.rotation.y=ry;camSnap=true;doors[0].rotation.y=doors[1].rotation.y=0;}};
+  window.V={pad,cam:()=>({p:camera.position.toArray(),yaw:rig.yaw,cam:rig.camMode,selfie:rig.selfie}),get jump(){return jumpY;},duel,challenge,closet,pairs,gift,stage,me,enter,packing,openChest,dance,begin,gallery,rooms,get mode(){return mode;},get sit(){return sit;},go(x,y,z,ry){sit=null;feet(0);myShade.visible=true;mode='walk';busy=false;me.root.position.set(x,y,z);yaw=ry;me.root.rotation.y=ry;camSnap=true;doors[0].rotation.y=doors[1].rotation.y=0;}};
   const start=el('div','sheet intro on',`<h1>お城の とびらが ひらくよ</h1><p>今夜は チョコレートの舞踏会。<br>招待状を もって、さあ どうぞ！</p><button class="big">とびらを あける</button>`);if(query.has('in')){window.V.go(0,0,12.5,Math.PI);addEventListener('pointerdown',()=>ballMusic(),{once:true});}else if(!query.has('auto')){ // in=ミニゲームから お城へ もどってきた
     root.append(start);start.querySelector('button').onclick=()=>{start.remove();begin();};}
 }
