@@ -11,7 +11,7 @@ const piyo=badge('<circle cx="24" cy="24" r="19" fill="#ffd13f"/><g fill="#4b2b2
 export const faces={piyo,kotobuki:daruma('#d6353c'),fuku:daruma('#fffaf0')};
 
 export const text={
-  title:'だるまさんと ほうきレース',goal:'山の上の うさぽん神社へ！',
+  title:'だるまさんと ほうきレース',goal:'丘の上の うさぽん神社へ！',
   levels:['やさしい','ふつう','ほんき'],start:'しゅっぱつ！',quit:'やめる',
   rules:'神社に いちばん先に ついたら 勝ち！\nしめなわの輪を くぐると はやくなるよ。',
   help:'あそびかた',back:'もどる',forward:'つぎへ',done:'わかった！',close:'とじる',resetView:'視点をもどす',
@@ -28,7 +28,7 @@ export const text={
   first:'みんなより先に 神社へ とうちゃく！',other:n=>n+'が 先に つきました',
   score:(n,best)=>n+' 点'+(best?'　じぶんの さいこう！':''),wins:n=>'これまでに '+n+'回 いちばん',
   photo:'記念写真',next:'おまいりへ',preview:'この写真を 保存する？',download:'ダウンロード',retake:'撮り直す',skip:'保存せずに 戻る',
-  failed:'写真を作れなかったよ。もう一度 撮ってね。',picture:'山の上の神社で ピヨちゃんと だるまさんたち',
+  failed:'写真を作れなかったよ。もう一度 撮ってね。',picture:'丘の上の神社で ピヨちゃんと だるまさんたち',
   loadError:'だるまさんを 読み込めません。もう一度 開いてね。'
 };
 

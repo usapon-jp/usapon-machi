@@ -117,7 +117,7 @@ export const viewpoints = [
   { x:13.51, z:-83.46, radius:1.25, name:'曲がり角から見るお城', look:[18,21.1,-139] },
   { x:23.58, z:-105.26, radius:1.1, eye:[23.58,-104.25], eyeHeight:1.73, name:'展望テラスから見る城下町', look:[5.8,7.5,-67.5] },
   { x:21.55, z:-108.62, radius:1.1, eye:[20.2,-109.22], eyeHeight:1.48, name:'展望テラスから見る城門', look:[18,19.8,-134] },
-  ...(shrineHill?[{ x:-21.6,z:-110.7, radius:1.7, eye:[-20.9,-110.9], eyeHeight:1.6, name:'山の上から見る 初日の出', look:[30,17.5,-107] }]:[])
+  ...(shrineHill?[{ x:-21.6,z:-110.7, radius:1.7, eye:[-20.9,-110.9], eyeHeight:1.6, name:'丘の上から見る 初日の出', look:[30,17.5,-107] }]:[])
 ];
 export const gardens=[
   { x:1.76,z:-50.7,rx:1.04,rz:.70,kind:'flowers' },
