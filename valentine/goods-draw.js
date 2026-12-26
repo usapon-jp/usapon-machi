@@ -1,5 +1,5 @@
 // お土産（アンブレラマーカー・ステッカー）の 絵を かく。たて・よこ 1000 の 紙の上に ならべる。
-//   design = {v:1,shape:'round'|'square'|'sticker',bg:{color,pattern},layers:[{k:'piyo',c,h,p,x,y,s,r}|{k:'part',id,x,y,s,r}]}
+//   design = {v:1,shape:'round'|'square'|'sticker',bg:{color,pattern,size},layers:[{k:'piyo',c,h,p,x,y,s,r}|{k:'part',id,x,y,s,r}]}
 export const W=1000,EDGE=13;
 export const SHAPES=[{id:'round',name:'まるい マーカー',note:'かさの 目じるし'},{id:'square',name:'しかくい マーカー',note:'かさの 目じるし'},{id:'sticker',name:'ステッカー',note:'ぺたっと はれる'}];
 export const COLORS=[['none','とうめい',null],['milk','いちごミルク','#ffd3dd'],['rose','ローズ','#ee6f8e'],['choco','チョコ','#6d3b24'],['cream','クリーム','#fff1da'],['mint','ミント','#c5ecdd'],['lilac','ラベンダー','#dccdf7'],['lemon','レモン','#ffe58f']].map(([id,name,hex])=>({id,name,hex}));
@@ -21,18 +21,32 @@ export const sizeOf=l=>{const c=picOf(l),b=BASE(l);return c?[c.width*b,c.height*
 export function drawLayer(x,l){const c=picOf(l);if(!c)return;const [w,h]=sizeOf(l);x.save();x.translate(l.x,l.y);x.rotate(l.r);x.scale(l.s,l.s);x.imageSmoothingQuality='high';x.drawImage(c,-w/2,-h/2,w,h);x.restore();}
 export const outline=(x,shape,g=0)=>{x.beginPath();if(shape==='round')x.arc(W/2,W/2,W/2+g,0,Math.PI*2);else x.roundRect(-g,-g,W+g*2,W+g*2,110+g);};
 const heart=(x,cx,cy,s)=>{x.moveTo(cx,cy+s*.9);x.bezierCurveTo(cx-s*1.7,cy-s*.2,cx-s*.8,cy-s*1.3,cx,cy-s*.45);x.bezierCurveTo(cx+s*.8,cy-s*1.3,cx+s*1.7,cy-s*.2,cx,cy+s*.9);};
-export function drawBack(x,{color,pattern}){
-  const hex=COLORS.find(c=>c.id===color)?.hex;if(hex){x.fillStyle=hex;x.fillRect(-60,-60,W+120,W+120);}
-  const dark=['choco','rose'].includes(color),ink=hex?dark?'rgba(255,255,255,.26)':color==='cream'?'rgba(240,140,160,.3)':'rgba(255,255,255,.62)':'rgba(244,138,164,.5)';x.fillStyle=x.strokeStyle=ink;x.beginPath();
-  if(pattern==='dot')for(let j=0;j<11;j++)for(let i=0;i<11;i++){const cx=i*100+(j%2?50:0),cy=j*100;x.moveTo(cx+19,cy);x.arc(cx,cy,19,0,7);}
-  if(pattern==='heart')for(let j=0;j<9;j++)for(let i=0;i<9;i++)heart(x,i*130+(j%2?65:0),j*125+10,27);
-  if(pattern==='stripe')for(let i=-10;i<22;i+=2){x.moveTo(i*62,-60);x.lineTo(i*62+62,-60);x.lineTo(i*62+62+500,W+60);x.lineTo(i*62+500,W+60);}
-  if(pattern==='check'){for(let i=0;i<8;i++){x.rect(i*142,-60,71,W+120);}x.fill();x.beginPath();for(let i=0;i<8;i++)x.rect(-60,i*142,W+120,71);}
-  x.fill();
-  if(pattern==='drip'){x.fillStyle=color==='choco'?'#ff9fb8':'#6d3b24';x.beginPath();x.moveTo(-60,-60);x.lineTo(-60,250);const L=[330,210,390,240,300,200,360,230,340];let px=-60;const w=(W+120)/L.length;L.forEach((v,i)=>{x.bezierCurveTo(px+w*.1,v+(i%2?0:90),px+w*.9,v+(i%2?0:90),px+w,i%2?230:215);px+=w;});x.lineTo(W+60,-60);x.fill();}
+// もようの 大きさ（1 が ふつう）。チョコがけは たれる長さ
+export const SIZE={min:.4,max:2.4};
+export const sizeOfBack=bg=>Math.min(SIZE.max,Math.max(SIZE.min,+bg.size||1));
+export function drawBack(x,bg,shape='square'){
+  const {color,pattern}=bg,z=sizeOfBack(bg),hex=COLORS.find(c=>c.id===color)?.hex;if(hex){x.fillStyle=hex;x.fillRect(-60,-60,W+120,W+120);}
+  const dark=['choco','rose'].includes(color),ink=hex?dark?'rgba(255,255,255,.26)':color==='cream'?'rgba(240,140,160,.3)':'rgba(255,255,255,.62)':'rgba(244,138,164,.5)';
+  if(pattern==='drip'){drip(x,color==='choco'?['#ff9fb8','#ffc6d5','#f0819e']:['#6d3b24','#a5684a','#532a18'],z,shape);return;}
+  // まんなかを もとに 広げたり ちぢめたり。R は まんなかから はしまで
+  x.save();x.translate(W/2,W/2);x.scale(z,z);x.fillStyle=ink;x.beginPath();const R=W*.57/z,span=step=>Math.ceil(R/step)+1;
+  if(pattern==='dot'){const n=span(100);for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){const cx=i*100+(j%2?50:0),cy=j*100;x.moveTo(cx+19,cy);x.arc(cx,cy,19,0,7);}}
+  if(pattern==='heart'){const n=span(125);for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++)heart(x,i*130+(j%2?65:0),j*125,27);}
+  if(pattern==='stripe'){const n=span(124)*2;for(let i=-n;i<=n;i++){const u=i*124-31;x.moveTo(u-R/2,-R);x.lineTo(u+62-R/2,-R);x.lineTo(u+62+R/2,R);x.lineTo(u+R/2,R);x.closePath();}}
+  if(pattern==='check'){const n=span(142);for(let i=-n;i<=n;i++)x.rect(i*142-35.5,-R,71,R*2);x.fill();x.beginPath();for(let i=-n;i<=n;i++)x.rect(-R,i*142-35.5,R*2,71);}
+  x.fill();x.restore();
+}
+// とろーり チョコがけ。まるい板では ふちの 丸みに そって たれるので、よこの しずくも 見える
+function drip(x,[base,light,deep],z,shape){
+  const L=[150,64,196,92,150,60,118,206,80,168],w=(W+80)/L.length,edge=u=>shape==='round'?W/2-Math.sqrt(Math.max(0,W*W/4-(u-W/2)**2)):0;
+  const drops=L.map((v,i)=>{const cx=-40+w*(i+.5);return {cx,y:edge(Math.min(W-45,Math.max(45,cx)))*.86+70+v*z,r:w*.33};});
+  const path=()=>{x.beginPath();x.moveTo(-60,-60);x.lineTo(-60,drops[0].y-90);drops.forEach((d,i)=>{const n=drops[i+1];x.lineTo(d.cx-d.r,d.y-d.r);x.arc(d.cx,d.y-d.r,d.r,Math.PI,0,true);if(n){const g=w/2-d.r,top=Math.min(d.y-d.r,n.y-n.r)-34;x.lineTo(d.cx+d.r,top);x.arc(d.cx+w/2,top,g,Math.PI,0);}});x.lineTo(W+60,drops.at(-1).y-90);x.lineTo(W+60,-60);x.closePath();};
+  x.save();x.translate(0,11);x.fillStyle='rgba(90,40,30,.2)';path();x.fill();x.restore();
+  x.save();x.fillStyle=base;path();x.fill();x.clip();x.lineWidth=15;x.strokeStyle=deep;path();x.stroke();
+  x.lineCap='round';x.lineWidth=11;x.strokeStyle=light;for(const d of drops){x.beginPath();x.moveTo(d.cx-d.r*.36,d.y-d.r*1.25-22);x.lineTo(d.cx-d.r*.36,d.y-d.r*1.05);x.stroke();}x.restore();
 }
 // 印刷する 絵。マーカーは 形で きりぬく
-export function drawPrint(x,d,skip=-1){x.save();if(d.shape!=='sticker'){outline(x,d.shape);x.clip();drawBack(x,d.bg);}d.layers.forEach((l,i)=>i===skip||drawLayer(x,l));x.restore();}
+export function drawPrint(x,d,skip=-1){x.save();if(d.shape!=='sticker'){outline(x,d.shape);x.clip();drawBack(x,d.bg,d.shape);}d.layers.forEach((l,i)=>i===skip||drawLayer(x,l));x.restore();}
 // 見本: アクリルの板と 金具も かく
 export function drawGoods(x,d,{ring=true}={}){
   if(d.shape==='sticker'){x.save();x.shadowColor='rgba(90,30,40,.28)';x.shadowBlur=18*(x.getTransform().a||1);x.shadowOffsetY=8*(x.getTransform().a||1);const c=document.createElement('canvas');c.width=c.height=W;drawPrint(c.getContext('2d'),d);x.drawImage(c,0,0);x.restore();return;}

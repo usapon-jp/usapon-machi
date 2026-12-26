@@ -5,7 +5,7 @@ import {audio,sfx} from './audio.js';
 import {LOOKS,owned,wearing} from './outfits.js';
 import {HEAD_NAME} from './outfit-list.js';
 import {createStudio,POSES,poseOf} from './studio.js';
-import {W,SHAPES,COLORS,PATTERNS,PARTS,WORDS,picKey,picOf,addPic,loadParts,sizeOf,drawLayer,drawBack,drawGoods,drawPrint,outline} from './goods-draw.js';
+import {W,SHAPES,COLORS,PATTERNS,PARTS,WORDS,picKey,picOf,addPic,loadParts,sizeOf,drawLayer,drawBack,SIZE,sizeOfBack,drawGoods,drawPrint,outline} from './goods-draw.js';
 import {save as savePicture,send,canSend,viaShare} from '../shared/save-picture.js';
 
 const MAX=12,PHOTOS=16,WORKS=12,copy=v=>JSON.parse(JSON.stringify(v)),limit=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -28,7 +28,7 @@ export default async function(){
   const has=id=>!id||(id==='tiara'?!!store.get().tiara:owned().includes(id));
   const data=()=>store.get().goods??{};const keep=p=>store.set({goods:{...data(),...p}});
   let photos=(data().photos??[]).filter(p=>has(p.c)&&has(p.h));
-  const blank=(shape='round')=>({v:1,shape,bg:{color:'milk',pattern:'dot'},layers:[]});
+  const blank=(shape='round')=>({v:1,shape,bg:{color:'milk',pattern:'dot',size:1},layers:[]});
   let design=data().draft??blank(),selected=-1,past=[],step='shoot',workId=data().workId??null;
   const w0=wearing(),look={c:w0.clothes,h:w0.head,p:'niko'};
   const makePic=l=>{if(!picOf(l))addPic(picKey(l),studio.shoot({clothes:l.c,head:l.h},l.p),.62);return picOf(l);};
@@ -97,13 +97,16 @@ export default async function(){
   const addPart=(id,word)=>{if(full())return;sfx('pop',1.1);change(()=>{const [x,y]=word?[W/2,815]:SPOTS[design.layers.filter(l=>l.k==='part').length%SPOTS.length],l={k:'part',id,x,y,s:1,r:word?0:x<400?-.14:x>600?.14:0};const [w,h]=sizeOf(l);l.s=+(word?Math.min(620/w,250/h):270/Math.max(w,h)).toFixed(3);design.layers.push(l);selected=design.layers.length-1;});};
   const swatch=(paint,shape='square')=>{const c=document.createElement('canvas');c.width=c.height=124;const x=c.getContext('2d');x.scale(.112,.112);x.translate(54,54);paint(x);return c;};
   const pick=(c,name,on,go,cls)=>{const b=cell(name,on,go,cls);b.prepend(c);return b;},pic=c=>{const i=el('img');i.alt='';i.src=small(c);return i;},head=t=>el('h3','',t);
+  // もようの 大きさの つまみ。うごかしている間は 見本だけ かきなおす
+  function sizer(){const drip=design.bg.pattern==='drip',b=el('label','sizer',`<b>${drip?'たれる 長さ':'もようの 大きさ'}</b><span>${drip?'みじかい':'こまかい'}</span><input type="range" min="0" max="100" step="1"><span>${drip?'ながい':'おおきい'}</span>`),i=b.querySelector('input'),k=Math.log(SIZE.max/SIZE.min);
+    i.value=Math.round(Math.log(sizeOfBack(design.bg)/SIZE.min)/k*100);let on=false;i.oninput=()=>{if(!on){on=true;remember();}design.bg.size=+(SIZE.min*Math.exp(i.value/100*k)).toFixed(3);draw();};i.onchange=()=>{on=false;keep({draft:design});};return b;}
   function fillA(){
     tabs(A.querySelector('.tabs'),[['piyo','ピヨ'],['part','チョコ'],['word','ことば'],['back','もよう'],['shape','かたち']],tabA,id=>{tabA=id;fillA();A.querySelector('.tray').scrollTop=0;});
     const tray=A.querySelector('.tray'),y=tray.scrollTop,marker=design.shape!=='sticker';let list=[];
     if(tabA==='piyo'){list=photos.map(p=>{const l={k:'piyo',...p},c=picOf(l);return c?pick(pic(c),poseOf(p.p).name,undefined,()=>{if(full())return;sfx('piyo',1.1);change(()=>{const n=design.layers.filter(q=>q.k==='piyo').length;addPiyo(p);if(n){const q=design.layers.at(-1);q.s=+(q.s*.72).toFixed(3);q.x+=n%2?170:-170;}});}):null;}).filter(Boolean);list.push(cell('<i>＋</i>また とる',undefined,()=>{sfx('tap');go('shoot');}));}
     if(tabA==='part')list=PARTS.map(p=>pick(pic(picOf({k:'part',id:p.id})),p.name,undefined,()=>addPart(p.id)));
     if(tabA==='word')list=WORDS.map(p=>pick(pic(picOf({k:'part',id:p.id})),'',undefined,()=>addPart(p.id,true),'word'));list.forEach((b,i)=>{if(tabA==='word')b.setAttribute('aria-label',WORDS[i].name);});
-    if(tabA==='back')list=marker?[head('いろ'),...COLORS.map(c=>pick(swatch(x=>{x.save();outline(x,'square');x.clip();if(!c.hex){x.fillStyle='#fff';x.fillRect(0,0,W,W);x.fillStyle='#e9d5d8';for(let i=0;i<8;i++)for(let j=0;j<8;j++)if((i+j)%2)x.fillRect(i*125,j*125,125,125);}else drawBack(x,{color:c.id,pattern:'plain'});x.restore();}),c.name,design.bg.color===c.id,()=>{sfx('tap');change(()=>{design.bg.color=c.id;});})),head('もよう'),...PATTERNS.map(p=>pick(swatch(x=>{x.save();outline(x,'square');x.clip();if(design.bg.color==='none'){x.fillStyle='#fff';x.fillRect(0,0,W,W);}drawBack(x,{color:design.bg.color,pattern:p.id});x.restore();}),p.name,design.bg.pattern===p.id,()=>{sfx('tap');change(()=>{design.bg.pattern=p.id;});}))]:[el('p','','ステッカーは のせた物の 形で きりぬくよ。<br>もようは マーカーの 時に えらべます。')];
+    if(tabA==='back')list=marker?[...(design.bg.pattern==='plain'?[]:[sizer()]),head('いろ'),...COLORS.map(c=>pick(swatch(x=>{x.save();outline(x,'square');x.clip();if(!c.hex){x.fillStyle='#fff';x.fillRect(0,0,W,W);x.fillStyle='#e9d5d8';for(let i=0;i<8;i++)for(let j=0;j<8;j++)if((i+j)%2)x.fillRect(i*125,j*125,125,125);}else drawBack(x,{color:c.id,pattern:'plain'});x.restore();}),c.name,design.bg.color===c.id,()=>{sfx('tap');change(()=>{design.bg.color=c.id;});})),head('もよう'),...PATTERNS.map(p=>pick(swatch(x=>{x.save();outline(x,'square');x.clip();if(design.bg.color==='none'){x.fillStyle='#fff';x.fillRect(0,0,W,W);}drawBack(x,{color:design.bg.color,pattern:p.id,size:p.id==='drip'?1.6:2});x.restore();}),p.name,design.bg.pattern===p.id,()=>{sfx('tap');change(()=>{design.bg.pattern=p.id;});}))]:[el('p','','ステッカーは のせた物の 形で きりぬくよ。<br>もようは マーカーの 時に えらべます。')];
     if(tabA==='shape')list=SHAPES.map(s=>pick(swatch(x=>{x.translate(120,150);x.scale(.76,.76);drawGoods(x,{shape:s.id,bg:{color:'milk',pattern:'plain'},layers:[{k:'part',id:'heart',x:W/2,y:W/2,s:s.id==='sticker'?2.6:1.9,r:0}]});}),s.name,design.shape===s.id,()=>{sfx('tap');change(()=>{design.shape=s.id;});}));
     tray.replaceChildren(...list);tray.scrollTop=y;
   }
