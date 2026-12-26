@@ -11,5 +11,7 @@ export const THEMES=[
   {id:'royal',name:'お城',pair:'お城の ふたり',dress:'おひめさまのドレス',suit:'おうじさまの服',
     d:[0xffe9ef,0xf5bd55,0xffffff,0xf49ab0,0xfff7fa],s:[0xfffaf0,0xf5bd55,0xd62f4f,0x3f4f94,0xf5bd55]}];
 export const LOOKS=THEMES.flatMap(t=>['dress','suit'].map(kind=>({id:t.id+'-'+kind,name:t[kind],theme:t,kind,colors:kind==='dress'?t.d:t.s})));
+// チョコ工房に はじめて 入ると シェフが くれる（勝負では もらえない）
+LOOKS.push({id:'chef-suit',name:'いちごの パティシエ',theme:{id:'chef',name:'パティシエ'},kind:'suit',stage:5,where:'お城の 2階の チョコ工房で\nシェフが くれるよ',colors:[0xfffaf2,0xf58fa8,0xe0375a,0xffe9ee,0xf5bd55]});
 export const lookOf=id=>LOOKS.find(l=>l.id===id);
 

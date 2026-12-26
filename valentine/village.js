@@ -3,6 +3,7 @@ import * as T from 'three';
 import {tree,streetLamps,court,castle,hillGate,bridge,bridgeHeight,houses,groundHeight,easels} from '../layout.js';
 import {makePiyo,prop,heartGeo,swirlGeo,berryGeo,berryMat,mat,chocoMat,bow,save,COL,createConfetti,createSparks,glowTex} from './kit.js';
 import {plate} from './art.js';
+import {bigCake} from './big-cake.js';
 import {trade} from './invite.js';
 import {mountChocos} from './choco-bag.js';
 const HOSTS=[
@@ -15,6 +16,7 @@ export function createValentine({scene,camera,player,walkHeight,hud,outfit,hintT
   const root=new T.Group();root.name='Valentine village';scene.add(root);const N=window.VillageNewYear,sfx=k=>window.WinterAudio?.sfx?.(k);
   const conf=createConfetti(scene,160),sparks=createSparks(scene,{max:160});
   /* かざり */
+  let bc=null;
   {const o=new T.Object3D(),put=(geo,m,list)=>{const i=new T.InstancedMesh(geo,m,list.length);list.forEach((l,k)=>{o.position.set(l[0],l[1],l[2]);o.rotation.set(l[4]??0,l[3]??0,l[6]??0);o.scale.setScalar(l[5]??1);o.updateMatrix();i.setMatrixAt(k,o.matrix);if(l[7])i.setColorAt(k,new T.Color(l[7]));});root.add(i);return i;};
     // 街灯の リボンとハート
     const hearts=[],cols=[COL.pink,COL.berry,0xffe1e6,COL.gold];for(const [x,z] of streetLamps){const y=walkHeight(x,z);hearts.push([x,y+1.72,z+.12,0,0,.34,0,COL.berry]);const b=bow(COL.rose,.42);b.position.set(x,y+1.95,z+.1);root.add(b);}
@@ -25,10 +27,9 @@ export function createValentine({scene,camera,player,walkHeight,hud,outfit,hintT
     for(const k of [-1,1])string([bridge.x+k*2.62,bridgeHeight(bridge.b)+1.05,bridge.b],[bridge.x+k*2.62,bridgeHeight(bridge.a)+1.05,bridge.a],14,-.95);
     put(heartGeo(.8,.4,6),mat(0xffffff,.32),hearts);
     const cream=[],R=k=>Math.sin(k*91.7)*.5;for(let i=0;i<16;i++){const a=i/16*Math.PI*2;cream.push([tree.x+Math.cos(a)*2.15,0,tree.z+Math.sin(a)*2.15,i,0,.42]);}const top=walkHeight(tree.x+tree.radius+.4,tree.z)+tree.planterHeight;cream.forEach(c=>c[1]=top-.05);put(swirlGeo(1,1.1,1.8,16,10),mat(0xfff3e4,.6),cream);
-    prop('heart-chocolate-cake',4.9).then(c=>{const s=c.userData.size,k=Math.min(1,3.9/Math.max(s.x,s.z));c.scale.set(k,1,k);c.position.set(tree.x,top-.05,tree.z);c.rotation.y=.5;root.add(c);const sw=new T.Mesh(berryGeo(),berryMat());sw.scale.setScalar(1.5);sw.position.set(tree.x,top+5.35,tree.z);root.add(sw);stageCake=sw;});
+    bc=bigCake();bc.root.position.set(tree.x,top-.05,tree.z);root.add(bc.root);
     {const t=plate('巨大ケーキ\nころがり',{w:2.1,h:1.3,d:.1,ribbon:true});t.position.set(4.55,walkHeight(4.6,-67.6)+.72,-67.7);t.rotation.set(-.14,.25,0);root.add(t);const u=plate('お城の\n舞踏会',{w:1.9,h:1.2,d:.1});u.position.set(16.2,walkHeight(16.2,-123.4)+.68,-123.5);u.rotation.set(-.14,.3,0);root.add(u);}
     prop('dessert-wagon',2).then(w=>{w.position.set(14.4,walkHeight(14.4,-80.6),-80.75);w.rotation.y=-.9;root.add(w);});prop('gift-boxes',1.5).then(w=>{w.position.set(13.0,walkHeight(13,-120.9),-121.2);w.rotation.y=.6;root.add(w);});prop('chocolate-fountain',2.3).then(w=>{w.position.set(22.3,walkHeight(22.3,-120.6),-120.9);root.add(w);});}
-  let stageCake=null;
   /* お城の大きな ハートの錠 */
   const lock=new T.Group();{const h=new T.Mesh(heartGeo(1.5,.4,14),mat(COL.berry,.16,{emissive:0x6a0818}));const k=new T.Mesh(new T.CylinderGeometry(.13,.13,.12,16),mat(COL.gold,.2,{metalness:.8}));k.rotation.x=Math.PI/2;k.position.set(0,.1,.34);const k2=new T.Mesh(new T.BoxGeometry(.12,.36,.12),k.material);k2.position.set(0,-.12,.34);const b=bow(COL.gold,1.5);b.position.set(0,.92,.1);lock.add(h,k,k2,b);lock.scale.setScalar(.72);lock.position.set(DOOR.x,walkHeight(DOOR.x,DOOR.z)+2.5,-124.95);root.add(lock);}
   // みんな
@@ -65,7 +66,7 @@ export function createValentine({scene,camera,player,walkHeight,hud,outfit,hintT
       for(const {h,P} of actors){const d=Math.hypot(player.position.x-h.x,player.position.z-h.z);if(d>45){P.root.visible=false;continue;}P.root.visible=true;const y=Math.atan2(player.position.x-h.x,player.position.z-h.z),to=d<9?y:h.id==='guard'?-.3:0;P.root.rotation.y+=Math.atan2(Math.sin(to-P.root.rotation.y),Math.cos(to-P.root.rotation.y))*Math.min(1,dt*5);
         if(h.id==='dance'&&d>2.6){const b=t*4.2;P.rest();P.body.position.y=Math.abs(Math.sin(b))*.16;P.wings(.5+.45*Math.sin(b),.5-.45*Math.sin(b));P.body.rotation.z=Math.sin(b)*.12;P.legs(Math.sin(b)*.4);}else if(d<4&&d>2.2)P.cheer(dt);else{P.rest();P.idle(dt);if(h.line&&d<12)P.wings(.05,.75+.2*Math.sin(t*8));}
         if(h.mark){h.mark.visible=!got(h.id);h.mark.position.y=1.95+Math.sin(t*3)*.07;h.mark.rotation.y=t*2;}}
-      if(stageCake)stageCake.rotation.y=t*.4;
+      {const d=Math.hypot(player.position.x-tree.x,player.position.z-tree.z);bc.root.visible=d<140;if(d<60)bc.update(t,d);}
       if(opened)lock.scale.setScalar(Math.max(0,lock.scale.x-dt*.7));else{lock.rotation.y=Math.sin(t*1.2)*.14;if(count()>=3&&Math.random()<dt*9)sparks.add(lock.position.clone().add(new T.Vector3((Math.random()-.5)*2,(Math.random()-.5)*2,.5)),new T.Vector3(0,.5,.2),{size:.35});}
       conf.update(dt);sparks.update(dt);
       if(!greeted&&free()){quiet+=dt;if(quiet>1.4){greeted=true;N.write('greeted',count());const n=count();if(!n){showHintBanner('ハッピーバレンタイン！\n3羽の ピヨちゃんと しょうぶして\nチョコを 3つ あつめよう',HOSTS[0],11000);hintTrail.show(player.position,HOSTS[0],{duration:12,beacon:true});}else hint();}}

@@ -197,6 +197,7 @@ async function play() {
     if(now-treeGrowAt>1000){treeGrowAt=now;treeGrow=window.VillageSeasons?.owns?.('tree-grown')?1.2:1;}
     const grow=treeGrow,foot=groundHeight(tree.x,tree.z);
     const h=y-foot-tree.planterHeight,top=(tree.height-tree.sink)*grow;
+    if(VALENTINE)return y>foot-.2&&h<7.4&&Math.hypot(x-tree.x,z-tree.z)<(h<0?tree.radius+.28:h<1.8?2.45:h<3.3?1.95:h<4.6?1.5:1.1); // 4だんケーキ（valentine/big-cake.js）
     if(NEW_YEAR)return y>foot-.2&&h<7.8&&Math.hypot(x-tree.x,z-tree.z)<(h<0?tree.radius+.28:1.7); // 大門松は つつ形
     if(y<foot-.2||h>top)return false;
     const r=h<0?tree.radius+.28:Math.max(.35,(tree.radius+.45)*grow*(1-h/top));

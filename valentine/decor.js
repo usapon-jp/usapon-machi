@@ -4,7 +4,7 @@ const TAU=Math.PI*2,M=new T.Matrix4(),Eu=new T.Euler(),Qt=new T.Quaternion();
 const WOOD=0x7b3a22,STONE=0xf3dcc2,PINK=0xf08fa6;
 const at=(g,x=0,y=0,z=0,ry=0,rx=0,rz=0,s=1)=>g.applyMatrix4(M.compose(new T.Vector3(x,y,z),Qt.setFromEuler(Eu.set(rx,ry,rz,'YXZ')),new T.Vector3(s,s,s)));
 // 壁の位置に まとめて置くための 入れもの
-function pile(){const L={paint:[],gold:[],copper:[],choc:[],berry:[]};return {L,add:(g,color,...p)=>{L.paint.push(tint(at(g,...p),color));},metal:(kind,g,...p)=>{L[kind].push(at(g,...p));},
+export function pile(){const L={paint:[],gold:[],copper:[],choc:[],berry:[]};return {L,add:(g,color,...p)=>{L.paint.push(tint(at(g,...p),color));},metal:(kind,g,...p)=>{L[kind].push(at(g,...p));},
   build(parent){const m={paint:paint(.6,{side:T.DoubleSide}),gold:mat(COL.gold,.24,{metalness:.75}),copper:mat(0xd6774a,.22,{metalness:.8,side:T.DoubleSide}),choc:chocoMat(),berry:berryMat({seeds:false})};for(const k in L)if(L[k].length)parent.add(new T.Mesh(merge(L[k]),m[k]));}};}
 function swag(w,drop=.95){ // たれた布
   const U=26,V=12,p=[],ix=[];for(let j=0;j<=V;j++)for(let i=0;i<=U;i++){const u=i/U*2-1,v=j/V,b=1-u*u,top=-.3*drop*b,low=-.22-drop*(.12+.88*b);p.push(u*w/2,lerp(top,low,v),.05+.16*b*Math.sin(v*Math.PI)+.055*Math.cos(v*Math.PI*7)*(.35+b));}
@@ -24,7 +24,7 @@ function windowAt(P,parent,x,y,z,ry,w=2,h=3){ // 石わくの 窓。y=窓の下
   P.add(new T.BoxGeometry(.09,h,.09),WOOD,...off(0,h/2,.1),ry);for(const v of [t*.5,t])P.add(new T.BoxGeometry(w,.09,.09),WOOD,...off(0,v,.1),ry);
   const g=new T.ShapeGeometry(arch(new T.Shape(),a+.05,0,t),16),q=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<q.count;i++)uv.setXY(i,q.getX(i)/(w+.1)+.5,q.getY(i)/(h+.05));
   const m=new T.Mesh(g,new T.MeshBasicMaterial({map:sky(),toneMapped:false}));m.position.set(x+n[0]*.04,y,z+n[1]*.04);m.rotation.y=ry;parent.add(m);}
-function bowGeo(P,color,x,y,z,ry,s=1){for(const k of [-1,1]){const g=new T.SphereGeometry(.5,12,8);g.scale(.62,.42,.26);g.rotateZ(k*.34);g.translate(k*.28,0,0);P.add(g,color,x,y,z,ry,0,0,s);const t=new T.ConeGeometry(.15,.6,6);t.scale(1,1,.35);t.rotateZ(k*.4);t.translate(k*.17,-.34,-.03);P.add(t,color,x,y,z,ry,0,0,s);}const c=new T.SphereGeometry(.14,10,8);P.add(c,color,x,y,z,ry,0,0,s);}
+export function bowGeo(P,color,x,y,z,ry,s=1){for(const k of [-1,1]){const g=new T.SphereGeometry(.5,12,8);g.scale(.62,.42,.26);g.rotateZ(k*.34);g.translate(k*.28,0,0);P.add(g,color,x,y,z,ry,0,0,s);const t=new T.ConeGeometry(.15,.6,6);t.scale(1,1,.35);t.rotateZ(k*.4);t.translate(k*.17,-.34,-.03);P.add(t,color,x,y,z,ry,0,0,s);}const c=new T.SphereGeometry(.14,10,8);P.add(c,color,x,y,z,ry,0,0,s);}
 const bowl=(r=.8)=>new T.LatheGeometry([[.3,0],[.34,.08],[.2,.18],[.24,.34],[.72,.55],[1,.9],[1.04,.96],[.96,.95],[.68,.62],[0,.5]].map(a=>new T.Vector2(a[0]*r,a[1]*r)),36);
 function stripe(g,a,b,n=10){const p=g.attributes.position,c=new Float32Array(p.count*3),A=new T.Color(a),B=new T.Color(b);for(let i=0;i<p.count;i++){const k=Math.floor((Math.atan2(p.getX(i),p.getZ(i))/TAU+1)*n*2+.01)%2?A:B;c.set([k.r,k.g,k.b],i*3);}g.setAttribute('color',new T.BufferAttribute(c,3));return g;}
 const SWEET=[0xffc3d0,0xfff0dc,0xe8456a,0xc9b0ec,0xaee0cb,0xffd98a];
