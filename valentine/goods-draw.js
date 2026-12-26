@@ -27,7 +27,7 @@ export const sizeOfBack=bg=>Math.min(SIZE.max,Math.max(SIZE.min,+bg.size||1));
 export function drawBack(x,bg,shape='square'){
   const {color,pattern}=bg,z=sizeOfBack(bg),hex=COLORS.find(c=>c.id===color)?.hex;if(hex){x.fillStyle=hex;x.fillRect(-60,-60,W+120,W+120);}
   const dark=['choco','rose'].includes(color),ink=hex?dark?'rgba(255,255,255,.26)':color==='cream'?'rgba(240,140,160,.3)':'rgba(255,255,255,.62)':'rgba(244,138,164,.5)';
-  if(pattern==='drip'){drip(x,color==='choco'?['#ff9fb8','#ffc6d5','#f0819e']:['#6d3b24','#a5684a','#532a18'],z,shape);return;}
+  if(pattern==='drip'){drip(x,color==='choco'?['#ffa9c0','#ffd3df']:['#94583a','#bd8463'],z,shape);return;}
   // まんなかを もとに 広げたり ちぢめたり。R は まんなかから はしまで
   x.save();x.translate(W/2,W/2);x.scale(z,z);x.fillStyle=ink;x.beginPath();const R=W*.57/z,span=step=>Math.ceil(R/step)+1;
   if(pattern==='dot'){const n=span(100);for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){const cx=i*100+(j%2?50:0),cy=j*100;x.moveTo(cx+19,cy);x.arc(cx,cy,19,0,7);}}
@@ -36,14 +36,16 @@ export function drawBack(x,bg,shape='square'){
   if(pattern==='check'){const n=span(142);for(let i=-n;i<=n;i++)x.rect(i*142-35.5,-R,71,R*2);x.fill();x.beginPath();for(let i=-n;i<=n;i++)x.rect(-R,i*142-35.5,R*2,71);}
   x.fill();x.restore();
 }
-// とろーり チョコがけ。まるい板では ふちの 丸みに そって たれるので、よこの しずくも 見える
-function drip(x,[base,light,deep],z,shape){
-  const L=[150,64,196,92,150,60,118,206,80,168],w=(W+80)/L.length,edge=u=>shape==='round'?W/2-Math.sqrt(Math.max(0,W*W/4-(u-W/2)**2)):0;
-  const drops=L.map((v,i)=>{const cx=-40+w*(i+.5);return {cx,y:edge(Math.min(W-45,Math.max(45,cx)))*.86+70+v*z,r:w*.33};});
-  const path=()=>{x.beginPath();x.moveTo(-60,-60);x.lineTo(-60,drops[0].y-90);drops.forEach((d,i)=>{const n=drops[i+1];x.lineTo(d.cx-d.r,d.y-d.r);x.arc(d.cx,d.y-d.r,d.r,Math.PI,0,true);if(n){const g=w/2-d.r,top=Math.min(d.y-d.r,n.y-n.r)-34;x.lineTo(d.cx+d.r,top);x.arc(d.cx+w/2,top,g,Math.PI,0);}});x.lineTo(W+60,drops.at(-1).y-90);x.lineTo(W+60,-60);x.closePath();};
-  x.save();x.translate(0,11);x.fillStyle='rgba(90,40,30,.2)';path();x.fill();x.restore();
-  x.save();x.fillStyle=base;path();x.fill();x.clip();x.lineWidth=15;x.strokeStyle=deep;path();x.stroke();
-  x.lineCap='round';x.lineWidth=11;x.strokeStyle=light;for(const d of drops){x.beginPath();x.moveTo(d.cx-d.r*.36,d.y-d.r*1.25-22);x.lineTo(d.cx-d.r*.36,d.y-d.r*1.05);x.stroke();}x.restore();
+// ぽてっ とした チョコがけ（アイシングのような まるい波）。まるい板では ふちに そって、はしは ほそく きえる
+function drip(x,[base,light],z,shape){
+  const round=shape==='round',L=round?[.5,.75,1,.72,.95,.7,1,.6]:[.7,1,.72,.95,.68,.9],n=L.length,k=Math.pow(z,.6),A=1.55; // A: 頂上から 左右への 角度
+  const raw=u=>{const i=Math.min(n-1,Math.max(0,Math.floor(u*n))),f=u*n-i;return L[i]*(1-Math.pow(Math.min(1,Math.abs(f*2-1)),2.6));};
+  const wave=u=>{let s=0;for(let q=-6;q<=6;q++)s+=raw(u+q*.0042);return s/13;}; // 谷も まるく ならす
+  const deep=u=>(round?58:66)+18*k+58*k*wave(u),end=u=>round?Math.sin(Math.PI/2*Math.min(1,Math.max(0,Math.min(u,1-u))/.3)):1;
+  const at=(u,d)=>{if(!round)return [u*W,d];const a=(u*2-1)*A,r=W/2-d;return [W/2+Math.sin(a)*r,W/2-Math.cos(a)*r];};
+  const path=()=>{x.beginPath();for(let i=0;i<=240;i++){const u=i/240;x.lineTo(...at(u,deep(u)*end(u)));}for(let i=24;i>=0;i--)x.lineTo(...at(i/24,-60));x.closePath();};
+  x.save();x.translate(0,8);x.fillStyle='rgba(120,60,45,.13)';path();x.fill();x.restore();x.fillStyle=base;path();x.fill();
+  x.save();x.lineCap='round';x.lineWidth=13;x.strokeStyle=light;for(let i=0;i<n;i++){if(round&&(i===0||i===n-1))continue;const c=(i+.5)/n;x.beginPath();for(let q=0;q<=10;q++){const u=c-.045+q*.0032;x.lineTo(...at(u,deep(u)*end(u)-30));}x.stroke();}x.restore();
 }
 // 印刷する 絵。マーカーは 形で きりぬく
 export function drawPrint(x,d,skip=-1){x.save();if(d.shape!=='sticker'){outline(x,d.shape);x.clip();drawBack(x,d.bg,d.shape);}d.layers.forEach((l,i)=>i===skip||drawLayer(x,l));x.restore();}
