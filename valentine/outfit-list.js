@@ -14,4 +14,5 @@ export const LOOKS=THEMES.flatMap(t=>['dress','suit'].map(kind=>({id:t.id+'-'+ki
 // チョコ工房に はじめて 入ると シェフが くれる（勝負では もらえない）
 LOOKS.push({id:'chef-suit',name:'いちごの パティシエ',theme:{id:'chef',name:'パティシエ'},kind:'suit',stage:5,where:'お城の 2階の チョコ工房で\nシェフが くれるよ',colors:[0xfffaf2,0xf58fa8,0xe0375a,0xffe9ee,0xf5bd55]});
 export const lookOf=id=>LOOKS.find(l=>l.id===id);
-
+// ぼうし・かみかざりの 名前
+export const HEAD_NAME={'chef-suit':'コックぼうし','berry-dress':'いちごぼうし','berry-suit':'いちごの シルクハット','choco-dress':'チョコの おおきなリボン','choco-suit':'チョコケーキ ハット','rose-dress':'ばらの かんむり','rose-suit':'ばらの ぼうし','macaron-dress':'マカロンの かみかざり','macaron-suit':'マカロン ベレー','royal-dress':'おひめさまの ティアラ','royal-suit':'おうじさまの かんむり'};

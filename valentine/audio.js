@@ -51,6 +51,7 @@ export function sfx(k,x=1){
     case 'go':[659,831,988,1319].forEach((f,i)=>osc('triangle',f,t+i*.035,.42,.2));break;
     case 'piyo':piyo(t,x);break;
     case 'jump':osc('sine',420,t,.16,.2,{to:980});break;
+    case 'shutter':hiss(t,.05,.34,'highpass',2400,null,.8);hiss(t+.09,.07,.28,'bandpass',1500,null,.9);osc('square',1900,t,.02,.06);break;
     case 'tap':osc('sine',760,t,.06,.14,{to:1150});break;
     case 'miss':osc('triangle',240,t,.16,.13,{to:150});break;
     case 'note':osc('triangle',[659,784,988][x]??784,t,.13,.15);hiss(t,.05,.14,'highpass',5000);break;

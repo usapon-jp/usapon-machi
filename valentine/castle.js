@@ -4,6 +4,8 @@ import {audio,sfx,playTune,playFile} from './audio.js';
 import {HOME,toast,hint,speak,wait,el,root} from './ui.js';
 import {glass,rabbit,plate} from './art.js';
 import {THEMES,LOOKS,lookOf,owned,wearing,setWear,gain,putOn,dressMe} from './outfits.js';
+import {HEAD_NAME} from './outfit-list.js';
+import {souvenirDesk,DESK2} from './souvenir-desk.js';
 import {createDuel} from './duel.js';
 import {PW,PH,frameParts,frameGold,framePaint} from './frame.js';
 import {createPad} from './pad.js';
@@ -123,6 +125,7 @@ export default async function(){
     for(let i=0;i<9;i++){const k=i%6,m=k===1?mat(0xffffff,.3,{vertexColors:true}):mat(TONE[k],.5),u=chocoate(m,{hits:1,scale:2}),o=new T.Mesh(KINDS[k],m),g=new T.Group();o.position.y=k===5?.02:.33;if(k===2){o.rotation.x=Math.PI/2;o.position.y=.13;}if(k===4)o.position.y=.18;if(k===0){o.rotation.x=-.5;o.position.y=.32;}g.add(o);K.add(g);goods.push({g,u,k,x:lerp(BELT.a,BELT.b,i/9)});}
     updates.push((dt,t)=>{if(room!=='shop')return;top.material.uniforms.t.value+=dt*.8;flow.material.uniforms.t.value=t;w.forEach(m=>m.rotation.y-=dt*6);for(const q of goods){q.x+=dt*.8;if(q.x>BELT.b){q.x=BELT.a;q.u.uCover.value=0;}q.g.position.set(q.x,BELT.y,BELT.z);const d=q.x-mx;if(d>-.3)q.u.uCover.value=damp(q.u.uCover.value,1,5,dt);if(Math.abs(d)<.45)drops.add(V3(q.x+rnd(-.4,.4),BELT.y+.5,BELT.z+.5),V3(rnd(-1.4,1.4),rnd(1,3),rnd(0,1.6)),rnd(.03,.07),.8);}
       if(Math.random()<dt*24){const a=rnd(TAU),r=rnd(.9,1.35);drops.add(V3(-4.7+Math.cos(a)*r*.7,rnd(3,4.6),-3.6+Math.sin(a)*r*.7),V3(Math.cos(a)*.7,-.4,Math.sin(a)*.7),rnd(.05,.1),.9);}});}
+  souvenirDesk(K,updates);
   // 箱づめの つくえ
   const DESK=V3(3.6,0,3);box(K,4.4,.2,2.1,mat(0xfff0dc,.35),DESK.x,1.3,DESK.z);box(K,4,1.2,1.7,mat(0x9a5030,.4),DESK.x,.6,DESK.z);for(let i=0;i<5;i++){const h=new T.Mesh(heartGeo(.42,.3,8),i%2?pink:cream);h.position.set(DESK.x-1.5+i*.75,.7,DESK.z+.9);K.add(h);}
   const pack={g:new T.Group(),items:[],open:1};pack.g.position.set(DESK.x,1.42,DESK.z);K.add(pack.g);
@@ -163,7 +166,7 @@ export default async function(){
   /* 歩ける場所: [x0,x1,z0,z1, 高さ(x,z)] */
   const AREA={hall:[[-W+.6,W-.6,-3.2,FZ-.8,()=>0],[-3,3,-9,-3.2,(x,z)=>lerp(0,UPY,clamp((-3.2-z)/5.8))],[-W+.6,W-.6,-13,-9,()=>UPY],[-W+.55,-W+3,-9,1.2,(x,z)=>lerp(UPY,TOPY,(z+9)/10.2)],[W-3,W-.55,-9,1.2,(x,z)=>lerp(UPY,TOPY,(z+9)/10.2)],[-W+.55,-W+3,1.2,FZ-.7,()=>TOPY],[W-3,W-.55,1.2,FZ-.7,()=>TOPY]],
     shop:[[-KW+.7,KW-.7,-KZ+.7,KZ-.7,()=>0]],tower:[[-QR,QR,-QR,QR,()=>0]]};
-  const PAIR_R=1.75,BLOCK={hall:[[-6.2,11.6,1.1],[-11,8,1.7,4],[11,8,1.7,4],[6.9,15,1.2],[-6.9,14.8,1.2],[5.9,-6,1.5],[-6,-6,1.5],...[3.4,9.2,15].flatMap(z=>[[W-4.1,z,.85],[-W+4.1,z,.85]]),[3.2,12.6,.8],[-4.2,11.8,.8]],shop:[[-4.7,-3.6,2.3],[3.8,-2.4,5.8,1],[3.6,3,2.4,1.25],[-8,2.95,1.15,2.8],[6.7,2.2,.7]],tower:[[0,-1.6,1.9,1.4],[-3.7,-3.6,2.6],[3.8,-3.4,2.5],[0,-5.6,2.6],[5.3,.6,1.4],[-5.4,.4,1.4],[-2.9,.3,.7],[-4.7,-1.15,1],[4.75,-1.1,1],[-2.1,-1,.5],[2.1,-1,.5],[-5.9,3.3,1.1],[5.9,3.3,1.1]]};
+  const PAIR_R=1.75,BLOCK={hall:[[-6.2,11.6,1.1],[-11,8,1.7,4],[11,8,1.7,4],[6.9,15,1.2],[-6.9,14.8,1.2],[5.9,-6,1.5],[-6,-6,1.5],...[3.4,9.2,15].flatMap(z=>[[W-4.1,z,.85],[-W+4.1,z,.85]]),[3.2,12.6,.8],[-4.2,11.8,.8]],shop:[[-4.7,-3.6,2.3],[3.8,-2.4,5.8,1],[3.6,3,2.4,1.25],[-8,2.95,1.15,2.8],[6.7,2.2,.7],[DESK2.x,DESK2.z,1.45,.75]],tower:[[0,-1.6,1.9,1.4],[-3.7,-3.6,2.6],[3.8,-3.4,2.5],[0,-5.6,2.6],[5.3,.6,1.4],[-5.4,.4,1.4],[-2.9,.3,.7],[-4.7,-1.15,1],[4.75,-1.1,1],[-2.1,-1,.5],[2.1,-1,.5],[-5.9,3.3,1.1],[5.9,3.3,1.1]]};
   const ground=(x,z,y)=>{let best=null;for(const [a,b,c,d,h] of AREA[room]){if(x<a||x>b||z<c||z>d)continue;const g=h(x,z);if(Math.abs(g-y)<.75&&(best===null||g>best))best=g;}return best;};
   // ステンドグラスの前の いす: すりぬけない。「すわる」で すわれて、そのまま カメラ・じどりも できる
   const SEAT_Y=UPY+1.13,seats=thrones.map(c=>({x:c.position.x,z:-11.98,sx:c.position.x,sz:-11.2}));let sit=null;const LEG=-1.2;
@@ -193,7 +196,7 @@ export default async function(){
     hemi.intensity=r==='hall'?.62:r==='shop'?.95:.6;sun.intensity=r==='tower'?.7:1.25;if(r==='shop'&&!owned().includes('chef-suit'))shopGift();if(r==='tower'&&!save.get().tiara&&!save.get().sawTower){save.set({sawTower:true});talk('とうばんの ピヨ','ここは ひみつの宝物庫。ハートの錠の 宝箱を あけてごらん？');}}
   async function talk(n,t){busy=true;await speak(n,t,'うん！');busy=false;}
   const SPOT={hall:[{x:-W+1.6,z:11.6,y:TOPY,r:2,t:'チョコ工房へ',go:()=>enter('shop',0,0,4.2,Math.PI)},{x:W-1.6,z:11.6,y:TOPY,r:2,t:'宝物庫の 塔へ のぼる',go:()=>enter('tower',0,0,4.1,Math.PI)},{x:3.2,z:12.6,y:0,r:2,t:'はなす',go:()=>talk('舞踏会の おじさまピヨ','ようこそ！ まんなかで いっしょに おどれるよ。まわりの ふたり組に しょうぶで かつと、おそろいの お洋服が もらえるとか…！ 階段の うえには、うさぎさんたちの 肖像画。その先は 工房と 宝物庫さ。')},{x:0,z:6,y:0,r:4.2,t:'いっしょに おどる',go:()=>dance()},{x:0,z:FZ-.9,y:0,r:1.7,t:'お城を でる',go:()=>{location.href=HOME();}}],
-    shop:[{x:0,z:6.4,y:0,r:1.5,t:'ホールへ もどる',go:()=>enter('hall',-W+1.9,TOPY,11.6,Math.PI/2)},{x:3.6,z:4.6,y:0,r:2.6,t:'チョコを 箱につめる',go:()=>packing()}],
+    shop:[{x:0,z:6.4,y:0,r:1.5,t:'ホールへ もどる',go:()=>enter('hall',-W+1.9,TOPY,11.6,Math.PI/2)},{x:3.6,z:4.6,y:0,r:2.6,t:'チョコを 箱につめる',go:()=>packing()},{x:DESK2.x,z:DESK2.z+1.3,y:0,r:2.1,t:'お土産を つくる',go:()=>{busy=true;sfx('win');fade.classList.add('on');setTimeout(()=>{location.href='./?play=souvenir&back=castle';},380);}}],
     tower:[{x:0,z:5.6,y:0,r:1.5,t:'ホールへ もどる',go:()=>enter('hall',W-1.9,TOPY,11.6,-Math.PI/2)},{x:0,z:.6,y:0,r:2.2,t:'宝箱を あける',go:()=>openChest()}]};
   for(const c of seats)SPOT.hall.push({x:c.sx,z:c.sz,y:UPY,r:1.35,t:'すわる',go:()=>{sit={c,k:0,to:1,from:me.root.position.clone(),turn:me.root.rotation.y};vel.set(0,0);sfx('jump');yaw=Math.PI;}});
   const feet=u=>{for(const n of ['LeftUpLeg','RightUpLeg']){const {b,p:home}=me.bones[n];b.position.copy(home);if(u<=0)continue;b.parent.updateWorldMatrix(true,false);const w=b.parent.localToWorld(home.clone()),a=me.root.rotation.y;w.x+=Math.sin(a)*.25*u;w.z+=Math.cos(a)*.25*u;b.position.copy(b.parent.worldToLocal(w));}}; // まるい おなかに かくれないよう、足を ちょこんと 前へ
@@ -217,7 +220,7 @@ export default async function(){
     save.set({sawShop:true,outfits:[...new Set([...owned(),'chef-suit'])]});sfx('win');conf.pop(me.root.position.clone().add(V3(0,2.2,0)),110,{speed:6,up:8,size:.12});
     const c=el('div','sheet result win gift',`<h1>パティシエの お洋服を もらった！</h1><div class="gw">${[['chef-suit','いちごの エプロン'],['chef-suit-head','ふっくら コックぼうし']].map(([f,n])=>`<button><img src="./assets/wear/${f}.jpg" alt=""><b>${n}</b><span>いま きる</span></button>`).join('')}</div><p class="note">「きせかえ」で いつでも きがえられるよ。村でも きられるよ。</p><div class="row"><button class="sub n">あとで きる</button></div>`);root.append(c);requestAnimationFrame(()=>c.classList.add('on'));
     const on=await new Promise(f=>{c.querySelectorAll('.gw button').forEach(b=>b.onclick=()=>f(true));c.querySelector('.n').onclick=()=>f(false);});c.remove();if(on){setWear({clothes:'chef-suit',head:'chef-suit'});change();sfx('win');mode='closet';modeT=0;await wait(1500);}else sfx('tap');
-    await speak('みならいシェフ',on?'わあ、とっても にあってる！ つくえで じぶんだけの チョコボックスも つくってみてね。':'つくえで じぶんだけの チョコボックスも つくってみてね。','うん！');if(on){mode='walk';yaw=me.root.rotation.y;}busy=false;}
+    await speak('みならいシェフ',(on?'わあ、とっても にあってる！ ':'')+'ピンクの つくえでは、きせかえた じぶんの しゃしんで お土産が つくれるよ。チョコボックスも つくってみてね。','うん！');if(on){mode='walk';yaw=me.root.rotation.y;}busy=false;}
   const change=()=>{me.rest();dressMe(me,'bowtie');sparks.burst(me.root.position.clone().add(V3(0,.9,0)),46,{speed:4,size:.55});sfx('pop');};
   /* きせかえ */
   const sets=()=>THEMES.filter(h=>owned().includes(h.id+'-dress')).length,tip=()=>sets()<THEMES.length?`おどっている ふたり組と しょうぶ！\nかつと お洋服が もらえるよ\n（あと ${THEMES.length-sets()}組）`:!save.get().tiara?'2階の 右の扉は ひみつの宝物庫。\n宝箱を あけてみよう':!(save.get().boxes??[]).length?'2階の 左の扉は チョコ工房。\nじぶんだけの 箱を つくろう':'ぜんぶ あつめたね！\nカメラで 写真を とってみよう';
@@ -232,7 +235,6 @@ export default async function(){
       c.innerHTML=`<div class="wh"><b>きせかえ</b><button class="ok">できた！</button></div><small>お洋服</small><div class="wl">${cell('','','ぬぐ',!w.clothes,true,'clothes')}${LOOKS.map(l=>cell(l.id,l.id,l.name,w.clothes===l.id,o.includes(l.id),'clothes')).join('')}</div><small>ぼうし・かみかざり</small><div class="wl">${cell('','','はずす',!w.head,true,'head')}${cell('tiara','tiara-head','ハートのティアラ',w.head==='tiara',!!save.get().tiara,'head')}${LOOKS.map(l=>cell(l.id,l.id+'-head',HEAD_NAME[l.id],w.head===l.id,o.includes(l.id),'head')).join('')}</div>`;
       c.querySelectorAll('.wl').forEach((e,i)=>e.scrollLeft=keep[i]??0);c.querySelector('.ok').onclick=()=>{sfx('tap');c.remove();mode='walk';yaw=me.root.rotation.y;busy=false;};
       c.querySelectorAll('.wl button').forEach(b=>b.onclick=()=>{const {k,id,has}=b.dataset;if(!has){sfx('miss');toast(id==='tiara'?'宝物庫の 宝箱に はいってるよ':lookOf(id).where??lookOf(id).theme.pair+'に かつと もらえるよ');return;}setWear({[k]:id||null});change();fill();});};fill();}
-  const HEAD_NAME={'chef-suit':'コックぼうし','berry-dress':'いちごぼうし','berry-suit':'いちごの シルクハット','choco-dress':'チョコの おおきなリボン','choco-suit':'チョコケーキ ハット','rose-dress':'ばらの かんむり','rose-suit':'ばらの ぼうし','macaron-dress':'マカロンの かみかざり','macaron-suit':'マカロン ベレー','royal-dress':'おひめさまの ティアラ','royal-suit':'おうじさまの かんむり'};
   async function openChest(){if(chest.userData.to){toast('からっぽ…じゃなくて、ピカピカ！');sparks.burst(V3(0,2,-1.4),30,{speed:4});return;}busy=true;mode='chest';modeT=0;sfx('door');await wait(700);chest.userData.to=1;stage.kick(.08);sfx('win');for(let i=0;i<90;i++)setTimeout(()=>{rainCoins.push({p:V3(rnd(-.8,.8),1.4,-1.6+rnd(-.4,.4)),v:V3(rnd(-3.6,3.6),rnd(6,11.5),rnd(-1,5)),r:0,w:rnd(-14,14),a:rnd(6)});if(i%6===0)sfx('gem',rnd(.7,1.2));},i*22);
     conf.pop(V3(0,2.4,-1.4),110,{speed:6,up:11,size:.13});sparks.burst(V3(0,2,-1.4),90,{speed:8,size:.9,life:1.4});await wait(900);tiaraShow.visible=true;tiaraShow.t=0;await wait(2300);const had=save.get().tiara;save.set({tiara:true});tiaraShow.visible=false;if(!had){setWear({head:'tiara'});me.rest();dressMe(me);}sparks.burst(me.root.position.clone().add(V3(0,1.7,0)),50,{speed:4,size:.7});await speak('とうばんの ピヨ','「ハートのティアラ」だよ！ とっても にあってる。ほかの ゲームでも つけて あそべるよ。','やったー！');mode='walk';busy=false;}
 
@@ -313,6 +315,6 @@ export default async function(){
   async function ballMusic(){audio.wake();try{const list=await fetch('./songs/songs.json').then(r=>r.json()),c=list.find(x=>x.use==='castle');const f=await playFile('./songs/'+c.file);const go=()=>{tune=f.play(.1);tune.loop=setTimeout(go,(f.duration-.6)*1000);};go();}catch{tune=playTune('waltz');}}
   async function begin(){modeT=0;ballMusic();sfx('door');await wait(2300);conf.pop(V3(0,6,12),120,{speed:9,up:9,size:.16});sfx('win');await wait(3500);mode='walk';busy=false;yaw=Math.PI;camSnap=false;if(!save.get().sawHall){save.set({sawHall:true});await talk('舞踏会の おじさまピヨ','ようこそ、チョコレートのお城へ！ 今夜は ごゆっくり。');}hint(coarse?'左の まるで あるく・えは タップ':'WASD・矢印で あるく・えは クリック');}
   window.V={pad,cam:()=>({p:camera.position.toArray(),yaw:rig.yaw,cam:rig.camMode,selfie:rig.selfie}),get jump(){return jumpY;},duel,challenge,closet,pairs,gift,stage,me,enter,packing,openChest,dance,begin,gallery,rooms,get mode(){return mode;},get sit(){return sit;},go(x,y,z,ry){sit=null;feet(0);myShade.visible=true;mode='walk';busy=false;me.root.position.set(x,y,z);yaw=ry;me.root.rotation.y=ry;camSnap=true;doors[0].rotation.y=doors[1].rotation.y=0;}};
-  const start=el('div','sheet intro on',`<h1>お城の とびらが ひらくよ</h1><p>今夜は チョコレートの舞踏会。<br>招待状を もって、さあ どうぞ！</p><button class="big">とびらを あける</button>`);if(query.has('in')){window.V.go(0,0,12.5,Math.PI);addEventListener('pointerdown',()=>ballMusic(),{once:true});}else if(!query.has('auto')){ // in=ミニゲームから お城へ もどってきた
+  const start=el('div','sheet intro on',`<h1>お城の とびらが ひらくよ</h1><p>今夜は チョコレートの舞踏会。<br>招待状を もって、さあ どうぞ！</p><button class="big">とびらを あける</button>`);if(query.has('in')){window.V.go(0,0,12.5,Math.PI);if(query.get('at')==='shop')enter('shop',DESK2.x,0,DESK2.z+2.3,Math.PI);addEventListener('pointerdown',()=>ballMusic(),{once:true});}else if(!query.has('auto')){ // in=ミニゲームから お城へ もどってきた
     root.append(start);start.querySelector('button').onclick=()=>{start.remove();begin();};}
 }

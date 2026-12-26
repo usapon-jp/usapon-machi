@@ -56,7 +56,7 @@ export function createStage({fov=58,sky=null,exposure=1.06,far=400}={}){
   return stage;
 }
 // つやのもと: ふんわりした窓が うつりこむ 小さな部屋
-function softBox(renderer){
+export function softBox(renderer){
   const s=new T.Scene();
   s.add(new T.Mesh(new T.SphereGeometry(10,24,12),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:'varying vec3 d;void main(){float y=normalize(d).y;vec3 c=mix(vec3(.55,.3,.27),vec3(1.05,.86,.88),smoothstep(-.6,.7,y));gl_FragColor=vec4(c,1.);}'})));
