@@ -6,7 +6,7 @@ export const COLORS=[['none','とうめい',null],['milk','いちごミルク','
 export const PATTERNS=[['plain','むじ'],['dot','みずたま'],['heart','ハート'],['stripe','しましま'],['check','チェック'],['drip','チョコがけ']].map(([id,name])=>({id,name}));
 export const PARTS=[['heart','ハートチョコ'],['berry','いちごチョコ'],['bar','いたチョコ'],['donut','ドーナツ'],['heart-pink','いちごハート'],['truffle','トリュフ'],['cupcake','カップケーキ'],['macaron','マカロン'],['macaron-mint','ふたつの マカロン'],['gift','プレゼント'],['candy','キャンディ'],['ribbon','リボン'],['goldheart','金の ハート']].map(([id,name])=>({id,name}));
 export const WORDS=[['w-happy','Happy Valentine'],['w-suki','だいすき'],['w-thanks','ありがとう'],['w-piyo','ぴよっ'],['w-choco','CHOCO 2027'],['w-usapon','うさぽん村']].map(([id,name])=>({id,name}));
-const pics=new Map();
+export const pics=new Map(); // うけつけ（server/picture.js）は ここへ PNG を 入れる
 export const picKey=l=>l.k==='piyo'?`piyo|${l.c??''}|${l.h??''}|${l.p}`:l.id;
 export const picOf=l=>pics.get(picKey(l));
 export const BASE=l=>l.k==='piyo'?.62:.55; // 絵の 1ドットが 紙の いくつぶんか

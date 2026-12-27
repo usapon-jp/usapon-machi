@@ -1,11 +1,13 @@
 // お土産づくり（チョコ工房）: ピヨを きせかえて 撮る → チョコと ならべる → 絵を 保存する。
-// 本物の グッズ（SUZURI）の うけつけは まだ 作っていない。画面では「じゅんび中」と 出す。
+// 本物の グッズ（SUZURI）の うけつけは goods-desk.js。OPEN が false の間は「じゅんび中」と 出す。
 import {save as store,query} from './kit.js';
 import {audio,sfx} from './audio.js';
 import {LOOKS,owned,wearing} from './outfits.js';
 import {HEAD_NAME} from './outfit-list.js';
 import {createStudio,POSES,poseOf} from './studio.js';
 import {W,SHAPES,COLORS,PATTERNS,PARTS,WORDS,picKey,picOf,addPic,loadParts,sizeOf,drawLayer,drawBack,SIZE,sizeOfBack,drawGoods,drawPrint,outline} from './goods-draw.js';
+import {ITEMS,priceOf} from './goods.js';
+import {OPEN,madeBefore,makeGoods,TROUBLE} from './goods-desk.js';
 import {save as savePicture,send,canSend,viaShare} from '../shared/save-picture.js';
 
 const MAX=12,PHOTOS=16,WORKS=12,copy=v=>JSON.parse(JSON.stringify(v)),limit=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -124,8 +126,16 @@ export default async function(){
   $('.done').onclick=()=>{
     if(!design.layers.length){sfx('miss');toast('なにか ひとつ のせてね');return;}selected=-1;draw();tools();const list=data().works??[],id=workId??Date.now().toString(36);workId=id;const row={id,at:Date.now(),design:copy(design)},next=[row,...list.filter(w=>w.id!==id)].slice(0,WORKS);keep({works:next,workId});sfx('win');finish(design);
   };
-  function finish(d){const name=SHAPES.find(s=>s.id===d.shape).name,q=dialog(`<h2>${name}が できたよ！</h2><canvas class="cv"></canvas><button class="b main" data-a="photo">この絵を 保存する</button>${canSend?'<button class="b" data-a="send">だれかに おくる</button>':''}<button class="b" data-a="cut">${d.shape==='sticker'?'背景なしの ステッカーで 保存':'まんなかの 絵だけ 保存'}</button>${viaShare?'<p>つぎの画面で「画像を保存」を えらぶと、写真に はいるよ。</p>':''}<div class="soon"><b>本物の グッズに するには</b><br>SUZURIの うけつけは いま じゅんび中です。作品は この端末に しまってあるよ。</div><div class="two"><button class="b" data-a="more">つづける</button><button class="b" data-a="new">あたらしく つくる</button></div>`);
-    present(q.querySelector('canvas'),d);q.onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(a==='photo')take(d,'photo');if(a==='cut')take(d,'print');if(a==='send')take(d,'photo',send);if(a==='more'){sfx('tap');q.close();}if(a==='new'){sfx('tap');q.close();fresh();}};}
+  function finish(d){const name=SHAPES.find(s=>s.id===d.shape).name,q=dialog(`<h2>${name}が できたよ！</h2><canvas class="cv"></canvas><button class="b main" data-a="photo">この絵を 保存する</button>${canSend?'<button class="b" data-a="send">だれかに おくる</button>':''}<button class="b" data-a="cut">${d.shape==='sticker'?'背景なしの ステッカーで 保存':'まんなかの 絵だけ 保存'}</button>${viaShare?'<p>つぎの画面で「画像を保存」を えらぶと、写真に はいるよ。</p>':''}<div class="soon"><b>本物の グッズに するには</b><br>${OPEN?'<div class="suzuri"></div>':'SUZURIの うけつけは いま じゅんび中です。作品は この端末に しまってあるよ。'}</div><div class="two"><button class="b" data-a="more">つづける</button><button class="b" data-a="new">あたらしく つくる</button></div>`);
+    present(q.querySelector('canvas'),d);if(OPEN)shop(q.querySelector('.suzuri'),d,q);q.onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(a==='photo')take(d,'photo');if(a==='cut')take(d,'print');if(a==='send')take(d,'photo',send);if(a==='more'){sfx('tap');q.close();}if(a==='new'){sfx('tap');q.close();fresh();}};}
+  // SUZURIの グッズに する: ねだん → 公開の かくにん → できた
+  function shop(box,d,q){const yen=v=>v.toLocaleString('ja-JP')+'円',item=ITEMS[d.shape];
+    const put=(html,...acts)=>{box.innerHTML=html;box.querySelectorAll('button').forEach((b,i)=>b.onclick=e=>{e.stopPropagation();sfx('tap');acts[i]();});};
+    const first=(note='')=>{const row=madeBefore(d);if(row&&!row.rehearsal)return made(row);put(`<p>${item.name}　${item.size}<br><b>約${yen(priceOf(d.shape))}</b>（送料は べつ）</p>${note?`<p class="note" role="status">${note}</p>`:''}<button class="b">SUZURIで グッズに する</button>`,ask);};
+    const ask=()=>put('<p><b>うさぽんショップに 公開しても いいですか？</b><br>（他の方も 購入できます）</p><div class="two"><button class="b">やめる</button><button class="b main">いいよ</button></div>',()=>first(),send1);
+    const send1=async()=>{put('<p role="status">グッズを つくっています…<br>そのまま まっていてね</p>');q.oncancel=e=>e.preventDefault();q.classList.add('wait');let row;try{row=await makeGoods(d);}catch(e){console.error(e);row={status:'error'};}q.oncancel=null;q.classList.remove('wait');if(!q.open)return;if(row.status==='done'){sfx('win');made(row);}else{sfx('miss');first(TROUBLE[row.status]??TROUBLE.error);}};
+    const made=row=>{if(row.rehearsal)return put('<p role="status"><b>うけつけの れんしゅうが できました！</b><br>いまは 練習中なので、SUZURIには まだ 出ていません。</p>');put(`<p role="status"><b>グッズが できました！</b>${row.price?'<br>'+yen(row.price):''}</p><a class="b main" target="_blank" rel="noopener">SUZURIで 見る</a>`);box.querySelector('a').href=row.url;};
+    first();}
   function fresh(){design=blank(design.shape);workId=null;past=[];selected=-1;keep({draft:design,workId});go('shoot');}
   $('.works').onclick=async()=>{sfx('tap');const list=data().works??[],q=dialog(`<h2>つくった お土産</h2>${list.length?'<div class="list"></div><p>あたらしい ものから 12こまで のこるよ。</p>':'<p>まだ ないよ。「できあがり」を おすと ここに しまわれるよ。</p>'}<button class="b" data-a="x">とじる</button>`);q.querySelector('[data-a=x]').onclick=()=>q.close();
     for(const w of list){await develop(needed(w.design));const b=el('div','w'),c=document.createElement('canvas');present(c,w.design,false);b.append(c);for(const [t,f] of [['みる・保存',()=>{q.close();finish(w.design);}],['なおす',()=>{q.close();design=copy(w.design);workId=w.id;past=[];selected=-1;keep({draft:design,workId});go('arrange');}]]){const e=el('button','',t);e.onclick=()=>{sfx('tap');f();};b.append(e);}q.querySelector('.list')?.append(b);}};

@@ -3,17 +3,8 @@
 import {T,makePiyo,softBox,heartGeo,chocoMat,mat,damp} from './kit.js';
 import {putOn} from './outfits.js';
 const Z={turn:.2,y:0,tilt:0,lean:0,wl:.05,wr:.05,fl:0,fr:0,ll:0,lr:0,hx:0,hy:0,hz:0,sq:0,sit:0};
-export const POSES=[
-  {id:'niko',name:'にっこり',turn:.24,wl:.16,wr:.16,hz:.08},
-  {id:'banzai',name:'ばんざーい',turn:.12,y:.06,wl:1.05,wr:1.05,hx:-.14,ll:.12,lr:.12},
-  {id:'wave',name:'やっほー',turn:.18,wl:1.1,wr:.1,hz:-.13,tilt:-.05},
-  {id:'gift',name:'チョコを どうぞ',turn:.36,wl:.3,wr:.3,fl:1.15,fr:1.15,hx:-.04,hz:.08,hold:1},
-  {id:'jump',name:'ジャンプ',turn:.3,y:.12,tilt:.17,wl:1,wr:.8,ll:-.75,lr:.5,hx:-.1,hz:.05},
-  {id:'sit',name:'おすわり',turn:.3,ll:-1.2,lr:-1.2,sit:1,wl:.12,wr:.12,hz:.09},
-  {id:'dance',name:'ダンス',turn:-.42,tilt:-.12,wl:.78,wr:.42,fr:.5,ll:.1,lr:-.55,hz:.12,hy:.2},
-  {id:'back',name:'ふりむき',turn:2.2,wl:.35,wr:.35,hy:-1.3,hz:.06}
-];
-export const poseOf=id=>POSES.find(p=>p.id===id)??POSES[0];
+import {POSES,poseOf} from './goods-poses.js';
+export {POSES,poseOf};
 export const SHOT=1000,VIEW=[-.3,1.7]; // 撮る絵の 一辺と、写る 高さ（ピヨの背が 1）
 export async function createStudio(canvas){
   const r=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.NoToneMapping;
@@ -35,9 +26,10 @@ export async function createStudio(canvas){
     turn(v){drag=v;},
     frame(dt){time+=dt;const to={...Z,hold:0,...pose};for(const k in Z)now[k]=damp(now[k],to[k],11,dt);now.hold=to.hold;apply(now,time,1);r.render(scene,cam);},
     // 絵を1まい。画面の中の ピヨは そのまま
-    shoot(w,id,px=SHOT){
-      const was=look,d=drag;drag=0;wear(w);apply({...Z,hold:0,...poseOf(id)});r.setPixelRatio(1);r.setSize(px,px,false);aim(1);r.render(scene,cam);
-      const c=document.createElement('canvas');c.width=c.height=px;c.getContext('2d').drawImage(canvas,0,0);wear(was);drag=d;size();return trim(c);
+    // only: 'head' は 頭の かざりだけ（体に かくれる所は ぬく）。どちらも きりとらずに 返す（tools/server-art.js）
+    shoot(w,id,px=SHOT,only=null){
+      const was=look,d=drag;drag=0;wear(w);apply({...Z,hold:0,...poseOf(id)});r.setPixelRatio(1);r.setSize(px,px,false);aim(1);const hide=[];if(only==='head'){const mine=new Set();for(const o of [...(P.outfit??[]),...(P.wears??[])])o.traverse(q=>mine.add(q));P.root.traverse(o=>{if(o.isMesh&&!mine.has(o))for(const m of [o.material].flat())if(m.colorWrite){m.colorWrite=false;hide.push(m);}});}r.render(scene,cam);for(const m of hide)m.colorWrite=true;
+      const c=document.createElement('canvas');c.width=c.height=px;c.getContext('2d').drawImage(canvas,0,0);wear(was);drag=d;size();return only?c:trim(c);
     }};
 }
 // まわりの すきとおった所を きりとる
