@@ -1,5 +1,5 @@
 // お土産（アンブレラマーカー・ステッカー）の 絵を かく。たて・よこ 1000 の 紙の上に ならべる。
-//   design = {v:1,shape:'round'|'square'|'sticker',bg:{color,pattern,size,drip,sauce},layers:[{k:'piyo',c,h,p,x,y,s,r}|{k:'part',id,x,y,s,r}]}
+//   design = {v:1,shape:'round'|'square'|'sticker',bg:{color,pattern,size,drip,sauce},layers:[{k:'piyo',c,h,p,x,y,s,r,f}|{k:'part',id,x,y,s,r,f}]}（f は 左右 はんたい）
 export const W=1000,EDGE=13;
 export const SHAPES=[{id:'round',name:'まるい マーカー',note:'かさの 目じるし'},{id:'square',name:'しかくい マーカー',note:'かさの 目じるし'},{id:'sticker',name:'ステッカー',note:'ぺたっと はれる'}];
 export const COLORS=[['none','とうめい',null],['milk','いちごミルク','#ffd3dd'],['rose','ローズ','#ee6f8e'],['choco','チョコ','#6d3b24'],['cream','クリーム','#fff1da'],['mint','ミント','#c5ecdd'],['lilac','ラベンダー','#dccdf7'],['lemon','レモン','#ffe58f']].map(([id,name,hex])=>({id,name,hex}));
@@ -8,6 +8,7 @@ export const PATTERNS=[['plain','むじ'],['dot','みずたま'],['heart','ハ�
 export const SAUCES=[['milk','ミルクチョコ','#94583a','#bd8463'],['berry','いちごチョコ','#ff9dba','#ffd3df'],['white','ホワイトチョコ','#fff8ea','#ffffff'],['matcha','まっちゃチョコ','#a9c47c','#d3e4b0']].map(([id,name,...ink])=>({id,name,ink}));
 export const PARTS=[['heart','ハートチョコ'],['berry','いちごチョコ'],['bar','いたチョコ'],['donut','ドーナツ'],['heart-pink','いちごハート'],['truffle','トリュフ'],['cupcake','カップケーキ'],['macaron','マカロン'],['macaron-mint','ふたつの マカロン'],['gift','プレゼント'],['candy','キャンディ'],['ribbon','リボン'],['goldheart','金の ハート']].map(([id,name])=>({id,name}));
 export const WORDS=[['w-happy','Happy Valentine'],['w-suki','だいすき'],['w-thanks','ありがとう'],['w-piyo','ぴよっ'],['w-choco','CHOCO 2027'],['w-usapon','うさぽん村']].map(([id,name])=>({id,name}));
+export const canFlip=l=>l.k==='piyo'||PARTS.some(p=>p.id===l.id); // ことばは 字が うらがえるので しない
 export const pics=new Map(); // うけつけ（server/picture.js）は ここへ PNG を 入れる
 export const picKey=l=>l.k==='piyo'?`piyo|${l.c??''}|${l.h??''}|${l.p}`:l.id;
 export const picOf=l=>pics.get(picKey(l));
@@ -20,7 +21,7 @@ export function addPic(key,img,k){
 }
 export const loadParts=()=>Promise.all([...PARTS,...WORDS].map(async({id})=>{const i=new Image();i.src=new URL(`./assets/goods/${id}.webp`,import.meta.url).href;await i.decode();addPic(id,i,.55);}));
 export const sizeOf=l=>{const c=picOf(l),b=BASE(l);return c?[c.width*b,c.height*b]:[200,200];};
-export function drawLayer(x,l){const c=picOf(l);if(!c)return;const [w,h]=sizeOf(l);x.save();x.translate(l.x,l.y);x.rotate(l.r);x.scale(l.s,l.s);x.imageSmoothingQuality='high';x.drawImage(c,-w/2,-h/2,w,h);x.restore();}
+export function drawLayer(x,l){const c=picOf(l);if(!c)return;const [w,h]=sizeOf(l);x.save();x.translate(l.x,l.y);x.rotate(l.r);x.scale(l.f?-l.s:l.s,l.s);x.imageSmoothingQuality='high';x.drawImage(c,-w/2,-h/2,w,h);x.restore();}
 export const outline=(x,shape,g=0)=>{x.beginPath();if(shape==='round')x.arc(W/2,W/2,W/2+g,0,Math.PI*2);else x.roundRect(-g,-g,W+g*2,W+g*2,110+g);};
 const heart=(x,cx,cy,s)=>{x.moveTo(cx,cy+s*.9);x.bezierCurveTo(cx-s*1.7,cy-s*.2,cx-s*.8,cy-s*1.3,cx,cy-s*.45);x.bezierCurveTo(cx+s*.8,cy-s*1.3,cx+s*1.7,cy-s*.2,cx,cy+s*.9);};
 // もようの 大きさ（1 が ふつう）と、その上に かける チョコの たれる長さ（0 は かけない）

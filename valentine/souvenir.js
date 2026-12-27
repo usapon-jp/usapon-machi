@@ -5,7 +5,7 @@ import {audio,sfx} from './audio.js';
 import {LOOKS,owned,wearing} from './outfits.js';
 import {HEAD_NAME} from './outfit-list.js';
 import {createStudio,POSES,poseOf} from './studio.js';
-import {W,SHAPES,COLORS,PATTERNS,PARTS,WORDS,picKey,picOf,addPic,loadParts,sizeOf,drawLayer,drawBack,SIZE,fit,backOf,SAUCES,drawGoods,drawPrint,outline} from './goods-draw.js';
+import {W,SHAPES,COLORS,PATTERNS,PARTS,WORDS,picKey,picOf,addPic,loadParts,sizeOf,drawLayer,drawBack,SIZE,fit,backOf,SAUCES,canFlip,drawGoods,drawPrint,outline} from './goods-draw.js';
 import {ITEMS,priceOf} from './goods.js';
 import {OPEN,madeBefore,makeGoods,TROUBLE} from './goods-desk.js';
 import {save as savePicture,send,canSend,viaShare} from '../shared/save-picture.js';
@@ -19,7 +19,7 @@ export default async function(){
   const app=el('div','',`<header><button class="back" aria-label="もどる">${ICON.back}</button><div class="steps" role="tablist"><button role="tab" data-s="shoot">① とる</button><button role="tab" data-s="arrange">② ならべる</button></div><button class="works">作品</button></header>
    <main class="shoot"><div class="stage"><canvas aria-label="きせかえた ピヨ"></canvas><div class="flash"></div></div><div class="pane"><div class="bar"><div class="side"></div><button class="shut" aria-label="しゃしんを とる">${ICON.cam}</button><div class="side r"><button class="next">ならべる ›</button></div></div><div class="tabs" role="tablist"></div><div class="tray"></div></div></main>
    <main class="arrange" hidden><div class="stage"><canvas aria-label="お土産の 見本"></canvas><div class="frame" hidden><button class="turn" aria-label="大きさと 向きを かえる">${ICON.turn}</button></div><button class="undo">もどす</button><button class="done">できあがり</button></div>
-   <div class="pane"><div class="tools"><button data-t="small">ちいさく</button><button data-t="big">おおきく</button><button data-t="left">ひだりへ<br>かたむく</button><button data-t="right">みぎへ<br>かたむく</button><button data-t="front">いちばん<br>まえへ</button><button data-t="remove">はずす</button></div><div class="tabs" role="tablist"></div><div class="tray"></div></div></main>`);
+   <div class="pane"><div class="tools"><button data-t="small">ちいさく</button><button data-t="big">おおきく</button><button data-t="left">左へ<br>かたむく</button><button data-t="right">右へ<br>かたむく</button><button data-t="flip">左右<br>はんてん</button><button data-t="front">いちばん<br>まえへ</button><button data-t="remove">はずす</button></div><div class="tabs" role="tablist"></div><div class="tray"></div></div></main>`);
   app.id='sv';document.body.append(app);const tip=el('div','svt');tip.setAttribute('role','status');tip.popover='manual';document.body.append(tip);
   const $=q=>app.querySelector(q),S=$('.shoot'),A=$('.arrange');let tipT;
   const toast=t=>{tip.textContent=t;tip.hidePopover?.();tip.showPopover?.();requestAnimationFrame(()=>tip.classList.add('on'));clearTimeout(tipT);tipT=setTimeout(()=>tip.classList.remove('on'),2400);};
@@ -89,9 +89,9 @@ export default async function(){
     else{place(l,f.x+a.x-grip.a.x,f.y+a.y-grip.a.y);if(Math.abs(l.x-W/2)<12)l.x=W/2;}draw();}
   function up(e){if(!pts.delete(e.pointerId))return;if(pts.size)start();else{if(grip?.moved)keep({draft:design});grip=null;}}
   view.addEventListener('pointerdown',e=>down(e));turn.addEventListener('pointerdown',e=>down(e,true));for(const t of [view,turn]){t.addEventListener('pointermove',move);t.addEventListener('pointerup',up);t.addEventListener('pointercancel',up);}
-  const TOOL={small:l=>setS(l,l.s/1.12),big:l=>setS(l,l.s*1.12),left:l=>{l.r-=Math.PI/24;},right:l=>{l.r+=Math.PI/24;},front:l=>{design.layers.splice(selected,1);design.layers.push(l);selected=design.layers.length-1;},remove:()=>{design.layers.splice(selected,1);selected=-1;}};
+  const TOOL={small:l=>setS(l,l.s/1.12),big:l=>setS(l,l.s*1.12),left:l=>{l.r-=Math.PI/24;},right:l=>{l.r+=Math.PI/24;},flip:l=>{if(l.f)delete l.f;else l.f=true;l.r=-l.r;},front:l=>{design.layers.splice(selected,1);design.layers.push(l);selected=design.layers.length-1;},remove:()=>{design.layers.splice(selected,1);selected=-1;}};
   $('.tools').onclick=e=>{const b=e.target.closest('button'),l=design.layers[selected];if(b&&l){sfx('tap');change(()=>TOOL[b.dataset.t](l));}};
-  const tools=()=>{for(const b of $('.tools').children)b.disabled=!design.layers[selected];};
+  const tools=()=>{for(const b of $('.tools').children)b.disabled=!design.layers[selected]||b.dataset.t==='flip'&&!canFlip(design.layers[selected]);};
   $('.undo').onclick=()=>{if(!past.length)return;sfx('tap');design=past.pop();selected=-1;show();};
   addEventListener('keydown',e=>{const l=design.layers[selected];if(step!=='arrange'||!l||document.querySelector('dialog[open]'))return;const k={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowUp:[0,-8],ArrowDown:[0,8]}[e.key];if(k){e.preventDefault();change(()=>place(l,l.x+k[0],l.y+k[1]));}if(e.key==='Backspace'||e.key==='Delete')change(TOOL.remove);});
   const SPOTS=[[250,745],[760,740],[770,270],[235,275],[500,850],[500,190]];
