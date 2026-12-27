@@ -18,8 +18,8 @@ export default async function(){
   const css=el('link');css.rel='stylesheet';css.href=new URL('./souvenir.css',import.meta.url).href;const ready=new Promise(r=>{css.onload=css.onerror=r;});document.head.append(css);await ready;document.title='お土産づくり｜うさぽん村のバレンタイン';
   const app=el('div','',`<header><button class="back" aria-label="もどる">${ICON.back}</button><div class="steps" role="tablist"><button role="tab" data-s="shoot">① とる</button><button role="tab" data-s="arrange">② ならべる</button></div><button class="works">作品</button></header>
    <main class="shoot"><div class="stage"><canvas aria-label="きせかえた ピヨ"></canvas><div class="flash"></div></div><div class="pane"><div class="bar"><div class="side"></div><button class="shut" aria-label="しゃしんを とる">${ICON.cam}</button><div class="side r"><button class="next">ならべる ›</button></div></div><div class="tabs" role="tablist"></div><div class="tray"></div></div></main>
-   <main class="arrange" hidden><div class="stage"><canvas aria-label="お土産の 見本"></canvas><div class="frame" hidden><button class="turn" aria-label="大きさと 向きを かえる">${ICON.turn}</button></div><button class="undo">もどす</button><button class="done">できあがり</button></div>
-   <div class="pane"><div class="tools"><button data-t="small">ちいさく</button><button data-t="big">おおきく</button><button data-t="left">左へ<br>かたむく</button><button data-t="right">右へ<br>かたむく</button><button data-t="flip">左右<br>はんてん</button><button data-t="front">いちばん<br>まえへ</button><button data-t="remove">はずす</button></div><div class="tabs" role="tablist"></div><div class="tray"></div></div></main>`);
+   <main class="arrange" hidden><div class="stage"><canvas aria-label="お土産の 見本"></canvas><div class="frame" hidden><button class="turn" aria-label="大きさと 向きを かえる">${ICON.turn}</button></div><button class="undo">もどす</button><button class="help" aria-label="うごかしかたを みる">？</button><button class="done">できあがり</button></div>
+   <div class="pane"><div class="tools"><button data-t="flip">左右<br>はんてん</button><button data-t="front">いちばん<br>まえへ</button><button data-t="remove">はずす</button></div><div class="tabs" role="tablist"></div><div class="tray"></div></div></main>`);
   app.id='sv';document.body.append(app);const tip=el('div','svt');tip.setAttribute('role','status');tip.popover='manual';document.body.append(tip);
   const $=q=>app.querySelector(q),S=$('.shoot'),A=$('.arrange');let tipT;
   const toast=t=>{tip.textContent=t;tip.hidePopover?.();tip.showPopover?.();requestAnimationFrame(()=>tip.classList.add('on'));clearTimeout(tipT);tipT=setTimeout(()=>tip.classList.remove('on'),2400);};
@@ -69,12 +69,16 @@ export default async function(){
   let tabA='piyo',scale=1,left=0,top=0,wait=false;const view=A.querySelector('canvas'),frame=$('.frame'),turn=$('.turn');
   const remember=()=>{past.push(copy(design));if(past.length>40)past.shift();};
   const change=f=>{remember();f();show();};const show=()=>{draw();tools();fillA();keep({draft:design});};
+  let ghost=null; // 使いかたの お手本で うごかしている物（作品は かえない）
   function draw(){if(wait)return;wait=true;requestAnimationFrame(()=>{wait=false;const b=view.getBoundingClientRect(),q=Math.min(devicePixelRatio||1,2);if(!b.width)return;const w=Math.round(b.width*q),h=Math.round(b.height*q);if(view.width!==w||view.height!==h){view.width=w;view.height=h;}
-    const ring=design.shape!=='sticker',up=ring?190:40;scale=Math.min(b.width/(W+110),(b.height-(ring?8:64))/(W+up+50));left=(b.width-W*scale)/2;top=(b.height-(W+up)*scale)/2+up*scale+(ring?0:24);
+    const now=ghost?{...design,layers:design.layers.map((l,i)=>i===selected?ghost:l)}:design,ring=design.shape!=='sticker',up=ring?190:40;scale=Math.min(b.width/(W+110),(b.height-(ring?8:64))/(W+up+50));left=(b.width-W*scale)/2;top=(b.height-(W+up)*scale)/2+up*scale+(ring?0:24);
     const x=view.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,h);x.setTransform(scale*q,0,0,scale*q,left*q,top*q);
-    if(ring)drawGoods(x,design);else{x.save();x.setLineDash([18,16]);x.lineWidth=4;x.strokeStyle='#d98a9a';outline(x,'square',-6);x.stroke();x.restore();drawPrint(x,design);}
-    const l=design.layers[selected];if(l&&ring){x.globalAlpha=.3;drawLayer(x,l);x.globalAlpha=1;x.save();outline(x,design.shape);x.clip();drawLayer(x,l);x.restore();}
-    frame.hidden=!l;$('.undo').disabled=!past.length;if(l){const [a,c]=sizeOf(l).map(v=>v*l.s*scale);frame.style.cssText=`width:${a}px;height:${c}px;left:${left+l.x*scale-a/2}px;top:${top+l.y*scale-c/2}px;transform:rotate(${l.r}rad)`;}});}
+    if(ring)drawGoods(x,now);else{x.save();x.setLineDash([18,16]);x.lineWidth=4;x.strokeStyle='#d98a9a';outline(x,'square',-6);x.stroke();x.restore();drawPrint(x,now);}
+    const l=now.layers[selected];if(l&&ring){x.globalAlpha=.3;drawLayer(x,l);x.globalAlpha=1;x.save();outline(x,design.shape);x.clip();drawLayer(x,l);x.restore();}
+    frame.hidden=!l;$('.undo').disabled=!past.length;if(l){const [a,c]=sizeOf(l).map(v=>v*l.s*scale);frame.style.cssText=`width:${a}px;height:${c}px;left:${left+l.x*scale-a/2}px;top:${top+l.y*scale-c/2}px;transform:rotate(${l.r}rad)`;handle(l,a,c,b);}});}
+  // 矢印の つまみは かどに つく。画面の 外や 上の ボタンに かくれる時は 見えている所へ よせる
+  function handle(l,a,c,b){const X=left+l.x*scale,Y=top+l.y*scale,C=Math.cos(l.r),S=Math.sin(l.r),spot=(i,j)=>{const u=i*(a/2+2),v=j*(c/2+2),x=limit(X+u*C-v*S,24,b.width-24),y=limit(Y+u*S+v*C,72,b.height-24);return {x,y,d:Math.hypot(x-X,y-Y)};};
+    const all=[spot(1,1),spot(-1,1),spot(1,-1),spot(-1,-1)],o=all.find(q=>q.d>50)??all.reduce((m,q)=>q.d>m.d?q:m),x=o.x-X,y=o.y-Y;turn.style.left=a/2+x*C+y*S+'px';turn.style.top=c/2-x*S+y*C+'px';turn.style.transform=`translate(-50%,-50%) rotate(${-l.r}rad)`;}
   new ResizeObserver(draw).observe(A.querySelector('.stage'));
   const paper=e=>{const b=view.getBoundingClientRect();return {x:(e.clientX-b.left-left)/scale,y:(e.clientY-b.top-top)/scale};};
   const inside=(l,p,pad)=>{const dx=p.x-l.x,dy=p.y-l.y,c=Math.cos(-l.r),s=Math.sin(-l.r),[w,h]=sizeOf(l);return Math.abs(dx*c-dy*s)<w*l.s/2+pad&&Math.abs(dx*s+dy*c)<h*l.s/2+pad;};
@@ -89,32 +93,50 @@ export default async function(){
     else{place(l,f.x+a.x-grip.a.x,f.y+a.y-grip.a.y);if(Math.abs(l.x-W/2)<12)l.x=W/2;}draw();}
   function up(e){if(!pts.delete(e.pointerId))return;if(pts.size)start();else{if(grip?.moved)keep({draft:design});grip=null;}}
   view.addEventListener('pointerdown',e=>down(e));turn.addEventListener('pointerdown',e=>down(e,true));for(const t of [view,turn]){t.addEventListener('pointermove',move);t.addEventListener('pointerup',up);t.addEventListener('pointercancel',up);}
-  const TOOL={small:l=>setS(l,l.s/1.12),big:l=>setS(l,l.s*1.12),left:l=>{l.r-=Math.PI/24;},right:l=>{l.r+=Math.PI/24;},flip:l=>{if(l.f)delete l.f;else l.f=true;l.r=-l.r;},front:l=>{design.layers.splice(selected,1);design.layers.push(l);selected=design.layers.length-1;},remove:()=>{design.layers.splice(selected,1);selected=-1;}};
+  const TOOL={flip:l=>{if(l.f)delete l.f;else l.f=true;l.r=-l.r;},front:l=>{design.layers.splice(selected,1);design.layers.push(l);selected=design.layers.length-1;},remove:()=>{design.layers.splice(selected,1);selected=-1;}};
   $('.tools').onclick=e=>{const b=e.target.closest('button'),l=design.layers[selected];if(b&&l){sfx('tap');change(()=>TOOL[b.dataset.t](l));}};
-  const tools=()=>{for(const b of $('.tools').children)b.disabled=!design.layers[selected]||b.dataset.t==='flip'&&!canFlip(design.layers[selected]);};
+  const tools=()=>{for(const b of $('.tools').querySelectorAll('button'))b.disabled=!design.layers[selected]||b.dataset.t==='flip'&&!canFlip(design.layers[selected]);};
   $('.undo').onclick=()=>{if(!past.length)return;sfx('tap');design=past.pop();selected=-1;show();};
-  addEventListener('keydown',e=>{const l=design.layers[selected];if(step!=='arrange'||!l||document.querySelector('dialog[open]'))return;const k={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowUp:[0,-8],ArrowDown:[0,8]}[e.key];if(k){e.preventDefault();change(()=>place(l,l.x+k[0],l.y+k[1]));}if(e.key==='Backspace'||e.key==='Delete')change(TOOL.remove);});
+  addEventListener('keydown',e=>{const l=design.layers[selected];if(step!=='arrange'||!l||ghost||document.querySelector('dialog[open]'))return;const k={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowUp:[0,-8],ArrowDown:[0,8]}[e.key];if(k){e.preventDefault();change(()=>place(l,l.x+k[0],l.y+k[1]));}if(e.key==='Backspace'||e.key==='Delete')change(TOOL.remove);});
   const SPOTS=[[250,745],[760,740],[770,270],[235,275],[500,850],[500,190]];
   const full=()=>{if(design.layers.length<MAX)return false;sfx('miss');toast(`のせられるのは ${MAX}こまで`);return true;};
   const addPart=(id,word)=>{if(full())return;sfx('pop',1.1);change(()=>{const [x,y]=word?[W/2,815]:SPOTS[design.layers.filter(l=>l.k==='part').length%SPOTS.length],l={k:'part',id,x,y,s:1,r:word?0:x<400?-.14:x>600?.14:0};const [w,h]=sizeOf(l);l.s=+(word?Math.min(620/w,250/h):270/Math.max(w,h)).toFixed(3);design.layers.push(l);selected=design.layers.length-1;});};
   const swatch=(paint,shape='square')=>{const c=document.createElement('canvas');c.width=c.height=124;const x=c.getContext('2d');x.scale(.112,.112);x.translate(54,54);paint(x);return c;};
   const pick=(c,name,on,go,cls)=>{const b=cell(name,on,go,cls);b.prepend(c);return b;},pic=c=>{const i=el('img');i.alt='';i.src=small(c);return i;},head=t=>el('h3','',t);
-  // もようの 大きさ・チョコの たれる長さの つまみ。うごかしている間は 見本だけ かきなおす
-  function sizer(key,name,from,to){const b=el('label','',`<b>${name}</b><span>${from}</span><input type="range" min="0" max="100" step="1"><span>${to}</span>`),i=b.querySelector('input'),k=Math.log(SIZE.max/SIZE.min);
+  // もようの 大きさ・チョコの たれる長さの つまみ（ボタンの 左に ならぶ）。うごかしている間は 見本だけ かきなおす
+  function sizer(key,name){const b=el('label','sizer',`<b>${name}</b><input type="range" min="0" max="100" step="1">`),i=b.querySelector('input'),k=Math.log(SIZE.max/SIZE.min);
     i.value=Math.round(Math.log(fit(design.bg[key])/SIZE.min)/k*100);let on=false;i.oninput=()=>{if(!on){on=true;remember();}design.bg[key]=+(SIZE.min*Math.exp(i.value/100*k)).toFixed(3);draw();};i.onchange=()=>{on=false;keep({draft:design});};return b;}
-  function sizers(){const list=[design.bg.pattern!=='plain'&&sizer('size','もようの 大きさ','こまかい','おおきい'),design.bg.drip&&sizer('drip','チョコの 長さ','みじかい','ながい')].filter(Boolean);if(!list.length)return [];const b=el('div','sizer'+(list.length>1?' both':''));b.append(...list);return [b];}
+  function sizers(){const box=$('.tools');box.querySelectorAll('.sizer').forEach(b=>b.remove());if(tabA==='back'&&design.shape!=='sticker')box.prepend(...[design.bg.pattern!=='plain'&&sizer('size','もようの大きさ'),design.bg.drip&&sizer('drip','チョコの長さ')].filter(Boolean));}
   const backSwatch=bg=>swatch(x=>{x.save();outline(x,'square');x.clip();if(design.bg.color==='none'){x.fillStyle='#fff';x.fillRect(0,0,W,W);}drawBack(x,{color:design.bg.color,...bg});x.restore();});
-  const barHeight=()=>A.querySelector('.sizer')?.offsetHeight??0;
-  function fillA(){const bar=barHeight();
+  function fillA(){sizers();
     tabs(A.querySelector('.tabs'),[['piyo','ピヨ'],['part','チョコ'],['word','ことば'],['back','もよう'],['shape','かたち']],tabA,id=>{tabA=id;fillA();A.querySelector('.tray').scrollTop=0;});
     const tray=A.querySelector('.tray'),y=tray.scrollTop,marker=design.shape!=='sticker';let list=[];
     if(tabA==='piyo'){list=photos.map(p=>{const l={k:'piyo',...p},c=picOf(l);return c?pick(pic(c),poseOf(p.p).name,undefined,()=>{if(full())return;sfx('piyo',1.1);change(()=>{const n=design.layers.filter(q=>q.k==='piyo').length;addPiyo(p);if(n){const q=design.layers.at(-1);q.s=+(q.s*.72).toFixed(3);q.x+=n%2?170:-170;}});}):null;}).filter(Boolean);list.push(cell('<i>＋</i>また とる',undefined,()=>{sfx('tap');go('shoot');}));}
     if(tabA==='part')list=PARTS.map(p=>pick(pic(picOf({k:'part',id:p.id})),p.name,undefined,()=>addPart(p.id)));
     if(tabA==='word')list=WORDS.map(p=>pick(pic(picOf({k:'part',id:p.id})),'',undefined,()=>addPart(p.id,true),'word'));list.forEach((b,i)=>{if(tabA==='word')b.setAttribute('aria-label',WORDS[i].name);});
-    if(tabA==='back')list=marker?[...sizers(),head('いろ'),...COLORS.map(c=>pick(swatch(x=>{x.save();outline(x,'square');x.clip();if(!c.hex){x.fillStyle='#fff';x.fillRect(0,0,W,W);x.fillStyle='#e9d5d8';for(let i=0;i<8;i++)for(let j=0;j<8;j++)if((i+j)%2)x.fillRect(i*125,j*125,125,125);}else drawBack(x,{color:c.id,pattern:'plain'});x.restore();}),c.name,design.bg.color===c.id,()=>{sfx('tap');change(()=>{design.bg.color=c.id;});})),head('もよう'),...PATTERNS.map(p=>pick(backSwatch({pattern:p.id,size:2}),p.name,design.bg.pattern===p.id,()=>{sfx('tap');change(()=>{design.bg.pattern=p.id;});})),head('チョコがけ（もようの 上に かけられるよ）'),...[{id:'',name:'かけない'},...SAUCES].map(c=>{const now=design.bg.drip?design.bg.sauce:'';return pick(backSwatch({pattern:design.bg.pattern,size:2,drip:c.id?2.4:0,sauce:c.id}),c.name,now===c.id,()=>{sfx('tap');if(now!==c.id)change(()=>{if(c.id){design.bg.drip||=1;design.bg.sauce=c.id;}else design.bg.drip=0;});});})]:[el('p','','ステッカーは のせた物の 形で きりぬくよ。<br>もようは マーカーの 時に えらべます。')];
+    if(tabA==='back')list=marker?[head('いろ'),...COLORS.map(c=>pick(swatch(x=>{x.save();outline(x,'square');x.clip();if(!c.hex){x.fillStyle='#fff';x.fillRect(0,0,W,W);x.fillStyle='#e9d5d8';for(let i=0;i<8;i++)for(let j=0;j<8;j++)if((i+j)%2)x.fillRect(i*125,j*125,125,125);}else drawBack(x,{color:c.id,pattern:'plain'});x.restore();}),c.name,design.bg.color===c.id,()=>{sfx('tap');change(()=>{design.bg.color=c.id;});})),head('もよう'),...PATTERNS.map(p=>pick(backSwatch({pattern:p.id,size:2}),p.name,design.bg.pattern===p.id,()=>{sfx('tap');change(()=>{design.bg.pattern=p.id;});})),head('チョコがけ（もようの 上に かけられるよ）'),...[{id:'',name:'かけない'},...SAUCES].map(c=>{const now=design.bg.drip?design.bg.sauce:'';return pick(backSwatch({pattern:design.bg.pattern,size:2,drip:c.id?2.4:0,sauce:c.id}),c.name,now===c.id,()=>{sfx('tap');if(now!==c.id)change(()=>{if(c.id){design.bg.drip||=1;design.bg.sauce=c.id;}else design.bg.drip=0;});});})]:[el('p','','ステッカーは のせた物の 形で きりぬくよ。<br>もようは マーカーの 時に えらべます。')];
     if(tabA==='shape')list=SHAPES.map(s=>pick(swatch(x=>{x.translate(120,150);x.scale(.76,.76);drawGoods(x,{shape:s.id,bg:{color:'milk',pattern:'plain'},layers:[{k:'part',id:'heart',x:W/2,y:W/2,s:s.id==='sticker'?2.6:1.9,r:0}]});}),s.name,design.shape===s.id,()=>{sfx('tap');change(()=>{design.shape=s.id;});}));
-    tray.replaceChildren(...list);tray.scrollTop=y&&y+barHeight()-bar; // つまみが ふえても おした所が うごかない
+    tray.replaceChildren(...list);tray.scrollTop=y;
   }
+
+  /* ---- うごかしかたの お手本: 本物を うごかして 見せる。おわったら もとの まま ---- */
+  let stopGuide=null;
+  function guide(){
+    if(stopGuide||!design.layers.length)return;if(!design.layers[selected])selected=Math.max(0,design.layers.findIndex(l=>l.k==='piyo'));tools();tip.classList.remove('on');
+    const l=design.layers[selected],before=document.activeElement,box=el('div','svg-guide',`<i class="dot"></i><i class="dot"></i><svg class="hand" viewBox="0 0 48 60"><path d="M17 6a5 5 0 0 1 10 0v19l12 3.500c4 1.200 6 4 5.500 8L43 49c-.6 5-4 8-9 8H24c-4 0-6.500-1.500-9-5L5 38c-3-4.500 2-8.500 6-5.500l6 5z"/></svg><div class="say" role="status"><b></b><div class="pips"><i></i><i></i><i></i></div><button>わかった！</button></div>`);
+    app.append(box);const dots=box.querySelectorAll('.dot'),hand=box.querySelector('.hand'),say=box.querySelector('.say b'),pips=box.querySelectorAll('.pips i'),wave=t=>Math.sin(t*Math.PI*2),ease=t=>t<0?0:t>1?1:t*t*(3-2*t);
+    const TIME=3400,WORDS3=['ゆびで さわって うごかしてね','やじるしを ひっぱると<br>大きさと 向きが かわるよ','2本の ゆびで ひろげたり<br>まわしたりも できるよ'];
+    let from=0,raf,no=-1;const end=()=>{cancelAnimationFrame(raf);stopGuide=null;ghost=null;box.remove();removeEventListener('keydown',key,true);keep({guide:1});draw();before?.focus?.({preventScroll:true});};
+    const key=e=>{if(e.key==='Tab')return;e.preventDefault();e.stopPropagation();end();};stopGuide=end;addEventListener('keydown',key,true);box.onclick=()=>{sfx('tap');end();};
+    const show=(t)=>{raf=requestAnimationFrame(show);if(!from)from=t;const at=Math.floor((t-from)/TIME);if(at>2){end();return;}const u=(t-from)%TIME/TIME,on=ease(u/.12)*ease((1-u)/.1),m=ease((u-.12)/.1)*ease((.92-u)/.1),v=limit((u-.12)/.8,0,1);
+      if(at!==no){no=at;say.innerHTML=WORDS3[at];pips.forEach((p,i)=>p.classList.toggle('on',i===at));}
+      ghost={...l};if(at===0){ghost.x=l.x+wave(v)*150*m;ghost.y=l.y+Math.sin(v*Math.PI*4)*45*m;}else{ghost.s=limit(l.s*(1-.24*m*Math.sin(v*Math.PI)),.15,2.4);ghost.r=l.r+wave(v)*.32*m;}draw();
+      const s=view.getBoundingClientRect(),o=app.getBoundingClientRect(),X=s.left-o.left+left+ghost.x*scale,Y=s.top-o.top+top+ghost.y*scale,put=(e,x,y,show=1)=>{e.style.transform=`translate(${x}px,${y}px)`;e.style.opacity=on*show;};
+      let x=X,y=Y;if(at===1){const q=turn.getBoundingClientRect();x=q.left+q.width/2-o.left;y=q.top+q.height/2-o.top;}
+      if(at===2){const [w,h]=sizeOf(l),d=Math.min(w,h)*ghost.s*scale*.4,a=ghost.r-.7;x=X+Math.cos(a)*d;y=Y+Math.sin(a)*d;put(dots[1],X*2-x,Y*2-y);}else put(dots[1],0,0,0);put(dots[0],x,y);put(hand,x,y,at===2?0:1);};
+    raf=requestAnimationFrame(show);
+  }
+  $('.help').onclick=()=>{sfx('tap');if(!design.layers.length){toast('さきに ピヨを のせてね');return;}guide();};
 
   /* ---- できあがり・作品 ---- */
   // 見本の絵: マーカーは かさの 持ち手に ぶらさげる
@@ -144,7 +166,7 @@ export default async function(){
     for(const w of list){await develop(needed(w.design));const b=el('div','w'),c=document.createElement('canvas');present(c,w.design,false);b.append(c);for(const [t,f] of [['みる・保存',()=>{q.close();finish(w.design);}],['なおす',()=>{q.close();design=copy(w.design);design.bg=backOf(design.bg);workId=w.id;past=[];selected=-1;keep({draft:design,workId});go('arrange');}]]){const e=el('button','',t);e.onclick=()=>{sfx('tap');f();};b.append(e);}q.querySelector('.list')?.append(b);}};
 
   /* ---- 行き来 ---- */
-  function go(s){step=s;tip.classList.remove('on');S.hidden=s!=='shoot';A.hidden=s!=='arrange';app.querySelectorAll('.steps button').forEach(b=>b.setAttribute('aria-selected',b.dataset.s===s));if(s==='shoot'){studio.size();fillS();}else{if(!design.layers.length&&photos.length)addPiyo(photos[0]);tabA=design.layers.some(l=>l.k==='part')?tabA:photos.length?'part':'piyo';selected=design.layers.length===1?-1:selected;show();}}
+  function go(s){step=s;tip.classList.remove('on');S.hidden=s!=='shoot';A.hidden=s!=='arrange';app.querySelectorAll('.steps button').forEach(b=>b.setAttribute('aria-selected',b.dataset.s===s));if(s==='shoot'){studio.size();fillS();}else{if(!design.layers.length&&photos.length)addPiyo(photos[0]);tabA=design.layers.some(l=>l.k==='part')?tabA:photos.length?'part':'piyo';selected=design.layers.length===1?-1:selected;show();if(!data().guide&&design.layers.length)requestAnimationFrame(guide);}}
   app.querySelectorAll('.steps button').forEach(b=>b.onclick=()=>{sfx('tap');go(b.dataset.s);});$('.next').onclick=()=>{sfx('tap');if(!photos.length&&!design.layers.length){toast('さきに ピヨを 1まい とってね');return;}go('arrange');};
   $('.back').onclick=()=>{sfx('tap');location.href=query.get('back')==='castle'?'./?play=castle&in&at=shop':'./';};
   await document.fonts?.ready;studio.size();studio.frame(1);await develop([...photos.map(p=>({k:'piyo',...p})),...needed(design)].slice(0,PHOTOS+MAX));go('shoot');

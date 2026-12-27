@@ -33,21 +33,27 @@
 #sv .tray{height:clamp(150px,25vh,220px);overflow:auto;background:#fff;padding:10px 10px calc(14px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;align-content:start;overscroll-behavior:contain}
 #sv .tray h3{grid-column:1/-1;margin:2px 4px -2px;font-size:12px}
 #sv .tray p{grid-column:1/-1;margin:6px;font-size:14px;line-height:1.7;text-align:center}
-#sv .sizer{grid-column:1/-1;position:sticky;top:-10px;z-index:3;margin:-10px -10px 0;padding:8px 14px;background:#fff;box-shadow:0 3px 6px #7a2a3a1f;display:grid;gap:14px;font-size:12px}#sv .sizer.both{grid-template-columns:1fr 1fr}#sv .sizer label{display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:10px;min-width:0}#sv .sizer.both span{display:none}
-#sv .sizer b,#sv .sizer.both input{grid-column:1/-1}#sv .sizer input{width:100%;height:38px;margin:0;accent-color:var(--rose);touch-action:pan-y}
 #sv .cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-height:98px;border-radius:16px;background:#ffeef0;padding:6px 4px;font-size:11px;line-height:1.25;text-align:center}
 #sv .cell img,#sv .cell canvas{width:62px;height:58px;min-height:0;flex:0 1 58px;object-fit:contain;border-radius:12px}#sv .cell img.ph{object-fit:cover}
 #sv .cell i{flex:1;display:grid;place-items:center;font-style:normal;font-size:13px}
 #sv .cell[aria-pressed=true]{background:#ffd3dc;box-shadow:inset 0 0 0 3px var(--rose)}
 #sv .cell.no img{filter:brightness(.35) saturate(.2);opacity:.3}
 #sv .cell.word img{width:76px;height:44px}#sv .cell.flat{min-height:48px;justify-content:center;font-size:13px}
-#sv .tools{display:flex;gap:4px;padding:8px 8px;background:#fff}
-#sv .tools button{flex:1;min-height:42px;border-radius:14px;background:#ffe3e7;font-size:11px;line-height:1.45;padding:0;white-space:nowrap}#sv .tools button:disabled{opacity:.4}
+#sv .tools{display:flex;gap:6px;padding:8px 10px;background:#fff}
+#sv .sizer{flex:2;min-width:0;height:44px;font-size:11px;font-weight:700;white-space:nowrap;display:flex;flex-direction:column;padding:0 3px}#sv .sizer input{width:100%;height:30px;margin:0;accent-color:var(--rose);touch-action:pan-y}
+#sv .tools button{flex:1;min-height:42px;border-radius:14px;background:#ffe3e7;font-size:12px;line-height:1.35;padding:0;white-space:nowrap}#sv .tools br{display:none}#sv .sizer~button{flex:0 0 50px;font-size:11px}#sv .sizer~button br{display:inline}#sv .tools button:disabled{opacity:.4}
 #sv .frame{position:absolute;border:2.5px dashed var(--rose);border-radius:12px;pointer-events:none}
-#sv .turn{position:absolute;right:-22px;bottom:-22px;width:40px;height:40px;border-radius:50%;background:var(--rose);color:#fff;pointer-events:auto;touch-action:none;display:grid;place-items:center;padding:0;box-shadow:0 2px 6px #7a2a3a66}
+#sv .turn{position:absolute;width:44px;height:44px;border-radius:50%;background:var(--rose);color:#fff;pointer-events:auto;touch-action:none;display:grid;place-items:center;padding:0;box-shadow:0 2px 6px #7a2a3a66}
 #sv .turn svg{width:22px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 #sv .done{position:absolute;right:12px;top:10px;min-height:46px;border-radius:23px;padding:0 18px;background:var(--rose);color:#fff;box-shadow:0 4px 0 #8f2440;font-size:15px}
 #sv .undo{position:absolute;left:12px;top:10px;min-height:44px;border-radius:22px;padding:0 14px;background:#fff;box-shadow:0 3px 0 #e7bcc2;font-size:13px}#sv .undo:disabled{opacity:.45}
+#sv .help{position:absolute;left:12px;bottom:10px;width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:0 3px 0 #e7bcc2;font-size:17px;padding:0}
+#sv .svg-guide{position:absolute;inset:0;z-index:20;touch-action:none}#sv .svg-guide>.dot,#sv .hand{position:absolute;left:0;top:0;opacity:0;pointer-events:none}
+#sv .dot{width:54px;height:54px;margin:-27px;border-radius:50%;background:#fff9;border:4px solid var(--rose);box-shadow:0 0 0 6px #fff7}
+#sv .hand{width:62px;margin:-4px 0 0 -28px;fill:#fff;stroke:var(--choco);stroke-width:2.6;stroke-linejoin:round;filter:drop-shadow(0 4px 5px #7a2a3a66)}
+#sv .say{position:absolute;right:0;bottom:0;width:100%;height:calc(clamp(150px,25vh,220px) + 102px);background:var(--cream);border-radius:26px 26px 0 0;box-shadow:0 -4px 14px #7a2a3a33;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;font-size:18px;line-height:1.55;padding:10px}
+#sv .say b{min-height:3.1em;display:grid;place-items:center}#sv .say button{min-height:48px;border-radius:24px;padding:0 30px;background:var(--rose);color:#fff;box-shadow:0 4px 0 #8f2440;font-size:16px}
+#sv .pips{display:flex;gap:8px}#sv .pips i{width:9px;height:9px;border-radius:50%;background:#ecc3ca}#sv .pips i.on{background:var(--rose)}
 .svt{position:fixed;left:50%;top:calc(74px + env(safe-area-inset-top));transform:translate(-50%,-12px);background:#4a2114;color:#fff;border-radius:22px;padding:11px 18px;font-size:14px;font-weight:700;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:calc(100% - 40px);width:max-content;text-align:center;white-space:pre-line;margin:0;border:0;inset-inline-end:auto}
 .svt.on{opacity:1;transform:translate(-50%,0)}
 .svd{border:0;border-radius:28px;background:var(--cream);color:var(--choco);width:min(430px,calc(100% - 24px));max-height:calc(100% - 24px);padding:16px 18px 18px;overflow:auto;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
@@ -59,7 +65,7 @@
 .svd .soon{background:#fff;border-radius:18px;padding:10px 12px;margin-top:12px;font-size:12.5px;line-height:1.6}
 .svd .list{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.svd .w{background:#fff;border-radius:18px;padding:8px}.svd .w canvas{width:100%}.svd .w button{min-height:44px;border-radius:16px;background:#ffe3e7;width:100%;margin-top:6px;font-size:13px}
 @media(orientation:landscape) and (max-height:560px){
-  #sv header{padding:6px 12px 5px}#sv main{flex-direction:row}#sv main>.stage{flex:1.1}#sv .pane{flex:1;min-width:0;display:flex;flex-direction:column}#sv .tray{height:auto;flex:1;min-height:0}
+  #sv header{padding:6px 12px 5px}#sv main{flex-direction:row}#sv main>.stage{flex:1.1}#sv .pane{flex:1;min-width:0;display:flex;flex-direction:column}#sv .tray{height:auto;flex:1;min-height:0}#sv .say{width:47.62%;height:calc(100% - 55px);border-radius:26px 0 0 0}
   #sv .shut{margin-top:0;width:56px;height:56px;border-width:4px!important}#sv .bar{padding:9px 14px}.svd canvas.cv{max-height:52vh}
 }
 @media(prefers-reduced-motion:reduce){#sv .flash.on{animation:none}}
