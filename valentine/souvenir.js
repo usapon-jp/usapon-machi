@@ -39,13 +39,13 @@ export default async function(){
   let tabS='clothes';const apply=()=>studio.set({clothes:look.c,head:look.h},look.p);apply();
   const cell=(html,on,go,cls='')=>{const b=el('button','cell '+cls,html);if(on!==undefined)b.setAttribute('aria-pressed',!!on);b.onclick=go;return b;};
   const tabs=(box,list,now,go)=>box.replaceChildren(...list.map(([id,name])=>{const b=el('button','',name);b.setAttribute('role','tab');b.setAttribute('aria-selected',id===now);b.onclick=()=>{sfx('tap');go(id);};return b;}));
-  const where=id=>id==='tiara'?'お城の 宝物庫の 宝箱に はいってるよ':(LOOKS.find(l=>l.id===id).where??`お城で「${LOOKS.find(l=>l.id===id).theme.pair}」に かつと もらえるよ`);
+  const where=id=>(LOOKS.find(l=>l.id===id).where??`お城で「${LOOKS.find(l=>l.id===id).theme.pair}」に かつと もらえるよ`);
   function fillS(){
     tabs(S.querySelector('.tabs'),[['clothes','お洋服'],['head','ぼうし'],['pose','ポーズ']],tabS,id=>{tabS=id;fillS();S.querySelector('.tray').scrollTop=0;});
     const tray=S.querySelector('.tray'),y=tray.scrollTop,wear=(key,id,img,name)=>{const ok=has(id);return cell(`${img?`<img class="ph" src="./assets/wear/${img}.jpg" alt="">`:'<i>なし</i>'}${ok?name:'？'}`,look[key]===id,()=>{if(!ok){sfx('miss');toast(where(id));return;}sfx('pop');look[key]=id;apply();fillS();},ok?'':'no');};
     const sort=l=>[...l].sort((a,b)=>has(b.id)-has(a.id));
     tray.replaceChildren(...(tabS==='clothes'?[wear('c',null,'','なにも きない'),...sort(LOOKS).map(l=>wear('c',l.id,l.id,l.name))]:
-      tabS==='head'?[wear('h',null,'','かぶらない'),...sort([{id:'tiara'},...LOOKS]).map(l=>wear('h',l.id,l.id+'-head',l.id==='tiara'?'ハートの ティアラ':HEAD_NAME[l.id]))]:
+      tabS==='head'?[wear('h',null,'','かぶらない'),...sort([...(store.get().tiara?[{id:'tiara'}]:[]),...LOOKS]).map(l=>wear('h',l.id,l.id+'-head',l.id==='tiara'?'ハートの ティアラ':HEAD_NAME[l.id]))]:
       POSES.map(p=>{const b=cell(p.name,look.p===p.id,()=>{sfx('piyo',1.1);look.p=p.id;apply();fillS();});b.prepend(posePic(p.id));return b;})));tray.scrollTop=y;
     const last=S.querySelector('.side');last.replaceChildren();if(photos.length){const c=picOf({k:'piyo',...photos[0]});if(c){const i=el('img','last');i.alt='';i.src=small(c);last.append(i);}last.append(` ${photos.length}まい`);}else last.textContent='えらんで パシャッ！';
   }

@@ -99,6 +99,7 @@ const cap=(K,c,r,h,x,y,z,rx=0,rz=0,brim=0,bc=c)=>{const g=new T.SphereGeometry(r
 const topHat=(K,c,band,x,y,z,s,rz)=>{const p=[new T.CylinderGeometry(.27,.27,.03,26),new T.CylinderGeometry(.185,.155,.25,26),new T.TorusGeometry(.265,.018,6,28),new T.CylinderGeometry(.166,.16,.06,26)];p[1].translate(0,.135,0);p[2].rotateX(Math.PI/2);p[3].translate(0,.045,0);K.L(K.at(merge(p.map((g,i)=>tint(g,i===3?band:c))),x,y,z,-.1,0,rz,s));};
 const TOP=.958;
 const HEADS={
+  'cupid-dress'(K){halo(K,.02,TOP+.17,-.02);for(let i=0;i<9;i++){const a=(i-4)*.36,x=Math.sin(a)*.235,z=-.02+Math.cos(a)*.22,y=TOP-.045;if(i%2)K.ball(0xffffff,.03,x,y+.006,z);else K.P(heartGeo(i===4?.07:.05,.5,8),i===4?0xf0506e:0xffa6bb,x,y+.01,z,-.3,a);}},
   'berry-dress'(K){const p=[],R=.238,Hh=.215,cp=new T.SphereGeometry(R,24,12,0,TAU,0,Math.PI/2);cp.scale(1,Hh/R,1);p.push(tint(cp,0xe32a49));const br=new T.TorusGeometry(R*.985,.024,8,28);br.rotateX(Math.PI/2);p.push(tint(br,0xfff1e2));
     for(let i=0;i<30;i++){const a=i*2.4,v=(.3+.6*i/30)*1.57,g=new T.SphereGeometry(.0105,6,5);g.scale(.75,1.15,.75);g.translate(Math.sin(a)*R*Math.sin(v),Hh*Math.cos(v),Math.cos(a)*R*Math.sin(v));p.push(tint(g,0xffe3a0));}
     for(let i=0;i<6;i++){const g=new T.SphereGeometry(1,8,6);g.scale(.075,.013,.032);g.translate(.062,0,0);g.rotateZ(-.4);g.rotateY(i/6*TAU);g.translate(0,Hh+.008,0);p.push(tint(g,0x5fa845));}const st=new T.CylinderGeometry(.013,.018,.075,8);st.translate(0,Hh+.035,0);p.push(tint(st,0x5fa845));
@@ -116,8 +117,21 @@ const HEADS={
     K.B(berryGeo().clone(),.06,T0+.015,.212,Math.PI+.25,0,-.15,.1);K.P(heartGeo(.045,.5,7),0xffc2cf,-.045,T0-.0,.2,-.08,-.3,tilt);K.P(heartGeo(.045,.5,7),0xffc2cf,.15,T0-.01,.165,-.08,.65,tilt);},
   'royal-suit'(K){const g=new T.SphereGeometry(.155,20,10,0,TAU,0,Math.PI/2);g.scale(1,.9,1);K.P(g,0xc42a4c,.03,TOP,-.01,-.1,0,-.12);for(let i=0;i<8;i++){const a=i/8*TAU,s=new T.ConeGeometry(.036,.15,4);K.G(s,.03+Math.sin(a)*.172+.012,TOP+.085-Math.sin(a)*.02,-.015+Math.cos(a)*.172,0,a,0);K.ball(i%2?0xffffff:0xe32642,.019,.042+Math.sin(a)*.172,TOP+.165-Math.sin(a)*.02,-.02+Math.cos(a)*.172);}const b=new T.CylinderGeometry(.18,.172,.055,28,1,true);K.G(b,.03,TOP+.01,-.01,-.1,0,-.12);const f=new T.TorusGeometry(.176,.024,8,28);f.rotateX(Math.PI/2);K.P(f,0xfffaf0,.027,TOP-.02,-.01,-.1,0,-.12);}
 };
+// 天使の はね（k=左右、s=大きさ）。みじかい羽を 3だんに かさねる
+function wing(K,k,s,x,y,z){
+  for(const [n,len,wid,from,to,off,c] of [[6,.4,.075,-.62,.92,0,0xffffff],[5,.27,.068,-.42,.95,.022,0xffeef2],[4,.16,.06,-.2,.95,.042,0xffffff]])for(let i=0;i<n;i++){const u=i/(n-1),a=from+(to-from)*u,l=len*(.72+.28*Math.sin(u*2.4))*s,g=new T.SphereGeometry(1,10,8);g.scale(l*.5,wid*s*.62,.024*s);g.translate(l*.5,0,0);g.rotateZ(a);if(k<0)g.scale(-1,1,1);
+    const q=g.index.array;if(k<0)for(let j=0;j<q.length;j+=3)[q[j],q[j+1]]=[q[j+1],q[j]];g.computeVertexNormals();g.rotateY(k*.24);K.P(g,c,x+k*.03*s,y,z-off*s*-1);}
+  K.ball(0xffffff,.055*s,x+k*.035*s,y+.02*s,z+.01,1,1.2,.8);}
+function halo(K,x,y,z,s=1){const r=new T.TorusGeometry(.155*s,.021*s,12,40);r.rotateX(Math.PI/2);K.G(r,x,y,z,.24,0,-.1);}
+export function treasure(){const K=newKit();wing(K,1,1.9,.05,-.1,0);wing(K,-1,1.9,-.05,-.1,0);halo(K,0,.5,.05,1.5);K.P(heartGeo(.24,.55,14),0xf0506e,0,-.05,.12);return K.build();}
 function decorate(look,H,S){
   const [c1,c2,c3,c4,c5]=look.colors,t=look.theme.id;
+  if(t==='cupid'){ // 雲みたいな ふわふわスカート・天使の はね・ハートの矢
+    skirt(H,{y1:.098,off:0,c:c5,c2:0xffd3de,hem:0xffffff,petal:.03});skirt(H,{y1:.17,off:.014,c:c1,c2:0xfff1f3,hem:c4,petal:.04});skirt(H,{y1:.25,off:.028,c:c3,c2:0xfff4f6,hem:0xffffff,petal:.03});
+    for(let i=0;i<8;i++){const a=(i+.5)/8*TAU,q=hemPoint(a,flare(.2,.034),.2);H[i%2?'G':'P'](...(i%2?[heartGeo(.042,.5,6)]:[heartGeo(.052,.5,6),0xf0708c]),...q,-.4,a);}
+    for(let i=0;i<22;i++){const a=i/22*TAU;H.ball(0xffffff,.03,Math.sin(a)*.302,WAIST,CZ+Math.cos(a)*.287);}
+    wing(S,1,1.55,.06,.41,-.29);wing(S,-1,1.55,-.06,.41,-.29);
+    S.P(heartGeo(.062,.55,10),0xf0506e,0,.418,.318,-.12);const st=new T.CylinderGeometry(.0085,.0085,.25,8);S.G(st,0,.418,.312,0,0,-1.05);S.P(heartGeo(.026,.5,6),0xf0506e,.122,.488,.306,0,0,-1.05);for(const k of [-1,1])S.P(new T.SphereGeometry(1,8,6).scale(.03,.011,.008),0xffffff,-.105+k*.004,.356+k*.012,.318,0,0,.5+k*.35);return;}
   if(t==='chef'){ // エプロンの すそは まえだけ・うしろに 大きなリボン
     skirt(H,{y0:.25,y1:.098,r0:.305,r1:.41,c:c2,c2:0xf27796,hem:0xfffaf2,ruf:11,amp:.05,from:-1.25,to:1.25});for(let i=0;i<5;i++){const a=(i-2)*.46;H.P(heartGeo(.05,.45,FINE<1?2:6),0xfffaf2,Math.sin(a)*.392,.15,CZ+Math.cos(a)*.392*.95,-.45,a);}
     H.bow(c2,0,.24,-.3,.36,.12,Math.PI,0,c3);S.bow(c3,0,.44,.297,.2,-.2,0,0,0xffd27a);S.B(berryGeo().clone(),0,.32,.345,-.1,0,0,.075);

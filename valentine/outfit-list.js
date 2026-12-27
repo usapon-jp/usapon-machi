@@ -13,6 +13,8 @@ export const THEMES=[
 export const LOOKS=THEMES.flatMap(t=>['dress','suit'].map(kind=>({id:t.id+'-'+kind,name:t[kind],theme:t,kind,colors:kind==='dress'?t.d:t.s})));
 // チョコ工房に はじめて 入ると シェフが くれる（勝負では もらえない）
 LOOKS.push({id:'chef-suit',name:'いちごの パティシエ',theme:{id:'chef',name:'パティシエ'},kind:'suit',stage:5,where:'お城の 2階の チョコ工房で\nシェフが くれるよ',colors:[0xfffaf2,0xf58fa8,0xe0375a,0xffe9ee,0xf5bd55]});
+// 宝物庫の 宝箱から
+LOOKS.push({id:'cupid-dress',name:'恋の キューピッド',theme:{id:'cupid',name:'キューピッド'},kind:'dress',where:'お城の 宝物庫の\n宝箱に はいってるよ',colors:[0xfffdf8,0xffb3c6,0xffffff,0xf5bd55,0xffe3ea]});
 export const lookOf=id=>LOOKS.find(l=>l.id===id);
 // ぼうし・かみかざりの 名前
-export const HEAD_NAME={'chef-suit':'コックぼうし','berry-dress':'いちごぼうし','berry-suit':'いちごの シルクハット','choco-dress':'チョコの おおきなリボン','choco-suit':'チョコケーキ ハット','rose-dress':'ばらの かんむり','rose-suit':'ばらの ぼうし','macaron-dress':'マカロンの かみかざり','macaron-suit':'マカロン ベレー','royal-dress':'おひめさまの ティアラ','royal-suit':'おうじさまの かんむり'};
+export const HEAD_NAME={'cupid-dress':'天使の わっか','chef-suit':'コックぼうし','berry-dress':'いちごぼうし','berry-suit':'いちごの シルクハット','choco-dress':'チョコの おおきなリボン','choco-suit':'チョコケーキ ハット','rose-dress':'ばらの かんむり','rose-suit':'ばらの ぼうし','macaron-dress':'マカロンの かみかざり','macaron-suit':'マカロン ベレー','royal-dress':'おひめさまの ティアラ','royal-suit':'おうじさまの かんむり'};

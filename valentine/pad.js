@@ -7,7 +7,7 @@ const PARTS=['nav.village-chips','header','#joystick','#tbtns','#photoBtn','#cam
 const DROP=['#mission-button','#pwa-install','#albumPages','#albumPostcards','#menu-broom-style','#btnWinterReset','#btnEndingReplay'];
 const ICON={
   outfit:'<path d="M8 4.5h8l4.5 13.3c-2.4 1.6-5.1 2.1-8.5 2.1s-6.1-.5-8.5-2.1L8 4.5Zm0 0c.6 2.1 1.9 3.2 4 3.2s3.4-1.1 4-3.2"/>',
-  tiara:'<path d="M4 18h16M4 15 3 7l5 4 4-6 4 6 5-4-1 8z"/>',
+  heart:'<path d="M12 20C5 15 3 11.500 3 8.500 3 5.500 5.200 4 7.300 4 9.500 4 11.200 5.400 12 7.200 12.800 5.400 14.500 4 16.700 4 18.800 4 21 5.500 21 8.500 21 11.500 19 15 12 20z"/>',
   box:'<path d="M3.5 9h17v4h-17zM5 13h14v8H5zM12 9v12M12 9c-1.5-3.5-5.5-4.5-6-2s3.5 2 6 2c2.5 0 6.5.5 6-2s-4.5-1.5-6 2"/>'};
 
 // 村のCSSは #game の中だけに きかせる（:where なので 強さは 変わらない）
