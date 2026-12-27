@@ -1,9 +1,11 @@
 // お土産（アンブレラマーカー・ステッカー）の 絵を かく。たて・よこ 1000 の 紙の上に ならべる。
-//   design = {v:1,shape:'round'|'square'|'sticker',bg:{color,pattern,size,drip},layers:[{k:'piyo',c,h,p,x,y,s,r}|{k:'part',id,x,y,s,r}]}
+//   design = {v:1,shape:'round'|'square'|'sticker',bg:{color,pattern,size,drip,sauce},layers:[{k:'piyo',c,h,p,x,y,s,r}|{k:'part',id,x,y,s,r}]}
 export const W=1000,EDGE=13;
 export const SHAPES=[{id:'round',name:'まるい マーカー',note:'かさの 目じるし'},{id:'square',name:'しかくい マーカー',note:'かさの 目じるし'},{id:'sticker',name:'ステッカー',note:'ぺたっと はれる'}];
 export const COLORS=[['none','とうめい',null],['milk','いちごミルク','#ffd3dd'],['rose','ローズ','#ee6f8e'],['choco','チョコ','#6d3b24'],['cream','クリーム','#fff1da'],['mint','ミント','#c5ecdd'],['lilac','ラベンダー','#dccdf7'],['lemon','レモン','#ffe58f']].map(([id,name,hex])=>({id,name,hex}));
 export const PATTERNS=[['plain','むじ'],['dot','みずたま'],['heart','ハート'],['stripe','しましま'],['check','チェック']].map(([id,name])=>({id,name}));
+// もようの 上に かける チョコの 色（もとの 色・つや）
+export const SAUCES=[['milk','ミルクチョコ','#94583a','#bd8463'],['berry','いちごチョコ','#ff9dba','#ffd3df'],['white','ホワイトチョコ','#fff8ea','#ffffff'],['matcha','まっちゃチョコ','#a9c47c','#d3e4b0']].map(([id,name,...ink])=>({id,name,ink}));
 export const PARTS=[['heart','ハートチョコ'],['berry','いちごチョコ'],['bar','いたチョコ'],['donut','ドーナツ'],['heart-pink','いちごハート'],['truffle','トリュフ'],['cupcake','カップケーキ'],['macaron','マカロン'],['macaron-mint','ふたつの マカロン'],['gift','プレゼント'],['candy','キャンディ'],['ribbon','リボン'],['goldheart','金の ハート']].map(([id,name])=>({id,name}));
 export const WORDS=[['w-happy','Happy Valentine'],['w-suki','だいすき'],['w-thanks','ありがとう'],['w-piyo','ぴよっ'],['w-choco','CHOCO 2027'],['w-usapon','うさぽん村']].map(([id,name])=>({id,name}));
 export const pics=new Map(); // うけつけ（server/picture.js）は ここへ PNG を 入れる
@@ -25,7 +27,7 @@ const heart=(x,cx,cy,s)=>{x.moveTo(cx,cy+s*.9);x.bezierCurveTo(cx-s*1.7,cy-s*.2,
 export const SIZE={min:.4,max:2.4};
 export const fit=v=>Math.min(SIZE.max,Math.max(SIZE.min,+v||1));
 // まえは チョコがけも もようの 1つだった。その ころの 作品を いまの 形に なおす
-export const backOf=bg=>bg.pattern==='drip'?{...bg,pattern:'plain',size:1,drip:bg.size??1}:bg;
+export const backOf=raw=>{const bg=raw.pattern==='drip'?{...raw,pattern:'plain',size:1,drip:raw.size??1}:raw;return bg.drip&&!bg.sauce?{...bg,sauce:bg.color==='choco'?'berry':'milk'}:bg;};
 export function drawBack(x,raw,shape='square'){
   const bg=backOf(raw),{color,pattern}=bg,z=fit(bg.size),hex=COLORS.find(c=>c.id===color)?.hex;if(hex){x.fillStyle=hex;x.fillRect(-60,-60,W+120,W+120);}
   const dark=['choco','rose'].includes(color),ink=hex?dark?'rgba(255,255,255,.26)':color==='cream'?'rgba(240,140,160,.3)':'rgba(255,255,255,.62)':'rgba(244,138,164,.5)';
@@ -36,7 +38,7 @@ export function drawBack(x,raw,shape='square'){
   if(pattern==='stripe'){const n=span(124)*2;for(let i=-n;i<=n;i++){const u=i*124-31;x.moveTo(u-R/2,-R);x.lineTo(u+62-R/2,-R);x.lineTo(u+62+R/2,R);x.lineTo(u+R/2,R);x.closePath();}}
   if(pattern==='check'){const n=span(142);for(let i=-n;i<=n;i++)x.rect(i*142-35.5,-R,71,R*2);x.fill();x.beginPath();for(let i=-n;i<=n;i++)x.rect(-R,i*142-35.5,R*2,71);}
   x.fill();x.restore();
-  if(bg.drip)drip(x,color==='choco'?['#ffa9c0','#ffd3df']:['#94583a','#bd8463'],fit(bg.drip),shape);
+  if(bg.drip)drip(x,(SAUCES.find(s=>s.id===bg.sauce)??SAUCES[0]).ink,fit(bg.drip),shape);
 }
 // ぽてっ とした チョコがけ（アイシングのような まるい波）。まるい板では ふちの 丸みに そって かかり、しずくは ま下へ たれる
 const LONG=[.7,1,.72,.95,.68,.9],DROPS=[[168,62,34],[326,66,62],[494,60,36],[660,68,74],[832,60,40]]; // まるい板の しずく: よこの 場所・ふとさ・長さ
