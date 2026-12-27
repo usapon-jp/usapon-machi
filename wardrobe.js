@@ -8,7 +8,7 @@
        mount:'skin'（ふつう）… ピヨ（assets/piyo.glb）の骨にスキンした布。ケープと同じつけ方
        mount:'head'          … ピヨの座標で作った かたい小物を 頭の骨につける（帽子と同じつけ方）
        mount:'neck'          … 同じく 体（Spine）の骨につける（マフラー）
-     icon は画面の絵（cape/scarf/antlers/hood/lop、なければ cape）。hat:true なら いつものサンタ帽もかぶる。tint は布の色をぬりかえる（{材料の名前: 色}）。
+     icon は画面の絵（cape/scarf/antlers/hood/lop、なければ cape）。hat:true なら いつものサンタ帽もかぶる。parts に file のかわりに make があれば その関数で形を作る。tint は布の色をぬりかえる（{材料の名前: 色}）。
      お正月の村では、あかいマフラーに サンタ帽を あわせない。
    - temp:true は 仮の服（いまは なし）。 */
 
@@ -31,6 +31,9 @@ export const LOOKS=[
   {id:'tailor-lop-hood',name:'たれみみフード',price:14,hat:false,icon:'lop',swatch:'#ecd3b8',
     parts:[{file:'tailor/lop-hood.glb',mount:'head'}]}
 ];
+// 店員さんと おそろいの 梅かざり。お正月の 仕立て屋さんだけで 売る（形は shogatsu/tailor-room.js）
+if(NEW_YEAR)LOOKS.push({id:'tailor-ume',name:'おそろいの うめかざり',price:5,hat:false,icon:'antlers',swatch:'#c93b36',
+  parts:[{make:async()=>(await import('./shogatsu/tailor-room.js')).pairedFlower(),mount:'head'}]});
 // お正月の 大吉の ごほうび（shogatsu/）。お正月の村でだけ ならぶ
 if(NEW_YEAR)LOOKS.push(
   {id:'ny-haregi',name:'はれぎケープ',newyear:true,hat:false,swatch:'#c8343f',parts:[{file:'newyear/haregi-cape.glb'}]},
@@ -42,7 +45,7 @@ if(NEW_YEAR)LOOKS.push(
     parts:[{file:'newyear/ume.glb',mount:'head'}]});
 export const lookById=id=>LOOKS.find(look=>look.id===id);
 // トナカイの服（christmas）は お正月には 売らない。もう持っている人は そのまま きられる
-export const tailorLooks=()=>LOOKS.filter(look=>look.price!==undefined&&!(NEW_YEAR&&look.christmas));
+export const tailorLooks=()=>LOOKS.filter(look=>look.price!==undefined&&!(NEW_YEAR&&look.christmas)).sort((a,b)=>a.price-b.price);
 
 const seasonOwns=key=>!!window.VillageSeasons?.owns?.(key);
 function bought(){

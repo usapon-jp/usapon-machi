@@ -324,8 +324,8 @@ export function createSantaOutfit(body){
     if(!definition)throw new Error(`Unknown look ${key}`);
     const loaded={objects:[],pop:[],rigid:[]};
     for(const part of definition.parts){
-      const url=new URL(`./assets/piyo-outfit/${part.file}`,import.meta.url);
-      const {scene}=await loader.loadAsync(url.href);
+      const scene=part.make?await part.make():
+        (await loader.loadAsync(new URL(`./assets/piyo-outfit/${part.file}`,import.meta.url).href)).scene;
       tint(scene,definition.tint);
       if(part.mount==='head'||part.mount==='neck'){
         // A scarf turns with the body (Spine), not with the head.

@@ -18,6 +18,12 @@ export function hairFlower(){
   for(const [x,n] of [[.10,3],[.19,4]])for(let i=0;i<n;i++)k.add(DOT,i%2?WHITE:GOLD,x,-.25-i*.055,-.02,{sx:.026,sy:.026,sz:.026});
   const mesh=k.build();mesh.name='Plum hair ornament';return mesh;
 }
+// 仕立て屋さんで買える おそろいの 梅かざり（ピヨの座標。頭の骨につける）
+export function pairedFlower(){
+  const flower=hairFlower(),holder=new T.Group();
+  flower.position.set(.215,.895,.215);flower.rotation.set(-.42,.60,.12);flower.scale.setScalar(.64);
+  holder.add(flower);return holder;
+}
 // 麻の葉もよう（扉と 反物）
 export function hempLeaf(g,n){
   g.fillStyle='#a8323a';g.fillRect(0,0,n,n);
