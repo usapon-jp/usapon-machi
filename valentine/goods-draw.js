@@ -1,9 +1,9 @@
 // お土産（アンブレラマーカー・ステッカー）の 絵を かく。たて・よこ 1000 の 紙の上に ならべる。
-//   design = {v:1,shape:'round'|'square'|'sticker',bg:{color,pattern,size},layers:[{k:'piyo',c,h,p,x,y,s,r}|{k:'part',id,x,y,s,r}]}
+//   design = {v:1,shape:'round'|'square'|'sticker',bg:{color,pattern,size,drip},layers:[{k:'piyo',c,h,p,x,y,s,r}|{k:'part',id,x,y,s,r}]}
 export const W=1000,EDGE=13;
 export const SHAPES=[{id:'round',name:'まるい マーカー',note:'かさの 目じるし'},{id:'square',name:'しかくい マーカー',note:'かさの 目じるし'},{id:'sticker',name:'ステッカー',note:'ぺたっと はれる'}];
 export const COLORS=[['none','とうめい',null],['milk','いちごミルク','#ffd3dd'],['rose','ローズ','#ee6f8e'],['choco','チョコ','#6d3b24'],['cream','クリーム','#fff1da'],['mint','ミント','#c5ecdd'],['lilac','ラベンダー','#dccdf7'],['lemon','レモン','#ffe58f']].map(([id,name,hex])=>({id,name,hex}));
-export const PATTERNS=[['plain','むじ'],['dot','みずたま'],['heart','ハート'],['stripe','しましま'],['check','チェック'],['drip','チョコがけ']].map(([id,name])=>({id,name}));
+export const PATTERNS=[['plain','むじ'],['dot','みずたま'],['heart','ハート'],['stripe','しましま'],['check','チェック']].map(([id,name])=>({id,name}));
 export const PARTS=[['heart','ハートチョコ'],['berry','いちごチョコ'],['bar','いたチョコ'],['donut','ドーナツ'],['heart-pink','いちごハート'],['truffle','トリュフ'],['cupcake','カップケーキ'],['macaron','マカロン'],['macaron-mint','ふたつの マカロン'],['gift','プレゼント'],['candy','キャンディ'],['ribbon','リボン'],['goldheart','金の ハート']].map(([id,name])=>({id,name}));
 export const WORDS=[['w-happy','Happy Valentine'],['w-suki','だいすき'],['w-thanks','ありがとう'],['w-piyo','ぴよっ'],['w-choco','CHOCO 2027'],['w-usapon','うさぽん村']].map(([id,name])=>({id,name}));
 export const pics=new Map(); // うけつけ（server/picture.js）は ここへ PNG を 入れる
@@ -21,13 +21,14 @@ export const sizeOf=l=>{const c=picOf(l),b=BASE(l);return c?[c.width*b,c.height*
 export function drawLayer(x,l){const c=picOf(l);if(!c)return;const [w,h]=sizeOf(l);x.save();x.translate(l.x,l.y);x.rotate(l.r);x.scale(l.s,l.s);x.imageSmoothingQuality='high';x.drawImage(c,-w/2,-h/2,w,h);x.restore();}
 export const outline=(x,shape,g=0)=>{x.beginPath();if(shape==='round')x.arc(W/2,W/2,W/2+g,0,Math.PI*2);else x.roundRect(-g,-g,W+g*2,W+g*2,110+g);};
 const heart=(x,cx,cy,s)=>{x.moveTo(cx,cy+s*.9);x.bezierCurveTo(cx-s*1.7,cy-s*.2,cx-s*.8,cy-s*1.3,cx,cy-s*.45);x.bezierCurveTo(cx+s*.8,cy-s*1.3,cx+s*1.7,cy-s*.2,cx,cy+s*.9);};
-// もようの 大きさ（1 が ふつう）。チョコがけは たれる長さ
+// もようの 大きさ（1 が ふつう）と、その上に かける チョコの たれる長さ（0 は かけない）
 export const SIZE={min:.4,max:2.4};
-export const sizeOfBack=bg=>Math.min(SIZE.max,Math.max(SIZE.min,+bg.size||1));
-export function drawBack(x,bg,shape='square'){
-  const {color,pattern}=bg,z=sizeOfBack(bg),hex=COLORS.find(c=>c.id===color)?.hex;if(hex){x.fillStyle=hex;x.fillRect(-60,-60,W+120,W+120);}
+export const fit=v=>Math.min(SIZE.max,Math.max(SIZE.min,+v||1));
+// まえは チョコがけも もようの 1つだった。その ころの 作品を いまの 形に なおす
+export const backOf=bg=>bg.pattern==='drip'?{...bg,pattern:'plain',size:1,drip:bg.size??1}:bg;
+export function drawBack(x,raw,shape='square'){
+  const bg=backOf(raw),{color,pattern}=bg,z=fit(bg.size),hex=COLORS.find(c=>c.id===color)?.hex;if(hex){x.fillStyle=hex;x.fillRect(-60,-60,W+120,W+120);}
   const dark=['choco','rose'].includes(color),ink=hex?dark?'rgba(255,255,255,.26)':color==='cream'?'rgba(240,140,160,.3)':'rgba(255,255,255,.62)':'rgba(244,138,164,.5)';
-  if(pattern==='drip'){drip(x,color==='choco'?['#ffa9c0','#ffd3df']:['#94583a','#bd8463'],z,shape);return;}
   // まんなかを もとに 広げたり ちぢめたり。R は まんなかから はしまで
   x.save();x.translate(W/2,W/2);x.scale(z,z);x.fillStyle=ink;x.beginPath();const R=W*.57/z,span=step=>Math.ceil(R/step)+1;
   if(pattern==='dot'){const n=span(100);for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){const cx=i*100+(j%2?50:0),cy=j*100;x.moveTo(cx+19,cy);x.arc(cx,cy,19,0,7);}}
@@ -35,17 +36,21 @@ export function drawBack(x,bg,shape='square'){
   if(pattern==='stripe'){const n=span(124)*2;for(let i=-n;i<=n;i++){const u=i*124-31;x.moveTo(u-R/2,-R);x.lineTo(u+62-R/2,-R);x.lineTo(u+62+R/2,R);x.lineTo(u+R/2,R);x.closePath();}}
   if(pattern==='check'){const n=span(142);for(let i=-n;i<=n;i++)x.rect(i*142-35.5,-R,71,R*2);x.fill();x.beginPath();for(let i=-n;i<=n;i++)x.rect(-R,i*142-35.5,R*2,71);}
   x.fill();x.restore();
+  if(bg.drip)drip(x,color==='choco'?['#ffa9c0','#ffd3df']:['#94583a','#bd8463'],fit(bg.drip),shape);
 }
-// ぽてっ とした チョコがけ（アイシングのような まるい波）。まるい板では ふちに そって、はしは ほそく きえる
+// ぽてっ とした チョコがけ（アイシングのような まるい波）。まるい板では ふちの 丸みに そって かかり、しずくは ま下へ たれる
+const LONG=[.7,1,.72,.95,.68,.9],DROPS=[[168,62,34],[326,66,62],[494,60,36],[660,68,74],[832,60,40]]; // まるい板の しずく: よこの 場所・ふとさ・長さ
 function drip(x,[base,light],z,shape){
-  const round=shape==='round',L=round?[.5,.75,1,.72,.95,.7,1,.6]:[.7,1,.72,.95,.68,.9],n=L.length,k=Math.pow(z,.6),A=1.55; // A: 頂上から 左右への 角度
-  const raw=u=>{const i=Math.min(n-1,Math.max(0,Math.floor(u*n))),f=u*n-i;return L[i]*(1-Math.pow(Math.min(1,Math.abs(f*2-1)),2.6));};
-  const wave=u=>{let s=0;for(let q=-6;q<=6;q++)s+=raw(u+q*.0042);return s/13;}; // 谷も まるく ならす
-  const deep=u=>(round?58:66)+18*k+58*k*wave(u),end=u=>round?Math.sin(Math.PI/2*Math.min(1,Math.max(0,Math.min(u,1-u))/.3)):1;
-  const at=(u,d)=>{if(!round)return [u*W,d];const a=(u*2-1)*A,r=W/2-d;return [W/2+Math.sin(a)*r,W/2-Math.cos(a)*r];};
-  const path=()=>{x.beginPath();for(let i=0;i<=240;i++){const u=i/240;x.lineTo(...at(u,deep(u)*end(u)));}for(let i=24;i>=0;i--)x.lineTo(...at(i/24,-60));x.closePath();};
+  const round=shape==='round',n=LONG.length,k=Math.pow(z,.6),R=525,edge=px=>58+18*k+R-Math.sqrt(R*R-(px-W/2)**2);
+  const raw=round?px=>{const y=edge(px),d=DROPS.find(([c,r])=>Math.abs(px-c)<r);if(!d)return y;const [c,r,l]=d,u=Math.abs(px-c)/r,t=Math.min(1,(1-u)/.72);return y+Math.max(0,edge(c)+l*k-r*.35*u*u-y)*t*t*(3-2*t);}
+    :px=>{const i=Math.min(n-1,Math.max(0,Math.floor(px/W*n))),f=px/W*n-i;return 66+18*k+58*k*LONG[i]*(1-Math.pow(Math.min(1,Math.abs(f*2-1)),2.6));};
+  const low=px=>{let s=0;for(let q=-6;q<=6;q++)s+=raw(Math.min(W,Math.max(0,px+q*(round?2.6:4.2))));return s/13;}; // 谷も まるく ならす
+  const path=()=>{x.beginPath();for(let i=0;i<=240;i++)x.lineTo(i/240*W,low(i/240*W));x.lineTo(W,-60);x.lineTo(0,-60);x.closePath();};
   x.save();x.translate(0,8);x.fillStyle='rgba(120,60,45,.13)';path();x.fill();x.restore();x.fillStyle=base;path();x.fill();
-  x.save();x.lineCap='round';x.lineWidth=13;x.strokeStyle=light;for(let i=0;i<n;i++){if(round&&(i===0||i===n-1))continue;const c=(i+.5)/n;x.beginPath();for(let q=0;q<=10;q++){const u=c-.045+q*.0032;x.lineTo(...at(u,deep(u)*end(u)-30));}x.stroke();}x.restore();
+  const line=at=>{x.beginPath();for(let q=0;q<=10;q++)x.lineTo(...at(q/10));x.stroke();};x.save();x.lineCap='round';x.lineWidth=13;x.strokeStyle=light;
+  if(round)for(const [from,to] of [[-2.2,-1.86],[-1.77,-1.76]])line(t=>{const a=from+(to-from)*t;return [W/2+Math.cos(a)*458,W/2+Math.sin(a)*458];}); // つやは ふちに そって 1本
+  else for(let i=0;i<n;i++)line(t=>{const px=((i+.5)/n-.045+t*.032)*W;return [px,low(px)-30];});
+  x.restore();
 }
 // 印刷する 絵。マーカーは 形で きりぬく
 export function drawPrint(x,d,skip=-1){x.save();if(d.shape!=='sticker'){outline(x,d.shape);x.clip();drawBack(x,d.bg,d.shape);}d.layers.forEach((l,i)=>i===skip||drawLayer(x,l));x.restore();}
