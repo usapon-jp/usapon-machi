@@ -7,7 +7,7 @@ import {kit} from './shrine.js';
 import {plum} from './tailor-room.js';
 
 const RED=0xc93b36,WHITE=0xfffaf0,GOLD=0xe0ad45,TAU=Math.PI*2;
-const DOT=new T.SphereGeometry(1,12,8),PUFF=new T.SphereGeometry(1,14,10);
+const DOT=new T.SphereGeometry(1,12,8),PUFF=new T.SphereGeometry(1,14,10),CURL=new T.IcosahedronGeometry(1,1);
 async function piece(file){
   const {scene}=await new GLTFLoader().loadAsync(new URL(`../assets/piyo-outfit/tailor/${file}.glb`,import.meta.url).href);
   scene.updateMatrixWorld(true);
@@ -17,7 +17,7 @@ async function piece(file){
 }
 const group=(...items)=>{const g=new T.Group();g.add(...items);return g;};
 
-// ひつじの フード: たれみみを とって、もこもこの毛・くるんとした つの・ちいさな耳を つける
+// ひつじの フード: たれみみを とって、こまかい もこもこの毛と ちいさな耳を つける
 export async function sheepHood(){
   const {geometry}=await piece('lop-hood');
   const pos=geometry.attributes.position,index=geometry.index,keep=[],used=new Set();
@@ -28,38 +28,38 @@ export async function sheepHood(){
   }
   geometry.setIndex(keep);
   const cloth=new T.Mesh(geometry,new T.MeshStandardMaterial({color:0xf6eee0,roughness:1,side:T.DoubleSide}));
-  // 毛の もこもこ: 頭のまんなかから 四方へ見て、フードの いちばん外に 玉を おく。顔の前は あける
-  const k=kit(),center=new T.Vector3(0,.68,-.02),points=[...used].filter((_,i)=>i%3===0).map(i=>new T.Vector3().fromBufferAttribute(pos,i).sub(center));
-  const N=150,dir=new T.Vector3();
+  // 毛の もこもこ: 頭のまんなかから 四方へ見て、フードの いちばん外に 小さな玉を 半分うめて おく。顔の前は あける
+  const k=kit(),center=new T.Vector3(0,.68,-.02),points=[...used].filter((_,i)=>i%4===0).map(i=>new T.Vector3().fromBufferAttribute(pos,i).sub(center));
+  const N=820,noise=i=>{const v=Math.sin(i*127.1+11.7)*43758.5453;return v-Math.floor(v)-.5;},dir=new T.Vector3();
+  const curl=(x,y,z,size,i)=>k.add(CURL,i%5?0xfffaf0:0xfaf3e6,x,y,z,{sx:size,sy:size*.95,sz:size,ry:i,rx:i*.7});
   for(let i=0;i<N;i++){
-    const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),a=i*2.39996;dir.set(Math.cos(a)*r,y,Math.sin(a)*r);
-    if(y<-.42||dir.z>.30&&y<.66)continue;
-    let far=0;for(const p of points){const along=p.dot(dir);if(along>far&&p.lengthSq()-along*along<.0025)far=along;}
+    const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),a=i*2.39996;dir.set(Math.cos(a)*r+noise(i)*.10,y+noise(i+.3)*.10,Math.sin(a)*r+noise(i+.6)*.10).normalize();
+    if(y<-.40||dir.z>.36&&y<.62)continue;
+    let far=0;for(const p of points){const along=p.dot(dir);if(along>far&&p.lengthSq()-along*along<.0016)far=along;}
+    // 耳を とった あとの あなは、まるい頭の形で うめる
+    const round=1/Math.hypot(dir.x/.425,dir.y/.355,dir.z/.385);
+    if(Math.abs(dir.x)>.5&&y>-.3&&dir.z<.62)far=Math.max(far,round);
     if(far<.2)continue;
-    const size=.082+.014*Math.sin(i*2.7),at=dir.clone().multiplyScalar(far-.028).add(center);
-    k.add(PUFF,i%4?0xfffaf0:0xf7eddd,at.x,at.y,at.z,{sx:size,sy:size*.94,sz:size});
+    const at=dir.clone().multiplyScalar(far-.020).add(center);
+    curl(at.x,at.y,at.z,.041+.016*noise(i+.8),i);
   }
-  // 顔のまわりの もこもこ
-  for(let i=0;i<19;i++){
-    const a=-.62+(Math.PI+1.24)*i/18,x=Math.cos(a)*.366,y=.672+Math.sin(a)*.258,s=.070+.008*(i%2);
-    k.add(PUFF,i%2?0xfffaf0:0xf9f1e4,x,y,.300-.72*x*x-.10*Math.max(0,Math.sin(a))**4,{sx:s,sy:s*.96,sz:s});
+  // 顔のまわりの ふち: 小さな玉を 2れつ
+  for(const [row,n] of [[0,38],[1,40]])for(let i=0;i<n;i++){
+    const a=-.56+(Math.PI+1.12)*(i+row*.5)/n,x=Math.cos(a)*(.352+row*.034),y=.676+Math.sin(a)*(.246+row*.036);
+    curl(x,y,.312-row*.040-.72*x*x-.10*Math.max(0,Math.sin(a))**4,.038+.003*(i%3),i);
   }
+  for(const side of [-1,1]){k.add(PUFF,0xfffaf0,side*.345,.775,.07,{sx:.062,sy:.17,sz:.19,rz:side*.42});k.add(PUFF,0xfffaf0,side*.385,.60,.08,{sx:.045,sy:.11,sz:.15});}
+  const wool=k.build();
+  // 玉ごとの かげを うすめて、ひとつの ふんわりした 毛に 見せる
+  const at=wool.geometry.attributes.position,n=wool.geometry.attributes.normal,v=new T.Vector3(),o=new T.Vector3();
+  for(let i=0;i<at.count;i++){v.fromBufferAttribute(n,i);o.fromBufferAttribute(at,i).sub(center).normalize();v.lerp(o,.55).normalize();n.setXYZ(i,v.x,v.y,v.z);}
+  // 耳: 横へ ちょこん
+  const e=kit();
   for(const side of [-1,1]){
-    // つの: 外むきに ひとまき半。先へ ほそく
-    const pts=[],turns=1.3;
-    for(let i=0;i<=26;i++){const t=i/26,a=Math.PI*.62-t*turns*TAU,R=.112*(1-t*.62);pts.push(new T.Vector3(side*(.425+t*.030-Math.cos(a)*R*.80),.800+Math.sin(a)*R,.185+t*.055+Math.cos(a)*R*.60));}
-    const curve=new T.CatmullRomCurve3(pts),horn=new T.TubeGeometry(curve,48,1,10,false),q=horn.attributes.position;
-    for(let i=0;i<=48;i++){
-      const t=i/48,c=curve.getPointAt(t),w=(.054*(1-t*.68))*(1+.07*Math.sin(t*66));
-      for(let j=0;j<=10;j++){const n=i*11+j;q.setXYZ(n,c.x+(q.getX(n)-c.x)*w,c.y+(q.getY(n)-c.y)*w,c.z+(q.getZ(n)-c.z)*w);}
-    }
-    horn.computeVertexNormals();k.add(horn,0xe9b94c);
-    const tip=pts.at(-1),root=pts[0];k.add(DOT,0xe9b94c,root.x,root.y,root.z,{sx:.052,sy:.052,sz:.052});k.add(DOT,0xe9b94c,tip.x,tip.y,tip.z,{sx:.018,sy:.018,sz:.018});
-    // 耳: つのの下から 横へ ちょこん
-    k.add(PUFF,0xf6eee0,side*.495,.625,.07,{sx:.105,sy:.050,sz:.060,rz:side*-.42});
-    k.add(PUFF,0xf2b3a6,side*.502,.622,.098,{sx:.076,sy:.030,sz:.042,rz:side*-.42});
+    e.add(PUFF,0xf8f0e2,side*.485,.700,.05,{sx:.118,sy:.056,sz:.062,rz:side*-.36});
+    e.add(PUFF,0xf4bdb0,side*.494,.697,.080,{sx:.084,sy:.033,sz:.040,rz:side*-.36});
   }
-  return group(cloth,k.build());
+  return group(cloth,wool,e.build());
 }
 
 // しろい うめマフラー: 白い毛糸に 赤いすじ、むすびめに 梅
