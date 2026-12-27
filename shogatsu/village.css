@@ -55,3 +55,5 @@
 @media(prefers-reduced-motion:reduce){.od-pikon,.od-bag,.open .od-coins i{animation-duration:.01s;animation-delay:0s;animation-iteration-count:1}}
 /* お正月の ログインボーナス: みどりの所を 紅梅いろに */
 #mLogin .lb-streak{background:#b3262c}
+/* 服の名前は ことばの 切れ目で 折る */
+.wd-name,.wd-card-name{word-break:keep-all;overflow-wrap:anywhere}

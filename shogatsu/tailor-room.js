@@ -7,7 +7,7 @@ const RED=0xc93b36,WHITE=0xfaf4e8,PINK=0xf2a3ab,GOLD=0xe0ad45,STRAW=0xd9bd80,TAU
 export const APRON=[188,52,50],SCARF=[1.7,1.5,1.25];
 const DOT=new T.SphereGeometry(1,12,8);
 
-function plum(k,x,y,z,r,color){
+export function plum(k,x,y,z,r,color){
   for(let i=0;i<5;i++){const a=i*TAU/5+Math.PI/2;k.add(DOT,color,x+Math.cos(a)*r*.62,y+Math.sin(a)*r*.62,z,{sx:r*.48,sy:r*.48,sz:r*.2});}
   k.add(DOT,0xf6cf5d,x,y,z+r*.16,{sx:r*.22,sy:r*.22,sz:r*.16});
 }

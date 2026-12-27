@@ -31,8 +31,13 @@ export const LOOKS=[
   {id:'tailor-lop-hood',name:'たれみみフード',price:14,hat:false,icon:'lop',swatch:'#ecd3b8',
     parts:[{file:'tailor/lop-hood.glb',mount:'head'}]}
 ];
-// 店員さんと おそろいの 梅かざり。お正月の 仕立て屋さんだけで 売る（形は shogatsu/tailor-room.js）
-if(NEW_YEAR)LOOKS.push({id:'tailor-ume',name:'おそろいの うめかざり',price:5,hat:false,icon:'antlers',swatch:'#c93b36',
+// お正月の 仕立て屋さんだけで 売る品（形は shogatsu/tailor-room.js と tailor-goods.js）。うめかざりは 店員さんと おそろい
+const goods=name=>async()=>(await import('./shogatsu/tailor-goods.js'))[name]();
+if(NEW_YEAR)LOOKS.push(
+  {id:'tailor-mochi',name:'かがみもち ぼうし',price:6,hat:false,icon:'antlers',swatch:'#f0912f',parts:[{make:goods('mochiHat'),mount:'head'}]},
+  {id:'tailor-plum-scarf',name:'しろい うめマフラー',price:9,hat:false,icon:'scarf',swatch:'#fffaf0',parts:[{make:goods('plumScarf'),mount:'neck'}]},
+  {id:'tailor-sheep-hood',name:'ひつじの フード',price:15,hat:false,icon:'hood',swatch:'#f6eee0',parts:[{make:goods('sheepHood'),mount:'head'}]},
+  {id:'tailor-ume',name:'おそろいの うめかざり',price:5,hat:false,icon:'antlers',swatch:'#c93b36',
   parts:[{make:async()=>(await import('./shogatsu/tailor-room.js')).pairedFlower(),mount:'head'}]});
 // お正月の 大吉の ごほうび（shogatsu/）。お正月の村でだけ ならぶ
 if(NEW_YEAR)LOOKS.push(
