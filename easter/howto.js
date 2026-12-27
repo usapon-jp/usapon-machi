@@ -16,7 +16,11 @@ const GUIDES={
   carry:{title:'たまごはこび競争',go:'よーい！',cards:[
     {text:'ゆびを ゆっくり 左右に。<br>きゅうに うごくと ぐらぐら！',hand:'sway'},
     {text:'この たまごを ひろうと<br>タワーが のびるよ',ring:[49,33,29]},
-    {text:'おとしても だいじょうぶ。<br>ピヨが うまれるよ！',ring:[50,71,42]}]}
+    {text:'おとしても だいじょうぶ。<br>ピヨが うまれるよ！',ring:[50,71,42]}]},
+  palace:{title:'お城の 春の光',go:'お城へ！',cards:[
+    {text:'ゆびで なぞると<br>光が うごくよ',hand:'rub'},
+    {text:'ねむっている つぼみに<br>光を あててね',ring:[37,34,34]},
+    {text:'さいごは すべり台で<br>どぼーん！'}]}
 };
 const HAND='<svg viewBox="0 0 48 56"><path d="M17 31V9a5 5 0 0 1 10 0v15l11 3c4 1 6 3.500 5.500 7.500L42 45c-1 6-5 9-11 9h-5c-4 0-7-1.500-9.500-5L6 36c-3-4.500 2.500-8.500 6-5z"/></svg>';
 function deck(id,{go,quit}){return new Promise(done=>{
@@ -30,9 +34,10 @@ function deck(id,{go,quit}){return new Promise(done=>{
   let x=null;const pic=q('.pic');pic.onpointerdown=e=>{x=e.clientX;};pic.onpointerup=e=>{if(x===null)return;const d=e.clientX-x;x=null;if(d>40&&k){k--;show();}else if(d<40&&k<n-1)next();};
   show();root.append(box);requestAnimationFrame(()=>box.classList.add('on'));});}
 // はじめる前。はじめての人には カード、2回目からは「はじめる」だけ
-export async function intro(id){
+export async function intro(id,{choice=null}={}){
   const G=GUIDES[id],seen=save.get().how??{},ask=el('button','round ask','？');ask.setAttribute('aria-label','あそびかた');root.append(ask);
   let open=false;ask.onclick=async()=>{if(open)return;open=true;const mine=!window.__manual;window.__manual=true;audio.duck(.4);root.classList.add('reading');await deck(id,{go:'つづける',quit:'とじる'});root.classList.remove('reading');audio.duck(1);if(mine)window.__manual=false;open=false;};
   if(!seen[id]){open=true;await deck(id,{quit:'とばす'});open=false;save.set({how:{...save.get().how,[id]:1}});return;}
+  if(choice)return new Promise(done=>{const c=el('div','sheet again',`<h1>${G.title}</h1>`);choice.forEach(([k,t],i)=>{const b=el('button',i?'sub':'big',t);b.onclick=()=>{audio.wake();sfx('tap');c.classList.remove('on');setTimeout(()=>c.remove(),300);done(k);};c.append(b);});root.append(c);requestAnimationFrame(()=>c.classList.add('on'));});
   await new Promise(done=>{const c=el('div','sheet again',`<h1>${G.title}</h1><button class="big">${G.go}</button>`);root.append(c);requestAnimationFrame(()=>c.classList.add('on'));c.querySelector('.big').onclick=()=>{audio.wake();sfx('tap');c.classList.remove('on');setTimeout(()=>c.remove(),300);done();};});
 }

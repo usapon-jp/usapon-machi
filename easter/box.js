@@ -14,7 +14,7 @@ const TUNES={
   sky:{bpm:84,root:62,ch:M(5,-5,'4m','-3m',5,-5,0,0),
     lead:['9.......c.......','b.......7.......','b.......e.......','c...............','9.......c...e...','g.......e...d...','c...............','................']}
 };
-const SAME={shelf:'village',wear:'village',carry:'paint'},hz=m=>440*2**((m-69)/12),hash=n=>{const x=Math.sin(n*127.1+31.7)*43758.5453;return x-Math.floor(x);};
+const SAME={shelf:'village',wear:'village',carry:'paint',palace:'deco',slide:'run',tea:'village'},hz=m=>440*2**((m-69)/12),hash=n=>{const x=Math.sin(n*127.1+31.7)*43758.5453;return x-Math.floor(x);};
 export function boxTune(name,c,dest,gain=1){
   const S=TUNES[SAME[name]??name],six=60/S.bpm/4,g=c.createGain(),soft=c.createBiquadFilter(),room=c.createDelay(1),back=c.createGain(),wet=c.createGain();
   g.gain.value=gain;soft.type='lowpass';soft.frequency.value=5200;room.delayTime.value=.19;back.gain.value=.3;wet.gain.value=.15;soft.connect(g);soft.connect(room);room.connect(back);back.connect(room);room.connect(wet);wet.connect(g);g.connect(dest);

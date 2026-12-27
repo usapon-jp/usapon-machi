@@ -18,6 +18,7 @@ const HOSTS=[
   {id:'paint',name:'えかきの ペイント',wear:'ribbon',x:5.9,z:-68.6,action:'たまごに 絵をつける',hint:'たまごの広場に\nえかきの ペイントが いるよ',line:'絵の具の 水鉄砲で、たまごを いろいろに ぬっちゃおう！ シールも いっぱい あるよ♪',again:'つぎは どんな たまごに する？ できた たまごは この広場に かざるよ！'},
   {id:'carry',name:'はこびやの コロン',wear:'bowtie',x:10.4,z:-80.9,action:'たまごはこびで きょうそう',hint:'商店街の 入口に\nはこびやの コロンが いるよ',line:'スプーンに たまごを のせて、おとさずに ゴールまで きょうそうだ！',again:'もう一回 きょうそう する？ こんどは まけないぞ！'},
   {id:'run',name:'お花ずきの フローラ',wear:'lilac',x:14.7,z:-119.9,action:'お花ばたけを はしる',hint:'お城の前の 広場に\nお花ずきの フローラが いるよ',line:'お城の まわりの 森はね、ピヨが 走ると お花ばたけに なるの！ さいごは わたげで 空へ…！',again:'また いっしょに お花を さかせに いこう！'}];
+const PALACE={id:'palace',name:'お城の もんばんさん',wear:'silk',x:18,z:-123.4,action:'お城に はいる',hint:'お城の 門の前に\nもんばんさんが いるよ',line:'お城の 温室が まだ ねむったまま なの。春の光を とどけて くれる？',again:'お花の おひめさまが まってるよ！ また あそびに きてね♪'};
 const COIN={id:'coin',name:'りょうがえやの チャリン',wear:'bowtie',x:15.0,z:-86.3,action:'たまごを コインに かえる'};
 const DOC={id:'hunt',name:'たまごはかせ',wear:'silk',x:3.7,z:-47.3,action:'たまごはかせと はなす'};
 const SPOTS={stripe:[-5.5,-51.9],dots:[8.7,-55.2],daisy:[-2.1,-66.75,.5],berry:[-4.5,-74.1],rainbow:[2.9,-79.3],heart:[19.7,-75.5],check:[15.5,-84.9],star:[4.8,-93.7],scale:[21.6,-90.2],chick:[25,-106.8],leaf:[32.3,-98.4],gold:[24.6,-122.7]};
@@ -68,7 +69,7 @@ export function createEaster({town,renderer,scene,camera,player,walkHeight,hud,o
   const petals=createPetals(scene,coarse?170:260),sparks=createSparks(scene,{max:260}),drift=windPetals(petalGeo(),coarse?60:110);scene.add(drift);
   /* ---------- みんな ---------- */
   const shade=glowTex(),actors=[];
-  for(const h of [...HOSTS,DOC,COIN])makePiyo({height:1.3,wear:h.wear,lite:true}).then(P=>{P.root.position.set(h.x,walkHeight(h.x,h.z),h.z);const s=new T.Mesh(new T.PlaneGeometry(1.4,1.4),new T.MeshBasicMaterial({map:shade,color:0x33402a,transparent:true,opacity:.5,depthWrite:false}));s.rotation.x=-Math.PI/2;s.position.y=.04;P.root.add(s);root.add(P.root);actors.push({h,P});
+  for(const h of [...HOSTS,DOC,COIN,PALACE])makePiyo({height:1.3,wear:h.wear,lite:true}).then(P=>{P.root.position.set(h.x,walkHeight(h.x,h.z),h.z);const s=new T.Mesh(new T.PlaneGeometry(1.4,1.4),new T.MeshBasicMaterial({map:shade,color:0x33402a,transparent:true,opacity:.5,depthWrite:false}));s.rotation.x=-Math.PI/2;s.position.y=.04;P.root.add(s);root.add(P.root);actors.push({h,P});
     const m=h.id==='coin'?coinMesh():new T.Mesh(eggGeo(20,14),mat(h.id==='hunt'?0xffd45e:0xf27a9f,.25,{emissive:h.id==='hunt'?0x7a5200:0x7a1838,emissiveIntensity:.6}));m.scale.setScalar(h.id==='coin'?.42:.3);m.position.y=1.95;P.root.add(m);h.mark=m;});
   /* ---------- ボタンと ふきだし ---------- */
   const button=document.createElement('button');button.type='button';button.id='newyear-action';button.hidden=true;document.querySelector('#season-actions').append(button);
@@ -79,7 +80,7 @@ export function createEaster({town,renderer,scene,camera,player,walkHeight,hud,o
   function ask(name,text,y,n,go,other=null){modal.querySelector('b').textContent=name;modal.querySelector('p').textContent=text;yes.textContent=y;no.textContent=n;no.hidden=!n;onYes=go;onNo=other;button.hidden=true;hud.resetStick();hud.openModal('mEaster');sfx('talk');}
   const coins=coinHost({ask,hud,sfx,found,cheer:()=>{const a=actors.find(a=>a.h===COIN);v.copy(a.P.root.position);v.y+=1.6;sparks.burst(v,30,{speed:5,size:.45});petals.pop(v,40,{speed:4,up:6,size:.14,colors:[0xffd45e,0xffe79a,0xffc22e]});}});
   const book=mountBook({hud,href:id=>`./easter/?play=${id}&back=village`,found});
-  let near=null,catching=null,greetT=0,quiet=0;const count=()=>found().length,visited=id=>({paint:()=>save.get().eggs,run:()=>save.get().runDone,carry:()=>save.get().carryDone})[id]?.();
+  let near=null,catching=null,greetT=0,quiet=0;const count=()=>found().length,visited=id=>({paint:()=>save.get().eggs,run:()=>save.get().runDone,carry:()=>save.get().carryDone,palace:()=>save.get().palaceDone})[id]?.();
   const nearest=()=>hidden.filter(h=>!h.got).sort((a,b)=>Math.hypot(a.x-player.position.x,a.z-player.position.z)-Math.hypot(b.x-player.position.x,b.z-player.position.z))[0];
   function act(){if(!near||catching||!free())return;clearHint?.();const s=near;
     if(s.id==='coin')return coins.talk(s);
@@ -92,7 +93,7 @@ export function createEaster({town,renderer,scene,camera,player,walkHeight,hud,o
     const prize=n===6?'fairy-sakura':n===12?'fairy-sumire':null;if(prize&&gain(prize))setTimeout(()=>{sfx('fanfare');outfit?.show(true);petals.pop(v.copy(player.position).setY(player.position.y+1.5),90,{speed:6,up:7});ask('たまごはかせ',n===6?'6こ みつけた ごほうびじゃ！ 妖精さんの お洋服を あげよう。リュックの「おきがえ」で きられるよ♪':'ぜんぶ みつけた ごほうびじゃ！ すみれ色の 妖精さんの お洋服を あげよう♪','やったー！','',()=>{});},2800);}
   function hint(force){const e=nearest();const to=e??HOSTS.find(h=>!visited(h.id))??HOSTS[0];showHintBanner(e?`${e.e.at}に\nたまごが かくれているみたい…`:to.hint,to,10000);hintTrail.show(player.position,{x:to.x,z:to.z},{duration:12,beacon:!e});}
   addEventListener('pageshow',e=>{if(e.persisted)location.reload();});let greeted=N.read('greeted',false);
-  const spots=[...HOSTS,DOC,COIN];
+  const spots=[...HOSTS,DOC,COIN,PALACE];
   return {hint,counts:()=>({done:count(),total:12}),note:()=>count()>=12?'12この たまごを ぜんぶ みつけたよ！':`もようの ちがう たまごが あと ${12-count()}こ かくれているよ`,
     busy:()=>!!catching,actionVisible:()=>!button.hidden,village:{update(){}},race:{active:()=>false,landed:()=>true,frame(){},capture(){}},test:{actors,hidden,take,save,book,act,spots},
     frameCamera(){return false;},
