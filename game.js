@@ -52,7 +52,7 @@ async function play() {
   let nearView=null;
   // Phones start sharp (the Halloween village uses 1.6) and step down one notch at a time only when walking stays slow.
   const RES_STEPS=coarse?[1.5,1.3,1.15]:[1.75];
-  let resStep=0,resCap=RES_STEPS[0],mapTimer=0,perfQuiet=0,perfAvg=1/60;
+  let resStep=0,resize=false,resCap=RES_STEPS[0],mapTimer=0,perfQuiet=0,perfAvg=1/60;
   const [town,{player,body,groundedY}]=await Promise.all([buildTown(scene,coarse),buildPlayer(scene)]);
   const {walkHeight}=town;
   const tailorButton=$('#tailor-action'), tailorFade=$('#tailor-fade');
@@ -734,6 +734,7 @@ async function play() {
   status.hidden=true;
   let start=performance.now(),previous=start,perfTime=0,perfN=0;
   function update(now){
+    if(resize){resize=false;size();} // 描いた あとに 大きさを 変えると 1コマ 消えるので、つぎに 描く前に 変える
     const elapsed=(now-previous)*.001,dt=Math.min(.045,elapsed),t=(now-start)*.001;
     previous=now;
     // The New Year race flies over the village and takes the camera, so the walking village waits.
@@ -818,7 +819,7 @@ async function play() {
       else if(perfQuiet>0)perfQuiet-=elapsed;
       else if(resStep<RES_STEPS.length-1){
         perfN++;perfTime+=elapsed;
-        if(perfTime>4){if(perfTime/perfN>1/30){resCap=RES_STEPS[++resStep];size();perfQuiet=2;}perfTime=perfN=0;}
+        if(perfTime>4){if(perfTime/perfN>1/30){resCap=RES_STEPS[++resStep];resize=true;perfQuiet=2;}perfTime=perfN=0;}
       }
     }
     requestAnimationFrame(update);
