@@ -3,7 +3,8 @@
 import * as T from 'three';
 import {buildNewYearVillage,shrineAt,shrinePoint,spots} from './shrine.js';
 import {createOmikuji,today,isOpen,OUTFITS} from './omikuji.js';
-import {owns} from '../wardrobe.js';
+import {owns,tailorLooks} from '../wardrobe.js';
+import {createOtoshidama,giving} from './otoshidama.js';
 import {decorateStreets} from './street.js';
 import {createRace} from './race.js';
 import {listWorks} from '../shared/omamori-store.js';
@@ -21,7 +22,10 @@ export function createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfi
   const sfx=kind=>window.WinterAudio?.sfx(kind);
   let prayed=NY.read('omairi-v1',{last:null,count:0}),works=0;
   const omikuji=createOmikuji({hud,outfit,album,onChange:markMenuNew});
-  if(OUTFITS.some(([id])=>owns(id)))outfit.show(true);
+  const otoshidama=createOtoshidama({hud});
+  if([...OUTFITS.map(([id])=>id),...tailorLooks().map(look=>look.id)].some(owns))outfit.show(true);
+  // はじめての人が 仕立て屋さんで 買った時: かってに着せず、試着室と「おきがえ」で えらべるようにする
+  addEventListener('winter-wardrobe',()=>{if(!outfit.wearing()){outfit.setBare(true);outfit.show(true);}});
   const refreshWorks=()=>listWorks().then(list=>{works=list.length;}).catch(()=>{});
   refreshWorks();addEventListener('pageshow',refreshWorks);
 
@@ -74,8 +78,10 @@ export function createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfi
       end(){
         const first=prayed.count===0,day=prayed.last!==today();
         if(day){prayed={last:today(),count:prayed.count+1};NY.write('omairi-v1',prayed);markMenuNew();}
-        hud.toast(WISHES[Math.floor(Math.random()*WISHES.length)],3600);
-        if(first&&!omikuji.drawn())setTimeout(()=>{if(!scenePlay&&!hud.anyModal())showHintBanner(isOpen()?'となりの つくえで\nおみくじが ひけるよ（むりょう）':'となりの つくえの おみくじは\n1月1日から ひけるよ（むりょう）',spots.omikuji,8000);},3700);
+        otoshidama.give(()=>{
+          hud.toast(WISHES[Math.floor(Math.random()*WISHES.length)],3600);
+          if(first&&!omikuji.drawn())setTimeout(()=>{if(!scenePlay&&!hud.anyModal())showHintBanner(isOpen()?'となりの つくえで\nおみくじが ひけるよ（むりょう）':'となりの つくえの おみくじは\n1月1日から ひけるよ（むりょう）',spots.omikuji,8000);},3700);
+        });
       }});
   }
   function shake(force=false){
@@ -101,8 +107,8 @@ export function createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfi
   // おみくじが はじまるまでは、やることの 数にも 案内の 順番にも 入れない
   const steps=()=>[prayed.count>0,...(isOpen()?[omikuji.drawn()]:[]),works>0,raced()];
   const next=()=>!prayed.count?'pray':isOpen()&&!omikuji.drawn()?'omikuji':works===0?'omamori':!raced()?'race':prayed.last!==today()?'pray':isOpen()&&!omikuji.drawnToday()?'omikuji':null;
-  const GUIDE={pray:'丘の上の うさぽん神社へ\n初もうでに いこう',omikuji:'神社の つくえで\nおみくじが ひけるよ（むりょう）',omamori:'神社の よこの お店で\nお守りを つくれるよ',race:'門松の広場から 神社まで\nだるまさんと ほうきレース！'};
-  const doneText=()=>isOpen()?'きょうの おまいりは おしまい！\nまた あした きてね':'きょうの おまいりは おしまい！\nおみくじは 1月1日から ひけるよ';
+  const GUIDE={get pray(){return '丘の上の うさぽん神社へ\n'+(giving()&&prayed.last!==today()?'おまいりで お年玉が もらえるよ':'初もうでに いこう');},omikuji:'神社の つくえで\nおみくじが ひけるよ（むりょう）',omamori:'神社の よこの お店で\nお守りを つくれるよ',race:'門松の広場から 神社まで\nだるまさんと ほうきレース！'};
+  const doneText=()=>isOpen()?'きょうの おまいりは おしまい！\nまた あした きてね':'きょうの おまいりは おしまい！\nおみくじと お年玉は 1月1日から';
   function hint(){
     const id=next();
     if(!id){showHintBanner(doneText(),null,6000);return;}
@@ -116,7 +122,7 @@ export function createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfi
     hint,counts:()=>({done:steps().filter(Boolean).length,total:steps().length}),
     note:()=>{const id=next();return (id?GUIDE[id]:doneText()).replace('\n',' ');},
     busy:()=>!!scenePlay,actionVisible:()=>!button.hidden,village,omikuji,race,
-    test:{pray,shake,fly,skip:()=>{if(scenePlay)scenePlay.t=scenePlay.length;}},
+    test:{otoshidama,pray,shake,fly,skip:()=>{if(scenePlay)scenePlay.t=scenePlay.length;}},
     frameCamera(dt){
       if(!scenePlay)return false;
       const s=scenePlay,k=smooth(s.t/1.1);

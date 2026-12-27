@@ -5,7 +5,9 @@
 // 「れんぞく ○日」は 続けて来た日数（休むと 1 にもどる）。
 // 保存: localStorage usapon-winter-login-v1 = {days, last:'YYYY-MM-DD', streak}
 // 試すとき: URL に ?loginbonus （今日のぶんを もう一度）、?loginbonus=5 （5日目のカードを見る。保存はしない。&bank をつけると ちょきんばこ版）
-const KEY='usapon-winter-login-v1', DAYS=7, PER_DAY=2;
+// お正月の村では べつの7日ぶんを はじめから 数える（usapon-newyear-login-v1）。スタンプは ひつじの ぽん。
+const NEW_YEAR=!!window.VillageNewYear;
+const KEY=NEW_YEAR?'usapon-newyear-login-v1':'usapon-winter-login-v1', DAYS=7, PER_DAY=2;
 
 const dayKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 function load(){
@@ -15,13 +17,16 @@ function load(){
 function save(v){try{localStorage.setItem(KEY,JSON.stringify(v));return true;}catch{return false;}}
 
 // Piyo in a Santa hat: the stamp for a day already collected (フミオ のシール絵).
-const PIYO='<img src="./assets/login-stamp-piyo.png" alt="" draggable="false">';
+const PIYO=`<img src="${NEW_YEAR?'./omamori/stamps/pon-hitsuji.webp':'./assets/login-stamp-piyo.png'}" alt="" draggable="false">`;
 const COIN=`<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#ffcf3f" stroke="#d99a12" stroke-width="2"/>
   <circle cx="16" cy="16" r="9" fill="none" stroke="#f3ae1e" stroke-width="1.5"/>
   <path d="m16 9.5 1.9 4 4.4.5-3.3 3 .9 4.3-3.9-2.2-3.9 2.2.9-4.3-3.3-3 4.4-.5z" fill="#fff4c4"/></svg>`;
 // Piyo's piggy bank (フミオ のシール絵).
 const PIGGY='<img src="./assets/login-piggy-bank.png" alt="" draggable="false">';
-const GIFT=`<svg viewBox="0 0 64 64" aria-hidden="true">
+const GIFT=NEW_YEAR?`<svg viewBox="0 0 64 64" aria-hidden="true">
+  <rect x="16" y="6" width="32" height="52" rx="3" fill="#d8433f" stroke="#a8262c" stroke-width="2"/><path d="M16 9q0-3 3-3h26q3 0 3 3v9H16z" fill="#eebd55" stroke="#a8262c" stroke-width="2"/>
+  <circle cx="32" cy="38" r="11" fill="#fffdf7"/><g fill="#e2606a"><circle cx="32" cy="33" r="3.4"/><circle cx="36.8" cy="36.5" r="3.4"/><circle cx="35" cy="42" r="3.4"/><circle cx="29" cy="42" r="3.4"/><circle cx="27.2" cy="36.5" r="3.4"/></g><circle cx="32" cy="38" r="2.2" fill="#ffd95e"/>
+</svg>`:`<svg viewBox="0 0 64 64" aria-hidden="true">
   <rect x="12" y="28" width="40" height="26" rx="4" fill="#e23a4c" stroke="#b71f33" stroke-width="2"/>
   <rect x="9" y="20" width="46" height="11" rx="3" fill="#f2566a" stroke="#b71f33" stroke-width="2"/>
   <rect x="28" y="20" width="8" height="34" fill="#3d9a5b"/>
@@ -56,7 +61,7 @@ export function createLoginBonus({hud,calm}){
     const streakText=streak>=2?`<p class="lb-streak"><b>${streak}</b>日 れんぞく！ すごい！</p>`:'';
     const message=days>=DAYS?'7日 ぜんぶ あつまったよ！ ありがとう！':'また あしたも あそびに きてね';
     modal.innerHTML=`<div class="sheet lb-card">
-      <div class="lb-ribbon"><h2 id="login-title">ログインボーナス</h2></div>
+      <div class="lb-ribbon"><h2 id="login-title">${NEW_YEAR?'お正月ログインボーナス':'ログインボーナス'}</h2></div>
       <p class="lb-head"><b>${days}</b>日め！ コインを ${PER_DAY}まい ${banked?'ちょきんばこに いれたよ':'もらったよ'}</p>
       ${streakText}
       <ol class="lb-grid">${cells.join('')}</ol>
@@ -159,7 +164,7 @@ export function createLoginBonus({hud,calm}){
   function update(dt){
     // Wait until Piyo has been free for a moment (no talk, scene or card), so a card never cuts into a story,
     // and not before the first dressing movie (the town's opening).
-    quiet=calm()&&window.VillageSeasons.owns('santa-outfit')?quiet+dt:0;
+    quiet=calm()&&(NEW_YEAR||window.VillageSeasons.owns('santa-outfit'))?quiet+dt:0;
     if(quiet<1.2)return;
     quiet=0;
     if(forced&&!shown){shown=true;show(preview,preview,window.WinterCoins.total(),params.get('bank')!==null);return;}

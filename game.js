@@ -460,7 +460,7 @@ async function play() {
     [$('#mission-button'),'こんな あそびも あるよ！',()=>!$('#mission-button').hidden],
     [menuButton,'リュックで おきがえ できるよ！',()=>newYear?outfit.wearing():window.VillageSeasons.owns('santa-outfit')]
   ]);
-  const loginBonus=NEW_YEAR?null:createLoginBonus({hud,calm:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!santa.busy()&&!season.meeting.active()&&!season.teaching()});
+  const loginBonus=createLoginBonus({hud,calm:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!santa.busy()&&!season.meeting.active()&&!season.teaching()&&!newYear?.busy()&&!benchSit?.active()});
 
 
   const mapButton=$('#map-button'),miniToggle=$('#mini-toggle'),mapPanel=$('#map-panel');

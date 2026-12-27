@@ -69,6 +69,9 @@
       else if(kind==='ny-clap'){noise(out,t,.10,.9,1500);noise(out,t+.012,.06,.5,2600);}
       else if(kind==='ny-shake')noise(out,t,.05,.42,900+Math.random()*700);
       else if(kind==='ny-daikichi'){[62,67,69,74,79,81,86,91].forEach((m,i)=>koto(out,t+i*.07,m,.12));[0,.6,.9].forEach(d=>drum(out,t+d,.22));[.6,.9,1.2].forEach(d=>bell(out,t+d,.05));}
+      // お年玉: ぽち袋が 出る「ピコン」と、ひらいた時
+      else if(kind==='ny-pikon'){for(const [d,f,l] of [[0,1318.5,.22],[.10,1975.5,.75]]){tone(out,'triangle',f,t+d,l,.15,.003,.5);tone(out,'sine',f*2,t+d,l*.6,.05,.002,.4);}}
+      else if(kind==='ny-otoshidama'){[74,79,81,86].forEach((m,i)=>koto(out,t+i*.06,m,.11));drum(out,t,.16);}
       else old.sfx(kind,t,out);
     }
     return {town,sfx,barLen:E*8};

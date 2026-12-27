@@ -21,7 +21,8 @@
     try{for(const key of Object.keys(localStorage))if(/^usapon-village-santa-letter-.+-v1$/.test(key)&&localStorage.getItem(key)==='true')n++;}catch{}
     return n;
   }
-  const open=()=>lettersHome()>=2;
+  // お正月の村（shogatsu/）では、はじめての人も はじめから つかえる。
+  const open=()=>!!window.VillageNewYear||lettersHome()>=2;
   // ちょきんばこ: login-bonus coins from before coins are open wait here (usapon-winter-coinbank-v1),
   // and move to the purse all at once when they open (login-bonus.js shows that card).
   const BANK='usapon-winter-coinbank-v1';

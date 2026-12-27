@@ -528,7 +528,7 @@ export function createChristmasSeason({scene,camera,player,walkHeight,hud,outfit
         total!==undefined&&`いま もっている コイン：${total}まい`,
         '',
         '仕立て屋さんで おようふくと\nこうかん できるよ。',
-        'いちごサンタを 送りとどけると\nまた もらえるよ。',
+        window.VillageNewYear?'神社の おまいりと ログインボーナスで\nまた もらえるよ。':'いちごサンタを 送りとどけると\nまた もらえるよ。',
         'コインは この 城下町だけで\nつかえるよ。'
       ].filter(line=>line!==false&&line!==undefined&&line!==0).join('\n').replace(/^\n/,'');
       if(got)bankCoins=0;

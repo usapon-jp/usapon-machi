@@ -22,3 +22,36 @@
 @media(prefers-reduced-motion:reduce){.ny-paper{animation:none}}
 /* スマホを横にした時: 「アプリにする」が ステッキの ボタンに かさならないように */
 @media(pointer:coarse) and (max-height:500px){.village-chips #pwa-install{right:64px}}
+/* お年玉（otoshidama.js）: ぽち袋が ピコンと とび出して、ひらくと コインが 出る */
+#mOtoshidama{background:#2b1420a8;padding:12px}
+.od-stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(340px,100%);max-height:100%;text-align:center;color:#fff9eb}
+.od-pikon{margin:0;font-size:24px;font-weight:900;color:#ffd95e;letter-spacing:.06em;text-shadow:0 2px 0 #b3262c,0 0 12px #0006;animation:od-word 1.5s .12s both}
+.od-bag{position:relative;width:150px;height:214px;margin:4px 0 8px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  animation:od-pop .62s cubic-bezier(.25,1.7,.45,1) both,od-hop 1.5s 1s ease-in-out infinite}
+.od-body{position:absolute;inset:0;overflow:hidden;border-radius:7px;box-shadow:0 12px 26px #0007;
+  background:radial-gradient(circle at 50% 66%,#fffdf7 0 56px,transparent 57px),repeating-linear-gradient(90deg,#d8433f 0 15px,#c93733 15px 30px)}
+.od-body img{position:absolute;left:50%;top:140px;width:98px;transform:translate(-50%,-50%)}
+.od-name{position:absolute;left:0;right:0;top:50px;color:#fff6dc;font:800 25px/1 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;letter-spacing:.14em;text-indent:.14em}
+.od-flap{position:absolute;left:0;right:0;top:0;height:38px;border-radius:7px 7px 0 0;background:linear-gradient(#f0c25c,#e0a73d);box-shadow:0 2px 3px #0004;transform-origin:50% 0;transition:transform .3s ease-in}
+.od-flap::after{content:'';position:absolute;left:50%;bottom:-9px;width:20px;height:20px;border-radius:50%;background:#fff6dc;border:4px solid #c93733;box-sizing:border-box;transform:translateX(-50%)}
+.od-coins{position:absolute;z-index:2;left:50%;top:6px}
+.od-coins i{position:absolute;left:-25px;top:0;width:50px;height:50px;opacity:0;filter:drop-shadow(0 3px 3px #0005)}
+.od-coins svg{display:block;width:100%;height:100%}
+.open .od-bag{animation:none;cursor:default}
+.open .od-flap{transform:rotateX(180deg)}
+.open .od-coins i{animation:od-coin .7s .25s cubic-bezier(.2,1.4,.5,1) both}
+.open .od-coins i:nth-child(1){--x:-56px;--y:-74px;--r:-14deg}
+.open .od-coins i:nth-child(2){--x:0px;--y:-98px;--r:0deg;animation-delay:.42s}
+.open .od-coins i:nth-child(3){--x:56px;--y:-74px;--r:14deg;animation-delay:.59s}
+.open .od-pikon{animation:none;visibility:hidden}
+.od-text h2{margin:0;font-size:19px;color:#fff9eb}.od-text h2 b{color:#ffd95e;font-size:25px}
+.od-text p{margin:5px 0 0;min-height:3em;font-size:13px;line-height:1.5;white-space:pre-line}
+.od-ok{min-width:150px}
+@keyframes od-pop{from{transform:translateY(90px) scale(.1) rotate(-16deg);opacity:0}35%{opacity:1}}
+@keyframes od-hop{0%,60%,100%{transform:none}72%{transform:translateY(-9px) rotate(-3deg)}86%{transform:translateY(0) rotate(2deg)}}
+@keyframes od-word{from{transform:scale(.2) translateY(30px);opacity:0}22%{transform:scale(1.25);opacity:1}34%,to{transform:none}}
+@keyframes od-coin{from{transform:translate(0,30px) scale(.4);opacity:0}30%{opacity:1}to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:1}}
+@media(max-height:520px){.od-stage{gap:4px}.od-pikon{font-size:17px}.od-bag{zoom:.68}.od-text p{min-height:0}.od-ok{min-height:36px}}
+@media(prefers-reduced-motion:reduce){.od-pikon,.od-bag,.open .od-coins i{animation-duration:.01s;animation-delay:0s;animation-iteration-count:1}}
+/* お正月の ログインボーナス: みどりの所を 紅梅いろに */
+#mLogin .lb-streak{background:#b3262c}
