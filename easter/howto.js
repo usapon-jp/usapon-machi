@@ -17,12 +17,13 @@ const GUIDES={
     {text:'ゆびを ゆっくり 左右に。<br>きゅうに うごくと ぐらぐら！',hand:'sway'},
     {text:'この たまごを ひろうと<br>タワーが のびるよ',ring:[49,33,29]},
     {text:'おとしても だいじょうぶ。<br>ピヨが うまれるよ！',ring:[50,71,42]}]},
-  palace:{title:'お城の 春の光',go:'お城へ！',cards:[
-    {text:'ゆびで なぞると<br>光が うごくよ',hand:'rub'},
-    {text:'ねむっている つぼみに<br>光を あててね',ring:[37,34,34]},
-    {text:'さいごは すべり台で<br>どぼーん！'}]}
+  palace:{title:'お城の 春の光',ver:2,go:'お城へ！',cards:[
+    {text:'ねむっている つぼみを<br>ゆびで さわってね',ring:[54,49,30]},
+    {text:'光が あたって、まるが<br>いっぱいに なると さくよ'},
+    {text:'3つ さかせると 上の階へ。<br>てっぺんに たまごが いるよ'},
+    {text:'すべり台は 光の つぶを 10こで<br>にじいろダッシュ！'}]}
 };
-const HAND='<svg viewBox="0 0 48 56"><path d="M17 31V9a5 5 0 0 1 10 0v15l11 3c4 1 6 3.500 5.500 7.500L42 45c-1 6-5 9-11 9h-5c-4 0-7-1.500-9.500-5L6 36c-3-4.500 2.500-8.500 6-5z"/></svg>';
+export const HAND='<svg viewBox="0 0 48 56"><path d="M17 31V9a5 5 0 0 1 10 0v15l11 3c4 1 6 3.500 5.500 7.500L42 45c-1 6-5 9-11 9h-5c-4 0-7-1.500-9.500-5L6 36c-3-4.500 2.500-8.500 6-5z"/></svg>';
 function deck(id,{go,quit}){return new Promise(done=>{
   const G=GUIDES[id],n=G.cards.length,box=el('div','sheet howto',`<h1>${G.title}</h1><div class="pic"><img alt=""><i class="ring"></i><i class="hand">${HAND}</i></div><p aria-live="polite"></p><div class="dots">${'<i></i>'.repeat(n)}</div><button class="big"></button><button class="sub quit">${quit}</button>`),q=s=>box.querySelector(s);
   G.cards.forEach((_,k)=>{new Image().src=src(k);});function src(k){return new URL(`./assets/how/${id}${k+1}.jpg`,import.meta.url).href;}
@@ -37,7 +38,7 @@ function deck(id,{go,quit}){return new Promise(done=>{
 export async function intro(id,{choice=null}={}){
   const G=GUIDES[id],seen=save.get().how??{},ask=el('button','round ask','？');ask.setAttribute('aria-label','あそびかた');root.append(ask);
   let open=false;ask.onclick=async()=>{if(open)return;open=true;const mine=!window.__manual;window.__manual=true;audio.duck(.4);root.classList.add('reading');await deck(id,{go:'つづける',quit:'とじる'});root.classList.remove('reading');audio.duck(1);if(mine)window.__manual=false;open=false;};
-  if(!seen[id]){open=true;await deck(id,{quit:'とばす'});open=false;save.set({how:{...save.get().how,[id]:1}});return;}
+  if(!(seen[id]>=(G.ver??1))){open=true;await deck(id,{quit:'とばす'});open=false;save.set({how:{...save.get().how,[id]:G.ver??1}});return;}
   if(choice)return new Promise(done=>{const c=el('div','sheet again',`<h1>${G.title}</h1>`);choice.forEach(([k,t],i)=>{const b=el('button',i?'sub':'big',t);b.onclick=()=>{audio.wake();sfx('tap');c.classList.remove('on');setTimeout(()=>c.remove(),300);done(k);};c.append(b);});root.append(c);requestAnimationFrame(()=>c.classList.add('on'));});
   await new Promise(done=>{const c=el('div','sheet again',`<h1>${G.title}</h1><button class="big">${G.go}</button>`);root.append(c);requestAnimationFrame(()=>c.classList.add('on'));c.querySelector('.big').onclick=()=>{audio.wake();sfx('tap');c.classList.remove('on');setTimeout(()=>c.remove(),300);done();};});
 }
