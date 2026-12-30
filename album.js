@@ -3,7 +3,10 @@ const $ = id => document.getElementById(id);
 import {CARDS,albumCard,earnedCards,markImported} from './flight-prizes.js';
 const MAX=60;
 const isCard=m=>m.kind==='popcard'||m.type==='popcard';
-const winterPhoto=m=>m.season==='christmas'&&!isCard(m);
+const SEASON=window.VillageNewYear?'newyear':'christmas';
+const SEASON_NAMES={halloween:'ハロウィン',christmas:'クリスマス',newyear:'お正月'};
+const isFortune=m=>m.kind==='omikuji'; // 大吉のカード（shogatsu/omikuji.js）。写真の枚数には数えない
+const seasonPhoto=m=>m.season===SEASON&&!isCard(m)&&!isFortune(m);
 // iPhone / iPad only put a picture into Photos through the share sheet ("画像を保存"); others download it.
 const SHARE_SAVE=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 
@@ -56,15 +59,27 @@ export function createAlbum({toast,openModal,closeModal}) {
 
   async function add(url,kind){
     await ready;
-    const id='christmas:'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),t=await thumb(url);
+    const id=SEASON+':'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),t=await thumb(url);
     if(!t)return null;
-    const meta={id,season:'christmas',kind:kind||'free',ts:Date.now(),thumb:t};
+    const meta={id,season:SEASON,kind:kind||'free',ts:Date.now(),thumb:t};
     if(!await album.put(meta,url))return null;
     A.list.unshift(meta);
-    while(A.list.filter(winterPhoto).length>MAX){ // drop the oldest picture that is not a favourite
-      let k=-1;for(let i=A.list.length-1;i>=0;i--)if(winterPhoto(A.list[i])&&!A.list[i].fav){k=i;break;}
+    while(A.list.filter(seasonPhoto).length>MAX){ // drop the oldest picture that is not a favourite
+      let k=-1;for(let i=A.list.length-1;i>=0;i--)if(seasonPhoto(A.list[i])&&!A.list[i].fav){k=i;break;}
       if(k<0)break;album.remove(A.list.splice(k,1)[0].id);
     }
+    if($('mAlbumList').classList.contains('on'))render();
+    return id;
+  }
+  // 同じ名前なら 1枚だけ のこす記念のカード（大吉のカード）
+  async function keep(name,url,kind){
+    await ready;
+    const id=SEASON+':'+name;
+    if(A.list.some(m=>m.id===id))return id;
+    const t=await thumb(url);if(!t)return null;
+    const meta={id,season:SEASON,kind,ts:Date.now(),thumb:t};
+    if(!await album.put(meta,url))return null;
+    A.list.unshift(meta);
     if($('mAlbumList').classList.contains('on'))render();
     return id;
   }
@@ -104,7 +119,7 @@ export function createAlbum({toast,openModal,closeModal}) {
         tag.style.cssText='position:absolute;bottom:0;left:0;right:0;background:#fff1d8;color:#843744;white-space:nowrap;font-size:10.5px;font-weight:800;line-height:1.7';
         b.append(im,tag);
       }else{
-        im.alt=m.season==='halloween'?'ハロウィンの写真':'クリスマスの写真';im.src=m.thumb;b.append(im);
+        im.alt=isFortune(m)?'大吉のカード':SEASON_NAMES[m.season]+'の写真';im.src=m.thumb;b.append(im);
       }
       if(m.fav){const i=document.createElement('i');i.textContent='★';b.append(i);}
       grid.append(b);
@@ -135,7 +150,7 @@ export function createAlbum({toast,openModal,closeModal}) {
     const url=await album.full(id);if(!url){toast('写真をよみこめなかったよ');return;}
     current=id;setDel(false);setFav(m.fav);
     const d=new Date(m.ts);
-    $('albumCap').textContent=(m.season==='halloween'?'ハロウィン':'クリスマス')+(m.kind==='selfie'?'の じどり':'の 写真')+'　'+d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate();
+    $('albumCap').textContent=SEASON_NAMES[m.season]+(isFortune(m)?'の 大吉カード':m.kind==='selfie'?'の じどり':'の 写真')+'　'+d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate();
     $('albumImg').src=url;closeModal('mAlbumList');openModal('mAlbum');
   }
   const back=()=>{closeModal('mAlbum');render();openModal('mAlbumList');};
@@ -165,7 +180,7 @@ export function createAlbum({toast,openModal,closeModal}) {
     const k=A.list.findIndex(q=>q.id===current);if(k>=0)A.list.splice(k,1);
     album.remove(current);current=null;back();toast('写真をけしたよ');
   });
-  return {add,replace,save,count:()=>A.list.length};
+  return {add,keep,replace,save,count:()=>A.list.length};
 }
 
 // Only the card/viewer rules. Never include the game stylesheet in the village.

@@ -21,9 +21,12 @@ import {buildTailorShop, nearTailorDoor, tailorExit, tailorHouse} from './tailor
 import {createChristmasPictures} from './christmas-pictures.js?v=christmas-present-2';
 import {createLoginBonus} from './login-bonus.js';
 import {createTreePresents} from './tree-presents.js?v=christmas-present-6';
+import {createNewYear} from './shogatsu/village.js';
+import {createBenchSit} from './bench-sit.js';
+import {createLookBack} from './shogatsu/look-back.js';
 import {
   bounds, bridge, canWalk, castle, clamp, court, groundHeight, houses, inHouse, northFir,
-  paths, riverZ, spawn, squares, tree, upperTerrace, viewpoints
+  paths, riverZ, shrineHill, spawn, squares, tree, upperTerrace, viewpoints
 } from './layout.js';
 
 const $ = selector => document.querySelector(selector);
@@ -33,6 +36,8 @@ const coarse=matchMedia('(pointer: coarse)').matches;
 // but her body is smaller): walking speeds and the hop are scaled by this so both villages look the same on screen.
 const HALLOWEEN_SCALE=1.18;
 const TAILOR_PLAYER_SCALE=.57;
+// お正月の村（shogatsu/mode.js）。クリスマスの村では undefined
+const NEW_YEAR=window.VillageNewYear;
 
 async function play() {
   const renderer=new T.WebGLRenderer({canvas,antialias:!coarse,powerPreference:'high-performance'});
@@ -47,7 +52,7 @@ async function play() {
   let nearView=null;
   // Phones start sharp (the Halloween village uses 1.6) and step down one notch at a time only when walking stays slow.
   const RES_STEPS=coarse?[1.5,1.3,1.15]:[1.75];
-  let resStep=0,resCap=RES_STEPS[0],mapTimer=0,perfQuiet=0,perfAvg=1/60;
+  let resStep=0,resize=false,resCap=RES_STEPS[0],mapTimer=0,perfQuiet=0,perfAvg=1/60;
   const [town,{player,body,groundedY}]=await Promise.all([buildTown(scene,coarse),buildPlayer(scene)]);
   const {walkHeight}=town;
   const tailorButton=$('#tailor-action'), tailorFade=$('#tailor-fade');
@@ -189,6 +194,7 @@ async function play() {
     if(now-treeGrowAt>1000){treeGrowAt=now;treeGrow=window.VillageSeasons?.owns?.('tree-grown')?1.2:1;}
     const grow=treeGrow,foot=groundHeight(tree.x,tree.z);
     const h=y-foot-tree.planterHeight,top=(tree.height-tree.sink)*grow;
+    if(NEW_YEAR)return y>foot-.2&&h<7.8&&Math.hypot(x-tree.x,z-tree.z)<(h<0?tree.radius+.28:1.7); // 大門松は つつ形
     if(y<foot-.2||h>top)return false;
     const r=h<0?tree.radius+.28:Math.max(.35,(tree.radius+.45)*grow*(1-h/top));
     return Math.hypot(x-tree.x,z-tree.z)<r;
@@ -261,8 +267,8 @@ async function play() {
   const markMenuNew=()=>menuButton.classList.add('has-badge');
   // ひかりのたね: 5 trial seeds with the stick (the first letter), then 2 more for each other Santa taken home,
   // and 2 for each やってみよう that gives seeds (missions.js).
-  let missions=null;
-  const seedTotal=()=>3+2*santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id)&&
+  let missions=null,newYear=null,lookBack=null,benchSit=null;
+  const seedTotal=()=>NEW_YEAR?35:3+2*santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id)&&
     (definition.id==='letter'?window.VillageSeasons.owns('letter-found'):window.VillageSeasons.owns('santa-letter-'+definition.id))).length+
     (missions?.seeds()??0);
   const season=createChristmasSeason({scene,camera,player,walkHeight,hud,outfit,closet:wardrobe,letterDoor:town.letterDoor,fir:town.fir,seedTotal,
@@ -272,14 +278,18 @@ async function play() {
     actionBlocked:()=>santa.talkVisible()||!tailorButton.hidden,
     onUnlock:markMenuNew,
     canInteract:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!santa.busy()});
-  const santaList=santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id));
-  const santaHome=id=>id==='letter'?season.delivered():window.VillageSeasons.owns('santa-letter-'+id);
+  const santaPlaces=santaDestinations.filter(definition=>town.letterDoors.has(definition.houseId??definition.id));
+  // お正月は 町で まつサンタは いない。もらった はがきは そのまま見られる
+  const santaList=NEW_YEAR?[]:santaPlaces;
+  const santaHome=NEW_YEAR?id=>NEW_YEAR.real.owns(id==='letter'?'letter-found':'santa-letter-'+id):
+    id=>id==='letter'?season.delivered():window.VillageSeasons.owns('santa-letter-'+id);
   // When every Santa is home, the last one gives Piyo the broom (christmas-season.js).
   window.SantaLetters={total:()=>santaList.length,done:()=>santaList.filter(definition=>santaHome(definition.id)).length};
+  const canReplayEnding=()=>NEW_YEAR?NEW_YEAR.real.owns('tree-grown')||NEW_YEAR.real.owns('ending-seen'):season.canReplayEnding();
   const checkAllHome=(wait=0)=>{if(santaList.every(definition=>santaHome(definition.id)))season.allSantasHome(wait);};
-  const postcards=createPostcards({hud,definitions:santaList,isHome:santaHome,
+  const postcards=createPostcards({hud,definitions:santaPlaces,isHome:santaHome,
     canAnnounce:()=>!rig.camMode&&!santa.active()&&!season.meeting.active(),
-    canReplayEnding:()=>season.canReplayEnding(),
+    canReplayEnding,
     onReplayEnding:()=>season.replayEnding(),
     canOpen:()=>!rig.camMode&&!santa.busy()&&!season.meeting.active()&&!season.teaching()});
   const pictures=createChristmasPictures({scene,definitions:santaList,walkHeight,isHome:santaHome,
@@ -313,8 +323,8 @@ async function play() {
       camera.fov=rig.wantedFov(camera.aspect);
       camera.updateProjectionMatrix();
     }});
-  season.letterHome(); // saves from before coins: the coin scene comes once
-  checkAllHome(); // saves from before the broom moved to the last Santa
+  if(!NEW_YEAR)season.letterHome(); // saves from before coins: the coin scene comes once
+  if(!NEW_YEAR)checkAllHome(); // saves from before the broom moved to the last Santa
 
   // Menu (もちもの + あそびかた): tapping an owned item opens its outfit picker or illustrated how-to-use card.
   const ITEM_ICONS={
@@ -327,13 +337,14 @@ async function play() {
     gift:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9h17v4h-17zM5 13h14v8H5zM12 9v12M12 9c-1.5-3.5-5.5-4.5-6-2s3.5 2 6 2c2.5 0 6.5.5 6-2s-4.5-1.5-6 2"/></svg>'
   };
   function renderMenu(){
-    const {done,total}=santa.counts();
-    $('#menu-santa-count').textContent=`${done} / ${total}人`;
+    const {done,total}=(newYear??santa).counts();
+    $('#menu-santa-count').textContent=`${done} / ${total}${newYear?'':'人'}`;
     const dots=$('#menu-santa-dots');dots.textContent='';
     for(let i=0;i<total;i++){const d=document.createElement('i');if(i<done)d.className='on';dots.append(d);}
     const escort=santa.escorting();
     const note=$('#menu-santa-note');
-    if(escort)note.textContent=`いま「${escort.name}」へ 案内中（？で道が光るよ）`;
+    if(newYear)note.textContent=newYear.note();
+    else if(escort)note.textContent=`いま「${escort.name}」へ 案内中（？で道が光るよ）`;
     else if(!season.canMeet())note.textContent='北門の いちごサンタに 話しかけてみよう';
     else if(done<total)note.textContent=`町の あちこちに あと ${total-done}人 まってるよ`;
     else note.textContent='みんなを 送りとどけたよ！ 冬の町を たのしもう';
@@ -347,11 +358,11 @@ async function play() {
         action:()=>{hud.closeModal('mMenu');season.showItemCard('stick',()=>hud.openMenu('bag'));}},
       {kind:'seeds',owned:season.hasSeeds(),name:'ひかりのたね',sub:`のこり ${season.seedsLeft()}こ（ぜんぶで ${season.seedsTotal()}こ）`,chev:'つかいかた ›',
         action:()=>{hud.closeModal('mMenu');season.showItemCard('seeds',()=>hud.openMenu('bag'));}},
-      {kind:'coins',owned:season.hasCoins(),name:'コイン',sub:`いま ${coins}まい（仕立て屋さんで つかえるよ）`,chev:'つかいかた ›',
+      {kind:'coins',owned:NEW_YEAR?!!window.WinterCoins?.open?.():season.hasCoins(),name:'コイン',sub:`いま ${coins}まい（仕立て屋さんで つかえるよ）`,chev:'つかいかた ›',
         action:()=>{hud.closeModal('mMenu');season.showItemCard('coins',()=>hud.openMenu('bag'));}},
       {kind:'broom',owned:season.hasBroom(),name:'まほうの ほうき',sub:'お空から 城下町を さんぽ',chev:'つかいかた ›',
         action:()=>{hud.closeModal('mMenu');season.showItemCard('broom',()=>hud.openMenu('bag'));}},
-      ...(season.canReplayEnding()?[{kind:'book',owned:true,name:'クリスマスの 絵本',sub:'思い出の 飛び出す絵本を もういちど 見る',chev:'ひらく ›',
+      ...(canReplayEnding()?[{kind:'book',owned:true,name:'クリスマスの 絵本',sub:'思い出の 飛び出す絵本を もういちど 見る',chev:'ひらく ›',
         action:()=>{hud.closeModal('mMenu');season.replayEnding();}},
         {kind:'gift',owned:true,name:'クリスマスの プレゼント',sub:'星のオルゴール・ほうきであそぶ',chev:'あける ›',
         action:()=>{hud.closeModal('mMenu');location.href=GIFT_URL;}}]:[])
@@ -386,10 +397,10 @@ async function play() {
       if(prizes.wins>=3)choice('星くず　'+(prizes.trail?'オン':'オフ'),prizes.trail,()=>choosePrize('trail',!prizes.trail));
     }else broomRow.hidden=true;
     const endingReplay=$('#btnEndingReplay');
-    if(endingReplay)endingReplay.hidden=!season.canReplayEnding();
+    if(endingReplay)endingReplay.hidden=!canReplayEnding();
   }
   $('#btnEndingReplay')?.addEventListener('click',()=>{
-    if(!season.canReplayEnding())return;
+    if(!canReplayEnding())return;
     hud.closeModal('mMenu');
     season.replayEnding();
   });
@@ -403,6 +414,7 @@ async function play() {
       return;
     }
     if(tailorTransition||rig.camMode||hud.anyModal()||santa.active()||season.meeting.active())return;
+    if(newYear){newYear.hint();return;}
     const escort=santa.escorting();
     if(escort){
       const text=escort.isFirst?'ツリーの むこう側、\nキラキラ光る 緑のドアへ':escort.hint;
@@ -440,19 +452,19 @@ async function play() {
   });
   // ログインボーナス（login-bonus.js）: shown only while Piyo is free, never during a talk or a scene.
   // やってみよう（missions.js）: the banner waits for the same quiet moments as the login bonus.
-  missions=createMissions({hud,lights:season.lights,player,camera,lettersDone:()=>window.SantaLetters.done(),
+  if(!NEW_YEAR)missions=createMissions({hud,lights:season.lights,player,camera,lettersDone:()=>window.SantaLetters.done(),
     calm:()=>!tailorTransition&&!rig.eyeView&&!santa.busy()&&!season.meeting.active()&&!season.teaching()});
   const iconTutorial=createIconTutorial([
     [hintButton,'まよったら ここを おしてね！',()=>season.guideTarget()?.guiding||season.delivered()],
     [$('#album-button'),'アルバムを みてみよう！',()=>postcards.count()>0],
     [$('#mission-button'),'こんな あそびも あるよ！',()=>!$('#mission-button').hidden],
-    [menuButton,'リュックで おきがえ できるよ！',()=>window.VillageSeasons.owns('santa-outfit')]
+    [menuButton,'リュックで おきがえ できるよ！',()=>newYear?outfit.wearing():window.VillageSeasons.owns('santa-outfit')]
   ]);
-  const loginBonus=createLoginBonus({hud,calm:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!santa.busy()&&!season.meeting.active()&&!season.teaching()});
+  const loginBonus=createLoginBonus({hud,calm:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!santa.busy()&&!season.meeting.active()&&!season.teaching()&&!newYear?.busy()&&!benchSit?.active()});
 
 
   const mapButton=$('#map-button'),miniToggle=$('#mini-toggle'),mapPanel=$('#map-panel');
-  const treePresents=createTreePresents({scene,camera,player,walkHeight,hud,season,santa,
+  const treePresents=NEW_YEAR?null:createTreePresents({scene,camera,player,walkHeight,hud,season,santa,
     free:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&mapPanel.hidden,
     quiet:(still=true)=>(!still||velocity.lengthSq()<.01)&&!postcards.announcing()&&!document.querySelector('#toast.on,#hint-box.on,#missionGet.on')});
   let showMap=true;
@@ -656,13 +668,28 @@ async function play() {
     body.position.y=(hop*(1-.74*walkBlend)+idle)*HALLOWEEN_SCALE*groundBob;
   }
 
+  // ベンチに すわっている間の かっこう（bench-sit.js）。歩く処理は とまっている
+  function sitPose(dt,t,{sit,look,selfie}){
+    velocity.set(0,0);jumpY=jumpV=0;flightGround=null;bob+=dt*1.5;walkBlend=0;walkPhase=Math.PI/2;walkFeet.reset();
+    if(walkFeetDirty){for(const name of ['LeftFoot','RightFoot']){const foot=bones[name];if(foot)foot.b.quaternion.copy(foot.q);}walkFeetDirty=false;}
+    wave+=((selfie?1:0)-wave)*(1-Math.exp(-dt*8));ride=0;wandArmW+=((season.wandHeld()?1:0)-wandArmW)*Math.min(1,dt*8);
+    walkPose(dt,'idle',bob,t,wave,0,wandArmW);outfit.tuck(wandArmW>.05?WAND_ARM.tuck:0);outfit.ride(0);outfit.wand(wandArmW);placeWand();
+    if(arm)arm.bone.rotation[WAVE.axis]+=wave*(WAVE.amt+Math.sin(t*9)*.12);
+    const kick=Math.sin(t*2.6)*.16;poseXYZ('LeftUpLeg',(-1.2+kick)*sit,0,0);poseXYZ('RightUpLeg',(-1.2-kick)*sit,0,0);poseXYZ('Head',0,look,Math.sin(t*1.7)*.05*sit);
+    for(const name of ['LeftUpLeg','RightUpLeg']){ // まるい おなかに かくれないよう、足を ちょこんと 前へ
+      const o=bones[name];if(!o)continue;o.home??=o.b.position.clone();o.b.position.copy(o.home);if(sit<=0)continue;
+      o.b.parent.updateWorldMatrix(true,false);const w=o.b.parent.localToWorld(o.home.clone()),d=.2*sit;w.x+=Math.sin(player.rotation.y)*d;w.z+=Math.cos(player.rotation.y)*d;o.b.position.copy(o.b.parent.worldToLocal(w));
+    }
+    body.position.y=(1+Math.sin(t*2.4))*.015*HALLOWEEN_SCALE;
+  }
+
   faceTownFromGate();
   // Where Piyo was when the game was closed, and the Santas walking with her (フミオ 2026-12-08: it always
   // started again at the bridge). Only the last calm spot on open ground is kept, so a closed movie, the
   // tailor's room or a flight over the roofs comes back to a safe spot nearby. Starting at the gate
   // (?from=...) still starts there. The key starts with usapon-winter-, so はじめからやり直す clears it.
-  const RESUME_KEY='usapon-winter-resume-v1';
-  const introDone=()=>window.VillageSeasons.owns('santa-outfit')||window.VillageSeasons.owns('letter-found');
+  const RESUME_KEY=NEW_YEAR?'usapon-newyear-resume-v1':'usapon-winter-resume-v1';
+  const introDone=()=>!!NEW_YEAR||window.VillageSeasons.owns('santa-outfit')||window.VillageSeasons.owns('letter-found');
   let resumeSpot=null,resumeTimer=0,resumeLast='';
   function noteResumeSpot(){
     if(inTailor||tailorTransition||hud.anyModal()||santa.active()||season.sceneActive()||season.meeting.active()||season.teaching()||season.flying()||season.height()>.07)return;
@@ -693,18 +720,41 @@ async function play() {
     }
     noteResumeSpot();
   }
+  if(NEW_YEAR)newYear=createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfit,album,pose,showHintBanner,clearHint,hintTrail,markMenuNew,
+    free:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!season.flying()&&season.height()<.10&&jumpY===0&&!benchSit?.active(),
+    otherAction:()=>!tailorButton.hidden,rideBroom:season.RIDE_BROOM});
+  lookBack=createLookBack({scene,player,walkHeight,hud,
+    free:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!season.flying()&&!santa.active()&&!season.meeting.active()&&!season.teaching()&&!newYear?.busy()&&!benchSit?.active(),
+    otherAction:()=>!tailorButton.hidden||santa.talkVisible()||season.guideActionVisible()||season.lightActionVisible()||!!newYear?.actionVisible()});
+  if(NEW_YEAR)benchSit=createBenchSit({player,hud,rig,walkHeight,extra:newYear.seats??[],pose:sitPose,
+    free:()=>!inTailor&&!tailorTransition&&!rig.camMode&&!rig.eyeView&&!hud.anyModal()&&!season.flying()&&season.height()<.10&&jumpY===0&&!newYear.busy()&&!santa.active()&&!season.meeting.active()&&!season.teaching(),
+    otherAction:()=>!tailorButton.hidden||santa.talkVisible()||season.guideActionVisible()||season.lightActionVisible()||!!newYear.actionVisible()||!!lookBack?.actionVisible(),
+    interrupted:()=>season.flying()||newYear.busy(),blocked:isBlocked});
   rig.update(0,true);
   status.hidden=true;
   let start=performance.now(),previous=start,perfTime=0,perfN=0;
   function update(now){
+    if(resize){resize=false;size();} // 描いた あとに 大きさを 変えると 1コマ 消えるので、つぎに 描く前に 変える
     const elapsed=(now-previous)*.001,dt=Math.min(.045,elapsed),t=(now-start)*.001;
     previous=now;
+    // The New Year race flies over the village and takes the camera, so the walking village waits.
+    if(!document.hidden&&newYear?.race.active()){
+      velocity.set(0,0);jumpY=jumpV=0;flightGround=null;
+      ride=newYear.race.landed()?0:1;
+      walkPose(dt,'idle',bob,t,0,ride,0);outfit.tuck(ride,true);outfit.ride(ride);outfit.wand(0);
+      outfit.update(dt);body.position.y=0;town.time.value=t;
+      newYear.race.frame(Math.min(.15,elapsed));
+      newYear.village.update(dt,t,camera,player);
+      town.snow.update(dt,t,player.position);
+      renderer.render(scene,camera);newYear.race.capture(canvas);
+      requestAnimationFrame(update);return;
+    }
     if(!document.hidden){
-      if(santa.active()||season.meeting.active()){velocity.set(0,0);jumpY=jumpV=0;hud.input.jump=false;}
+      if(santa.active()||season.meeting.active()||newYear?.busy()||benchSit?.active()){velocity.set(0,0);jumpY=jumpV=0;if(!benchSit?.active())hud.input.jump=false;}
       else move(dt,t);
       season.update(dt,t);
       santa.update(dt);pictures.update(dt);
-      loginBonus.update(dt);missions.update(dt);
+      loginBonus?.update(dt);missions?.update(dt);newYear?.update(dt,t);lookBack?.update();benchSit?.update(dt,t);
       if(now-resumeTimer>1500){resumeTimer=now;noteResumeSpot();saveResume();}
       if(!inTailor)hintTrail.update(dt);
       const escortNow=santa.escorting(), guideNow=season.guideTarget(), tailorNow=season.tailorLessonTarget();
@@ -720,7 +770,8 @@ async function play() {
       }
       if(santa.active())santa.frameCamera();
       else{
-        if(!window.__shotCamera){rig.update(dt,false,santa.companion());season.lessonCamera(dt);}
+        if(newYear?.frameCamera(dt));
+        else if(!window.__shotCamera){rig.update(dt,false,santa.companion());season.lessonCamera(dt);}
         const wf=rig.wantedFov(camera.aspect);
         if(Math.abs(camera.fov-wf)>.05){camera.fov+=(wf-camera.fov)*Math.min(1,dt*8);camera.updateProjectionMatrix();}
       }
@@ -740,18 +791,19 @@ async function play() {
         mapTimer=0;
         const {x,z}=player.position;
         const onTerrace=Math.hypot((x-upperTerrace.x)/upperTerrace.rx,(z-upperTerrace.z)/upperTerrace.rz)<1;
-        const current=z>-49?'北門':z>-54?'川辺の店並み':z>=bridge.a&&Math.abs(x-bridge.x)<2.35?'石のアーチ橋':
-          z>-64?'小川のほとり':z>-76?'ツリー広場':onTerrace?'展望テラス':z>-92&&x>9.15?'商店街':
+        const uphill=shrineHill?Math.hypot(x-shrineHill.x,z-shrineHill.z):1e3;
+        const current=uphill<8?'うさぽん神社':uphill<21?'神社への 石段':z>-49?'北門':z>-54?'川辺の店並み':z>=bridge.a&&Math.abs(x-bridge.x)<2.35?'石のアーチ橋':
+          z>-64?'小川のほとり':z>-76?NEW_YEAR?'門松の広場':'ツリー広場':onTerrace?'展望テラス':z>-92&&x>9.15?'商店街':
           z>court.z+5?'城へ続く小道':'城前の広場';
         nearView=inTailor||rig.camMode?null:viewpoints.find(v=>Math.hypot(v.x-x,v.z-z)<=v.radius)??null;
-        const otherAction=treePresents.linksVisible()||santa.talkVisible()||season.guideActionVisible()||!tailorButton.hidden||season.lightActionVisible();
+        const otherAction=treePresents?.linksVisible()||newYear?.actionVisible()||lookBack?.actionVisible()||benchSit?.actionVisible()||santa.talkVisible()||season.guideActionVisible()||!tailorButton.hidden||season.lightActionVisible();
         viewButton.hidden=(!nearView||otherAction)&&!rig.eyeView;
         const caption=inTailor?'仕立て屋さん':santa.locationLabel()??nearView?.name??current;
         if(place.textContent!==caption)place.textContent=caption;
         const mapHint=hintTrail.active()?{target:hintTrail.target(),route:hintTrail.route()}:null;
         if(!inTailor&&showMap&&!rig.camMode)map(player.position,player.rotation.y,mapHint,t);
       }
-      treePresents.update(dt,t);
+      treePresents?.update(dt,t);
       iconTutorial.update(rig.camMode||rig.eyeView||inTailor||tailorTransition||hud.anyModal()||
         santa.active()||season.meeting.active()||season.teaching()||
         postcards.announcing()||document.querySelector('#toast.on,#hint-box.on,#missionGet.on'));
@@ -767,7 +819,7 @@ async function play() {
       else if(perfQuiet>0)perfQuiet-=elapsed;
       else if(resStep<RES_STEPS.length-1){
         perfN++;perfTime+=elapsed;
-        if(perfTime>4){if(perfTime/perfN>1/30){resCap=RES_STEPS[++resStep];size();perfQuiet=2;}perfTime=perfN=0;}
+        if(perfTime>4){if(perfTime/perfN>1/30){resCap=RES_STEPS[++resStep];resize=true;perfQuiet=2;}perfTime=perfN=0;}
       }
     }
     requestAnimationFrame(update);
@@ -783,7 +835,7 @@ async function play() {
       camera:camera.position.toArray().map(v=>+v.toFixed(2)),fov:+camera.fov.toFixed(1),
       rig:{yaw:rig.yaw,pitch:rig.pitch,dist:rig.dist,camMode:rig.camMode,selfie:rig.selfie,zoom:rig.zoom},fx:fx.inspect(),photo:photo.inspect()
     });
-    window.townTest={wardrobe,missions,postcards,outfit,bones,RIDE_ARM,DENT,buildDent,WAVE,BROOM_POSE,WAND_ARM,rig,photo,fx,hud,player,season,ending:season.ending,m5:()=>season.replayEnding(),santa:santa.inspect,arrive:santa.testArrival,door:town.letterDoor,pictures,
+    window.townTest={newYear,benchSit,lookBack,wardrobe,missions,postcards,outfit,bones,RIDE_ARM,DENT,buildDent,WAVE,BROOM_POSE,WAND_ARM,rig,photo,fx,hud,player,season,ending:season.ending,m5:()=>season.replayEnding(),santa:santa.inspect,arrive:santa.testArrival,door:town.letterDoor,pictures,
       // inspect only: hold the camera at a spot to check something (pass null to let it follow again)
       shot:(from,to)=>{window.__shotCamera=!!from;if(from){camera.position.set(...from);camera.lookAt(...to);}},teleport:(x,z,yaw)=>{player.position.set(x,walkHeight(x,z),z);if(yaw!==undefined)rig.yaw=yaw;rig.update(0,true);}};
   }
@@ -830,11 +882,12 @@ function makeMap(){
     b.font='700 15px sans-serif';b.fillStyle='#694d43';b.fillText(txt,...out(x,z));
   };
   label('お城',castle.x-3,castle.z);label('城門',court.x-11,court.z-1);
+  if(shrineHill)label('神社',shrineHill.x-4,shrineHill.z+11.5);
   label('展望テラス',upperTerrace.x+6,upperTerrace.z-2);
   label('商店街',24,-81);
   b.beginPath();b.arc(...out(tree.x,tree.z),tree.radius*scale,0,Math.PI*2);
   b.fillStyle='#507154';b.fill();
-  label('ツリー広場',-7,-65.1);label('北門',-8,-40);
+  label(NEW_YEAR?'門松の広場':'ツリー広場',-7,-65.1);label('北門',-8,-40);
   label('N ↑',bounds.west+2,castle.z);
   for(const v of viewpoints){
     b.beginPath();

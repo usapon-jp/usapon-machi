@@ -1,6 +1,11 @@
 (() => {
   const databases={halloween:'usapon-machi-album',christmas:'usapon-winter-album'};
   const tabs=[['all','すべて'],['halloween','ハロウィン'],['christmas','クリスマス'],['fav','★ お気に入り']];
+  // お正月の村の写真と 大吉のカード（shogatsu/）
+  if(document.documentElement.dataset.season==='newyear'){
+    databases.newyear='usapon-newyear-album';
+    tabs.splice(1,0,['newyear','お正月']);
+  }
   function connect(name){
     return new Promise(resolve=>{
       try{

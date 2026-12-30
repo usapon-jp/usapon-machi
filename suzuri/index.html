@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icons/icon-192.png">
+<title>お守りをグッズに｜うさぽん村</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main>
+  <a id="back" href="../omamori/">← お守り屋さん</a>
+  <div id="product">
+    <canvas id="view" width="600" height="780" role="img" aria-label="グッズにした見本"></canvas>
+    <div>
+      <h1 id="title">お守り</h1>
+      <p class="item">アクリルお守り　50×80mm・厚さ3mm<br><b id="price"></b>（税込・送料は別）</p>
+      <h2>板と ひもの色</h2>
+      <div id="variants"></div>
+      <p class="small">絵のない所は、板の色が すけて見えます。色は、SUZURIで買う時に えらびなおせます。</p>
+      <p id="status" role="status"></p>
+      <div id="ways">
+        <button id="buy" class="main">SUZURIで購入する</button>
+        <a id="shop" class="main" target="_blank" rel="noopener" hidden>SUZURIの商品ページへ</a>
+        <a id="album" target="_blank" rel="noopener">みんなのお守りを 見る</a>
+        <button id="keep">画像だけ保存する</button>
+        <p id="keep-hint" class="small" hidden>つぎの画面で「画像を保存」を えらぶと、写真に入ります。</p>
+      </div>
+    </div>
+  </div>
+  <p id="problem" role="alert" hidden></p>
+</main>
+<dialog id="ask" aria-labelledby="ask-title">
+  <h2 id="ask-title">うさぽんショップに<wbr>公開しても<wbr>いいですか？</h2>
+  <p>（他の方も購入できます）</p>
+  <p class="small">OKをおすと、このお守りが SUZURIの商品になり、「みんなのお守り」のページにも ならびます。買うかどうかは、商品ページを見てから決められます。商品に できるのは、1日 1こまでです。</p>
+  <div><button id="no">やめておく</button><button id="yes" class="main">OK</button></div>
+</dialog>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

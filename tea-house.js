@@ -446,6 +446,7 @@ export function buildTeaHouse(h,scene,winter,tex,roses){
         [x+u*.089,y+.132,z+v*.089]],.0105,iron);
     }
   }
+  if(document.documentElement.dataset.season!=='newyear'){ // お正月の村では クリスマスリースを かけない
   const wreath=new T.TorusGeometry(.224,.039,6,22);
   const wreathY=1.61,wreathZ=zFront+.038;
   place(wreath,leaves[0],entry.x,wreathY,wreathZ,1,1,.84,0,0,snow);
@@ -458,6 +459,7 @@ export function buildTeaHouse(h,scene,winter,tex,roses){
   for(const side of [-1,1]){
     place(sphere,wreathRed,entry.x+side*.058,wreathY-.21,wreathZ+.044,.131,.082,.053,0,side*.32,snow);
     place(cube,wreathRed,entry.x+side*.061,wreathY-.322,wreathZ+.058,.049,.233,.026,0,side*.16,snow);
+  }
   }
 
   const ivyColors=[0x476650,0x60804d,0x718853,0x889759].map(c=>matte(c,{side:T.DoubleSide}));

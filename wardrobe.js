@@ -8,29 +8,49 @@
        mount:'skin'（ふつう）… ピヨ（assets/piyo.glb）の骨にスキンした布。ケープと同じつけ方
        mount:'head'          … ピヨの座標で作った かたい小物を 頭の骨につける（帽子と同じつけ方）
        mount:'neck'          … 同じく 体（Spine）の骨につける（マフラー）
-     icon は画面の絵（cape/scarf/antlers/hood/lop、なければ cape）。hat:true なら いつものサンタ帽もかぶる。tint は布の色をぬりかえる（{材料の名前: 色}）。
+     icon は画面の絵（cape/scarf/antlers/hood/lop、なければ cape）。hat:true なら いつものサンタ帽もかぶる。parts に file のかわりに make があれば その関数で形を作る。tint は布の色をぬりかえる（{材料の名前: 色}）。
+     お正月の村では、あかいマフラーに サンタ帽を あわせない。
    - temp:true は 仮の服（いまは なし）。 */
 
 const OWNED_KEY='usapon-winter-wardrobe-v1';
 const WEAR_KEY='usapon-winter-cape';
 
+const NEW_YEAR=window.VillageNewYear;
 export const LOOKS=[
   {id:'santa',name:'サンタケープ',hat:true,swatch:'#c52636',parts:[{file:'santa-cape-wing-follow.glb'}]},
   {id:'reindeer',name:'トナカイケープ',hat:true,swatch:'#9a6a43',parts:[{file:'reindeer-cape-wing-follow.glb'}]},
   // 仕立て屋さん: Codex（うーちゃん）作、assets/piyo-outfit/tailor/。5着で合計48まい
-  {id:'tailor-reindeer-ribbon',name:'リボンのトナカイケープ',price:3,hat:true,swatch:'#b58a5e',
+  {id:'tailor-reindeer-ribbon',name:'リボンのトナカイケープ',price:3,christmas:true,hat:true,swatch:'#b58a5e',
     parts:[{file:'tailor/reindeer-cape-light-brown-ribbon.glb'}]},
-  {id:'tailor-red-scarf',name:'あかいマフラー',price:8,hat:true,icon:'scarf',swatch:'#d8282f',
+  {id:'tailor-red-scarf',name:'あかいマフラー',price:8,hat:!NEW_YEAR,icon:'scarf',swatch:'#d8282f',
     parts:[{file:'tailor/red-scarf-soft-squeeze.glb',mount:'neck'}]},
-  {id:'tailor-antlers',name:'トナカイのカチューシャ',price:11,hat:false,icon:'antlers',swatch:'#7a4527',
+  {id:'tailor-antlers',name:'トナカイのカチューシャ',price:11,christmas:true,hat:false,icon:'antlers',swatch:'#7a4527',
     parts:[{file:'tailor/reindeer-antlers-headband-side-arms-fit.glb',mount:'head'}]},
   {id:'tailor-upright-hood',name:'うさみみフード',price:12,hat:false,icon:'hood',swatch:'#f7f3ee',
     parts:[{file:'tailor/upright-hood-longer-fit.glb',mount:'head'}]},
   {id:'tailor-lop-hood',name:'たれみみフード',price:14,hat:false,icon:'lop',swatch:'#ecd3b8',
     parts:[{file:'tailor/lop-hood.glb',mount:'head'}]}
 ];
+// お正月の 仕立て屋さんだけで 売る品（形は shogatsu/tailor-room.js と tailor-goods.js）。うめかざりは 店員さんと おそろい
+const goods=name=>async()=>(await import('./shogatsu/tailor-goods.js'))[name]();
+if(NEW_YEAR)LOOKS.push(
+  {id:'tailor-mochi',name:'かがみもち ぼうし',price:6,hat:false,icon:'antlers',swatch:'#f0912f',parts:[{make:goods('mochiHat'),mount:'head'}]},
+  {id:'tailor-plum-scarf',name:'しろい うめマフラー',price:9,hat:false,icon:'scarf',swatch:'#fffaf0',parts:[{make:goods('plumScarf'),mount:'neck'}]},
+  {id:'tailor-sheep-hood',name:'ひつじの フード',price:15,hat:false,icon:'hood',swatch:'#f6eee0',parts:[{make:goods('sheepHood'),mount:'head'}]},
+  {id:'tailor-ume',name:'おそろいの うめかざり',price:5,hat:false,icon:'antlers',swatch:'#c93b36',
+  parts:[{make:async()=>(await import('./shogatsu/tailor-room.js')).pairedFlower(),mount:'head'}]});
+// お正月の 大吉の ごほうび（shogatsu/）。お正月の村でだけ ならぶ
+if(NEW_YEAR)LOOKS.push(
+  {id:'ny-haregi',name:'はれぎケープ',newyear:true,hat:false,swatch:'#c8343f',parts:[{file:'newyear/haregi-cape.glb'}]},
+  {id:'ny-shimenawa',name:'しめなわの くびかざり',newyear:true,hat:false,icon:'scarf',swatch:'#dcbf78',
+    parts:[{file:'newyear/shimenawa.glb',mount:'neck'}]},
+  {id:'ny-hachimaki',name:'こうはく はちまき',newyear:true,hat:false,icon:'antlers',swatch:'#d8343c',
+    parts:[{file:'newyear/hachimaki.glb',mount:'head'}]},
+  {id:'ny-ume',name:'うめの かみかざり',newyear:true,hat:false,icon:'antlers',swatch:'#ee8fa2',
+    parts:[{file:'newyear/ume.glb',mount:'head'}]});
 export const lookById=id=>LOOKS.find(look=>look.id===id);
-export const tailorLooks=()=>LOOKS.filter(look=>look.price!==undefined);
+// トナカイの服（christmas）は お正月には 売らない。もう持っている人は そのまま きられる
+export const tailorLooks=()=>LOOKS.filter(look=>look.price!==undefined&&!(NEW_YEAR&&look.christmas)).sort((a,b)=>a.price-b.price);
 
 const seasonOwns=key=>!!window.VillageSeasons?.owns?.(key);
 function bought(){
@@ -39,6 +59,7 @@ function bought(){
 export function owns(id){
   const look=lookById(id);
   if(!look)return false;
+  if(look.newyear)return NEW_YEAR.read('outfits-v1',[]).includes(id);
   if(look.price===undefined)return seasonOwns('santa-outfit'); // サンタ・トナカイは「ぽんっ！」でもらう
   return bought().includes(id);
 }
@@ -46,6 +67,7 @@ export const ownedLooks=()=>LOOKS.filter(look=>owns(look.id));
 export function wornId(){
   let id=null;
   try{id=localStorage.getItem(WEAR_KEY);}catch{}
+  if(NEW_YEAR)return id&&owns(id)?id:ownedLooks()[0]?.id??'santa';
   return id&&lookById(id)&&(id==='santa'||id==='reindeer'||owns(id))?id:'santa';
 }
 export function saveWorn(id){try{localStorage.setItem(WEAR_KEY,id);}catch{}}

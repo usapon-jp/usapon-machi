@@ -2,6 +2,9 @@ import * as T from 'three';
 import { canWalk, entranceFor, houses } from './layout.js';
 import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
 
+// お正月の村のときだけ お正月の装いと 飾りを よむ
+const newYear = window.VillageNewYear ? await import('./shogatsu/tailor-room.js') : null;
+
 export const tailorHouse = houses.find(house => house.id === 'tailor');
 const entry = entranceFor(tailorHouse);
 const halfW = tailorHouse.w / 2;
@@ -43,7 +46,7 @@ function arch(Path, x, y, w, h) {
   return path;
 }
 
-function christmasApron(source) {
+function dyeApron(source, [r, g, b] = [46, 98, 71]) {
   const canvas = document.createElement('canvas');
   canvas.width = source.image.width;
   canvas.height = source.image.height;
@@ -51,14 +54,14 @@ function christmasApron(source) {
   context.drawImage(source.image, 0, 0);
   const image = context.getImageData(0, 0, canvas.width, canvas.height);
   const pixels = image.data;
-  // Shift the purple cloth to evergreen while retaining the cream pockets and brass buttons.
+  // Shift the purple cloth to evergreen (or the New Year red) while retaining the cream pockets and brass buttons.
   for (let i = 0; i < pixels.length; i += 4) {
     const red = pixels[i], green = pixels[i + 1], blue = pixels[i + 2];
     const strength = T.MathUtils.clamp((Math.min(red, blue) - green - 8) / 24, 0, 1);
     const lightness = (red + green + blue) / 3 - 108;
-    pixels[i] = T.MathUtils.lerp(red, 46 + lightness * .72, strength);
-    pixels[i + 1] = T.MathUtils.lerp(green, 98 + lightness * .82, strength);
-    pixels[i + 2] = T.MathUtils.lerp(blue, 71 + lightness * .73, strength);
+    pixels[i] = T.MathUtils.lerp(red, r + lightness * .72, strength);
+    pixels[i + 1] = T.MathUtils.lerp(green, g + lightness * .82, strength);
+    pixels[i + 2] = T.MathUtils.lerp(blue, b + lightness * .73, strength);
   }
   context.putImageData(image, 0, 0);
   const map = new T.CanvasTexture(canvas);
@@ -74,7 +77,7 @@ async function loadShopkeeper(holder) {
   const load = async url => (await loader.loadAsync(url.href)).scene;
   const [model, hat, ...clothes] = await Promise.all([
     load(new URL('piyo_base_rig.glb', directory)),
-    load(new URL('./assets/piyo-outfit/santa-hat-fitted.glb', import.meta.url)),
+    newYear ? newYear.hairFlower() : load(new URL('./assets/piyo-outfit/santa-hat-fitted.glb', import.meta.url)),
     ...['apron_store', 'scarf_felt', 'star_scarf'].map(name => load(new URL(`${name}.glb`, directory)))
   ]);
   const body = model.getObjectByProperty('isSkinnedMesh', true);
@@ -87,16 +90,21 @@ async function loadShopkeeper(holder) {
     if (joints.some(bone => !bone)) throw new Error('Shopkeeper clothing does not match the rig');
     body.parent.add(mesh);
     mesh.bind(new T.Skeleton(joints, mesh.skeleton.boneInverses), mesh.bindMatrix.clone());
-    if (mesh.name === 'scarf_felt') mesh.material.color.setRGB(.70, .030, .035);
-    if (mesh.name === 'apron_store') mesh.material.map = christmasApron(mesh.material.map);
+    if (mesh.name === 'scarf_felt') mesh.material.color.setRGB(...(newYear?.SCARF ?? [.70, .030, .035]));
+    if (mesh.name === 'apron_store') mesh.material.map = dyeApron(mesh.material.map, newYear?.APRON);
   }
   // Seat the miniature cap on the same side as the shopkeeper's original top hat.
   const cap = new T.Group();
-  cap.name = 'Mini Santa cap';
-  cap.position.set(.34, .875, .030);
-  cap.rotation.z = -.37;
-  cap.scale.set(.59, .70, .59);
-  hat.position.y = -.83;
+  if (newYear) {
+    cap.position.set(.36, .86, .24);
+    cap.rotation.set(-.35, .72, -.1);
+  } else {
+    cap.name = 'Mini Santa cap';
+    cap.position.set(.34, .875, .030);
+    cap.rotation.z = -.37;
+    cap.scale.set(.59, .70, .59);
+    hat.position.y = -.83;
+  }
   cap.add(hat);
   model.add(cap);
   body.geometry.computeBoundingBox();
@@ -164,7 +172,7 @@ function shopTextures() {
       g.fillRect(x, y, 4 + i % 33, i % 4 ? 1 : 2);
     }
   });
-  const plaid = texture((g, n) => {
+  const plaid = newYear ? texture(newYear.hempLeaf) : texture((g, n) => {
     g.fillStyle = '#963e49';
     g.fillRect(0, 0, n, n);
     for (const [offset, width, color] of [[0, 37, '#56283780'], [44, 9, '#43253482'], [80, 3, '#edb17d90'], [87, 2, '#edb17d90'], [119, 3, '#dd877b']]) {
@@ -417,6 +425,9 @@ export function buildTailorShop() {
   ball(scene, 0xe1b099, formX, .991, formZ + .156, .108, .055, .038);
   stopAt(formX, formZ, .51, .40);
 
+  walls[0].userData = {doorX: entry.x, doorTop: doorHeight + .13};
+  newYear?.decorateRoom({scene, walls, halfW, halfD, height, stopAt});
+
   // The counter's return stops short of the wall. The fitting room opens off the customer aisle beyond it.
   function counter(x, z, w, d) {
     box(scene, wood, x, .318, z, w, .636, d);
@@ -431,7 +442,16 @@ export function buildTailorShop() {
     box(scene, wood, .916, .298, z, .023, .32, .206);
   }
   const cloth = new T.MeshLambertMaterial({map: plaid});
-  box(scene, cloth, 1.16, .736, 1.04, .30, .098, .24);
+  if (newYear) {
+    // a parcel in hemp-leaf paper: the pattern on top only, plain red sides, a white band with a gold cord
+    const paper = plaid.clone();
+    paper.repeat.set(2, 1.6);
+    cloth.map = paper;
+    box(scene, 0xa8323a, 1.16, .735, 1.04, .30, .096, .24);
+    box(scene, cloth, 1.16, .784, 1.04, .302, .006, .242);
+    box(scene, 0xfaf4e8, 1.16, .737, 1.04, .306, .104, .085);
+    box(scene, 0xe0ad45, 1.16, .737, 1.04, .310, .110, .016);
+  } else box(scene, cloth, 1.16, .736, 1.04, .30, .098, .24);
   for (let i = 0; i < 3; i++) {
     const z = .45 + i * .105;
     disc(scene, colors[i], 1.18, .76, z, .067, .1, .067);

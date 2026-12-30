@@ -11,11 +11,13 @@ import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from './vendor/addons/utils/BufferGeometryUtils.js';
 import {
   benches, bridge, bridgeHeight, castle, clamp, court, entrancesFor, forecourts, front, gardens, giftWindowX, groundHeight, hillGate, houses, inHouse, letterHouse, mix,
-  nearestPoint, northFir, pavedAt, pavedPaths, riverWidth, riverZ, smooth, squareBank, squares, streetLamps, teaHouse, terraceRail, terraceWalls, tree, treeSquare,
+  nearestPoint, northFir, shrineHill, pavedAt, pavedPaths, riverWidth, riverZ, smooth, squareBank, squares, streetLamps, teaHouse, terraceRail, terraceWalls, tree, treeSquare,
   upperTerrace, viewpoints, waterY
 } from './layout.js';
 
 const TAU = Math.PI * 2;
+// お正月の村（shogatsu/）では クリスマスの リースや ツリーの飾りを 出さない
+const NEW_YEAR = document.documentElement.dataset.season==='newyear';
 function rng(seed) {
   let value = seed;
   return () => ((value = (Math.imul(1664525, value) + 1013904223) >>> 0) / 4294967296);
@@ -205,7 +207,7 @@ function terrain(textures,snowCover) {
       const bankDistance=Math.abs(z-riverZ(x))-riverWidth(x);
       const c=low.clone().lerp(high,blend).lerp(bank,(1-smooth(0,2,bankDistance))*.94);
       let onPavement=false,atEdge=false;
-      if(x>-25&&x<46&&z<-38&&z>castle.z+1){
+      if(x>(NEW_YEAR?-37:-25)&&x<46&&z<-38&&z>castle.z+1){
         onPavement=pavedAt(x,z,.27);
         atEdge=!onPavement&&pavedAt(x,z,1.05);
         if(onPavement)c.lerp(verge,.93);
@@ -995,7 +997,19 @@ function buildHouses(scene,batch,winter,tex,G,M) {
         }
       }
     }
-    if(hero&&style!=='mill'&&h.id!=='shelter'){
+    if(NEW_YEAR&&hero&&style!=='mill'&&h.id!=='shelter'){
+      // しめかざり: わらの輪・紙・だいだい・紅白の ひも
+      const wy=doorY(.70),wz=doorFace+.107,size=Math.min(.58,doorWidth*.60);
+      add(wreathRing,M.plain,0xd9bb79,0,wy,wz,size,size,.62,0,0,0,true);
+      for(const side of [-1,1]){
+        add(G.box,M.plain,0xfffbf2,side*size*.15,wy-size*.50,wz+.04,size*.16,size*.34,.02,0,0,side*.16,true);
+        add(G.box,M.plain,0xd9bb79,side*size*.30,wy-size*.46,wz+.02,size*.09,size*.36,.04,0,0,side*.34,true);
+        add(G.ball,M.plain,0xcf3b3f,side*size*.20,wy+size*.36,wz+.06,size*.36,size*.20,.09,0,0,side*.34,true);
+      }
+      add(G.ball,M.plain,0xf09a35,0,wy-size*.31,wz+.07,size*.30,size*.28,.13,0,0,0,true);
+      add(G.ball,M.plain,0x4f8246,0,wy-size*.15,wz+.09,size*.13,size*.07,.06,0,0,.4,true);
+    }
+    if(hero&&style!=='mill'&&h.id!=='shelter'&&!NEW_YEAR){
       const wy=doorY(.69),wz=doorFace+.107,knotZ=wz+.04;
       const size=Math.min(.62,doorWidth*.64);
       add(wreathRing,M.plain,0x4b7450,0,wy,wz,size,size,.58,0,0,0,true);
@@ -1232,6 +1246,7 @@ function bridgeModel(scene,batch,tex,G,M,winter,addSurface) {
 
     // Seasonal greenery is hung on both outer faces, leaving the walkway clear.
     const garlandX=railX+side*.271, crown=bridgeHeight(mid);
+    if(!NEW_YEAR){
     for(let k=0;k<22;k++){
       const t=k/21,z=mix(mid-2.87,mid+2.87,t), dip=Math.sin(t*Math.PI);
       const y=bridgeHeight(z)+.53-.21*dip;
@@ -1247,6 +1262,7 @@ function bridgeModel(scene,batch,tex,G,M,winter,addSurface) {
     for(const k of [-1,1]){
       batch.add(G.ball,M.plain,0xaf4849,garlandX+side*.19,crown+.43,mid+k*.135,.15,.13,.30,0,0,k*.21,true);
       batch.add(G.ball,M.plain,0x983b43,garlandX+side*.152,crown+.30,mid+k*.062,.103,.28,.11,0,0,k*.58,true);
+    }
     }
 
     // Tumbled stones and winter foliage tie the masonry into the banks.
@@ -1348,6 +1364,8 @@ function leaves(scene,batch,winter,G,M,props) {
     if(z>-80&&z<-69&&Math.abs(x-3)<11)continue;
     if(z>-58&&z<-36&&Math.abs(x)<22)continue;
     if(pavedAt(x,z,1.75))continue;
+    // 山の神社が ふもとから見えて、てっぺんから 村と 初日の出が 見わたせるように 東がわは あける
+    if(shrineHill&&x>shrineHill.x+1&&Math.hypot(x-shrineHill.x,z-shrineHill.z)<shrineHill.foot-2&&z<-98)continue;
     const h=2.9+rand()*4.9, y=groundHeight(x,z), rot=rand()*TAU;
     const close=x>-40&&x<53&&z>court.z-11;
     if(close){
@@ -1416,6 +1434,8 @@ function leaves(scene,batch,winter,G,M,props) {
 
   const {x,z,height,sink}=tree,soilY=treeSoilHeight(),y=soilY-sink,width=height*.935;
   plazaTreeBase.y=y;
+  // お正月は もみの木のかわりに 大門松（shogatsu/street.js）
+  if(NEW_YEAR)return;
   batch.add(props.fir.geometry,props.fir.material,0xf3fff6,x,y,z,width,height,width,.36);
   for(let j=0;j<5;j++){
     const yy=y+height*(.26+j*.126),r=width*(.230-j*.031);
@@ -1552,6 +1572,9 @@ function buildStreets(batch,tex,G,M,addSurface){
     const lines=i===0?[path.points.slice(0,bridgeEntrance).concat([[bridge.x,bridge.b]]),path.points.slice(bridgeEntrance)]:[path.points];
     for(const line of lines){
       const points=samples(line,.31);
+      if(path.stairs){ // 石段は shogatsu/shrine.js が つくる。ここは 足もとの高さだけ
+        const ramp=ribbon(points,path.width,road,groundHeight,.13);ramp.visible=false;addSurface(ramp);continue;
+      }
       addSurface(ribbon(points,path.width,road,groundHeight,i===0?.124:.109));
       if(i!==0)continue;
       for(let j=1;j<points.length-1;j+=2){
@@ -1930,7 +1953,8 @@ function flakes(scene,count) {
 function sky(scene, keep) {
   const gradient=new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,depthTest:false,
-    uniforms:{top:{value:new T.Color(0x796db3)},horizon:{value:new T.Color(0xf0baaa)},sun:{value:new T.Color(0xffd4a2)}},
+    uniforms:{top:{value:new T.Color(NEW_YEAR?0x7f8fcb:0x796db3)},horizon:{value:new T.Color(NEW_YEAR?0xf7c3ae:0xf0baaa)},sun:{value:new T.Color(NEW_YEAR?0xffdf9e:0xffd4a2)},
+      from:{value:NEW_YEAR?new T.Vector3(.98,.10,-.14):new T.Vector3(-.77,.16,-.65)}},
     vertexShader:`
       varying vec3 v;
       void main(){
@@ -1940,12 +1964,12 @@ function sky(scene, keep) {
       }
     `,
     fragmentShader:`
-      varying vec3 v; uniform vec3 top,horizon,sun;
+      varying vec3 v; uniform vec3 top,horizon,sun,from;
       void main(){
         vec3 d=normalize(v);
         float t=smoothstep(-.13,.75,d.y);
         vec3 col=mix(horizon,top,t);
-        float glow=pow(max(0.,dot(d,normalize(vec3(-.77,.16,-.65)))),5.);
+        float glow=pow(max(0.,dot(d,normalize(from))),5.);
         col=mix(col,sun,glow*.82);
         gl_FragColor=vec4(col,1.);
         #include <colorspace_fragment>
@@ -1954,6 +1978,16 @@ function sky(scene, keep) {
   });
   const dome=new T.Mesh(new T.SphereGeometry(177,24,15),gradient);
   dome.position.set(5,10,-77);dome.renderOrder=-100;dome.frustumCulled=false;scene.add(dome);
+  if(NEW_YEAR){
+    // 初日の出: 山の神社から まっすぐ東に 見える
+    const face=canvasTexture((g,n)=>{
+      const glow=g.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);
+      for(const [at,color] of [[0,'#fffbe8ff'],[.17,'#fff3c4ff'],[.20,'#ffe39ad8'],[.27,'#ffce7a80'],[.5,'#ffb86a30'],[1,'#ffb86a00']])glow.addColorStop(at,color);
+      g.fillStyle=glow;g.fillRect(0,0,n,n);
+    },256);
+    const sunrise=new T.Sprite(new T.SpriteMaterial({map:face,transparent:true,depthWrite:false,fog:false,toneMapped:false}));
+    sunrise.position.set(142,27,-99);sunrise.scale.setScalar(74);sunrise.renderOrder=-99;scene.add(sunrise);
+  }
 
   const far=matte(0x857f9f);const g=new T.SphereGeometry(1,14,8);
   const castleBounds=new T.Box3().setFromObject(keep);
@@ -2053,9 +2087,9 @@ export async function buildTown(scene,coarse) {
   const M={plain:matte(0xffffff),foliage:matte(0xffffff,{side:T.DoubleSide}),snow:matte(0xf3f1ea,{side:T.DoubleSide}),
     lanternGlass:new T.MeshBasicMaterial({side:T.DoubleSide,transparent:true,opacity:.27,depthWrite:false}),
     glow:new T.MeshBasicMaterial({color:0xffffff}),halo:new T.SpriteMaterial({map:halo,transparent:true,depthWrite:false,opacity:.73})};
-  scene.fog=new T.Fog(0x9586a5,33,158);
+  scene.fog=new T.Fog(NEW_YEAR?0xb79fb0:0x9586a5,33,158);
   scene.add(new T.HemisphereLight(0xfff2f6,0xc19380,1.85));
-  const sunset=new T.DirectionalLight(0xffdfb4,2.05);sunset.position.set(-34,40,-14);scene.add(sunset);
+  const sunset=new T.DirectionalLight(0xffdfb4,2.05);sunset.position.set(...(NEW_YEAR?[38,36,-4]:[-34,40,-14]));scene.add(sunset);
   const snowCover={value:1};
   const walkableMeshes=[];
   const addSurface=object=>{
