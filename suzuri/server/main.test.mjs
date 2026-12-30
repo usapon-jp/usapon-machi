@@ -10,10 +10,10 @@ import {STAMPS,WORDS,DECOS,PATTERNS,PLATES} from '../../omamori/parts.js';
 const read=async path=>new Uint8Array(await readFile(new URL('../../'+path,import.meta.url)));
 const good=()=>({base:{color:'red',pattern:'ichimatsu'},layers:[{kind:'word',id:'fuku',plate:'kinari',x:368.5,y:380,scale:.9,rot:0},{kind:'stamp',id:'hitsuji-usa',x:368.5,y:830,scale:1,rot:7}]});
 class Resvg{constructor(svg){this.svg=svg;}render(){return {asPng:()=>new TextEncoder().encode(this.svg.slice(0,40))};}}
-function desk({mode='live',result='go',suzuri=async()=>({material_id:7,url:'https://suzuri.jp/x',image_url:null,price:1375})}={}){
+function desk({mode='live',result='go',suzuri=async()=>({material_id:7,url:'https://suzuri.jp/x',image_url:null,price:1375}),finish=()=>null}={}){
   const calls=[],sent=[],claims=[];
   const handler=serve({read,salt:'s',resvg:async()=>Resvg,suzuri:async m=>{sent.push(m);return suzuri(m);},
-    db:async(name,values)=>{calls.push([name,values.p_status]);if(name.endsWith('claim'))claims.push(values);return name.endsWith('claim')?{result,mode,url:'https://suzuri.jp/old',price:1375}:null;}});
+    db:async(name,values)=>{calls.push([name,values.p_status]);if(name.endsWith('claim'))claims.push(values);return name.endsWith('claim')?{result,mode,url:'https://suzuri.jp/old',price:1375}:finish(values);}});
   const post=(body,origin='https://usapon-jp.github.io')=>handler(new Request('https://x/',{method:'POST',headers:{origin},body:JSON.stringify(body)}));
   return {post,calls,sent,claims};
 }
@@ -55,6 +55,11 @@ test('断られたら やりなおせる。返事がない時は 二重に作ら
   const lost=desk({suzuri:async()=>{throw Object.assign(new Error('x'),{unsure:true});}});
   await lost.post({design:good(),variant:9246});assert.deepEqual(statuses(lost.calls),['sent']);
   await assert.rejects(suzuriWith('')({}),/ひみつ suzuri/);
+});
+test('商品ができたあとの 記録に失敗しても、やりなおせる印にしない（二重に作らない）',async()=>{
+  const calls=[],d=desk({finish:values=>{calls.push(values.p_status);if(values.p_status==='done')throw new Error('db 500');}});
+  assert.equal((await (await d.post({design:good(),variant:9246})).json()).status,'error');
+  assert.equal(d.sent.length,1);assert.deepEqual(calls,['sent','done']);
 });
 test('商品ができたら「みんなのお守り」に足す。足せなくても 商品は渡す',async t=>{
   for(const ok of [true,false]){

@@ -59,9 +59,9 @@ async function walk(dir){
     const page=relative(out,path);
     if(NAMES[page])html=dress(html,page);
     if(page==='index.html'){
-      const before="const now='christmas'";
-      if(!html.includes(before))throw new Error('お正月の切りかえが みつからない');
-      html=html.replace(before,"const now='newyear'");
+      const now=/const now='(?:christmas|newyear)'/; // 本番が もう お正月でも つくれる
+      if(!now.test(html))throw new Error('お正月の切りかえが みつからない');
+      html=html.replace(now,"const now='newyear'");
     }
     await writeFile(path,html);pages++;
   }

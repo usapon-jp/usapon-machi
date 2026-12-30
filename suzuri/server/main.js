@@ -15,7 +15,7 @@ export function serve({db,read,resvg,suzuri,salt}){
     const answer=(status,body={})=>Response.json({status,...body},{headers});
     if(request.method==='OPTIONS')return new Response(null,{headers});
     if(request.method!=='POST'||!allowed)return new Response('',{status:403,headers});
-    let design,variant,device,key=null,mode=null;
+    let design,variant,device,key=null,mode=null,made=false;
     try{
       const text=await request.text();
       if(text.length>20000)throw new Error('大きすぎます');
@@ -38,12 +38,13 @@ export function serve({db,read,resvg,suzuri,salt}){
       const material=buildMaterial({title,texture:'data:image/png;base64,'+base64(png),variant});
       await db('omamori_goods_finish',{p_hash:key,p_mode:ticket.mode,p_status:'sent'});
       const row=ticket.mode==='live'?await suzuri(material):{url:'https://suzuri.jp/',image_url:null,price:PRICE,material_id:null};
+      made=true;
       await db('omamori_goods_finish',{p_hash:key,p_mode:ticket.mode,p_status:'done',p_material:row.material_id,p_url:row.url,p_image:row.image_url,p_price:row.price});
       return done(row);
     }catch(error){
       console.error('goods',error.message);
-      // SUZURI が はっきり断った時だけ やりなおせる。返事が来なかった時は、もう作られているかもしれないので止めておく
-      if(mode&&!error.unsure)await db('omamori_goods_finish',{p_hash:key,p_mode:mode,p_status:'failed',p_note:error.message.slice(0,200)}).catch(()=>{});
+      // SUZURI が はっきり断った時だけ やりなおせる。返事が来なかった時や、できたあとの記録に失敗した時は、二重に作らないよう sent のまま止めておく
+      if(mode&&!made&&!error.unsure)await db('omamori_goods_finish',{p_hash:key,p_mode:mode,p_status:'failed',p_note:error.message.slice(0,200)}).catch(()=>{});
       return answer(error.heavy?'heavy':'error');
     }
   };
