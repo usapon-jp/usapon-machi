@@ -116,7 +116,10 @@ export function createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfi
     showHintBanner(GUIDE[id],spots[id],10000);
     hintTrail.show(player.position,spots[id],{duration:12,beacon:true});
   }
-  let greeted=prayed.count>0||omikuji.drawn(),quiet=0;
+  // 元日からの「あけまして おめでとう！」は、31日に おまいりした人にも 1回だけ 出す（フミオ 2026-12-31）。
+  // それまでの「もうすぐ お正月！」は、まだ なにも していない人にだけ
+  const akeome=()=>isNewYear()&&!NY.read('akeome-v1',false);
+  let greeted=akeome()?false:prayed.count>0||omikuji.drawn()||isNewYear(),quiet=0;
 
   return {
     seats:[{x:9.55,z:-72.6,yaw:-1.25,top:.595,u:.46}], // 赤い傘の 縁台（street.js）。よこに おだんご
@@ -135,7 +138,7 @@ export function createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfi
       village.update(dt,t,camera,player);street.update(t);
       if(!greeted&&free()){
         quiet+=dt;
-        if(quiet>1.6){greeted=true;showHintBanner(isNewYear()?'あけまして おめでとう！\n丘の上の 神社へ 初もうでに いこう\n広場の レースでも いけるよ':'もうすぐ お正月！\n丘の上の 神社へ いってみよう\n広場の レースでも いけるよ',spots.pray,11000);hintTrail.show(player.position,spots.pray,{duration:12,beacon:true});}
+        if(quiet>1.6){greeted=true;if(isNewYear())NY.write('akeome-v1',true);showHintBanner(isNewYear()?'あけまして おめでとう！\n丘の上の 神社へ 初もうでに いこう\n広場の レースでも いけるよ':'もうすぐ お正月！\n丘の上の 神社へ いってみよう\n広場の レースでも いけるよ',spots.pray,11000);hintTrail.show(player.position,spots.pray,{duration:12,beacon:true});}
       }
       if(scenePlay){
         const s=scenePlay;s.t+=dt;
