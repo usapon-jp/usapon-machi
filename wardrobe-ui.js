@@ -1,6 +1,6 @@
 // おきがえ の画面: 仕立て屋さんの品ぞろえ（コインでこうかん）と、持っている服のなかから着る服をえらぶ画面。
 // 服のデータと保存は wardrobe.js、着せるのは piyo-santa-outfit.js（outfit.wear）。
-import {LOOKS,tailorLooks,owns,ownedLooks,buy} from './wardrobe.js';
+import {LOOKS,tailorLooks,owns,ownedLooks,buy,FUKUBUKURO,fukubukuroOpen,buyFukubukuro} from './wardrobe.js';
 import * as T from 'three';
 import {prizes,saveWarning} from './flight-prizes.js';
 
@@ -13,6 +13,8 @@ const ICONS={
   lop:c=>`<path fill="${c}" ${INK} d="M6.8 10.5C4 10.8 2.5 14.6 3.4 18.3c.3 1 1.7.9 1.9-.1l1.9-5.6M17.2 10.5c2.8.3 4.3 4.1 3.4 7.8-.3 1-1.7.9-1.9-.1l-1.9-5.6"/><path fill="${c}" ${INK} d="M12 6.4c4.6 0 7 3.1 7 6.8 0 3.3-2.5 5.3-7 5.3s-7-2-7-5.3c0-3.7 2.4-6.8 7-6.8Z"/><path fill="#f9c74f" ${INK} d="M12 9.8c2.6 0 4 1.5 4 3.4s-1.6 3-4 3-4-1.1-4-3 1.4-3.4 4-3.4Z"/>`
 };
 ICONS.hat=c=>`<path fill="${c}" ${INK} d="M5 16.5c.4-6 2.8-11 7.6-12.4 2.6 3 3.6 7.4 3.4 12.4Z"/><path fill="#fff6e8" ${INK} d="M3.5 16.5h17v3.6h-17Z"/><circle cx="13.5" cy="4.4" r="2" fill="#fff6e8" ${INK}/>`;
+// 福袋: 口を むすんだ ふくろ
+ICONS.bag=c=>`<path fill="${c}" ${INK} d="M7.2 9.2C4.6 11.4 4 14.6 4.6 17.2c.5 2.2 3.2 3.4 7.4 3.4s6.9-1.2 7.4-3.4c.6-2.6 0-5.8-2.6-8Z"/><path fill="#f3c04e" ${INK} d="M7 9.4c1.6-.9 3.2-1.2 5-1.2s3.4.3 5 1.2l-1-1.9c-1.2-.6-2.5-.8-4-.8s-2.8.2-4 .8Z"/><path fill="${c}" ${INK} d="M9.4 6.7 8.2 3.4c1.3.5 2.5.6 3.8.6s2.5-.1 3.8-.6l-1.2 3.3"/><path fill="none" stroke="#f3c04e" stroke-width="1.6" stroke-linecap="round" d="M10 14.2h4M12 12.2v4.6"/>`;
 ICONS.bare=()=>`<path fill="none" stroke="#8d6d74" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="2.4 2.6" d="M8 4.5h8l4.5 13.3c-2.4 1.6-5.1 2.1-8.5 2.1s-6.1-.5-8.5-2.1L8 4.5Z"/>`;
 const lookIcon=look=>`<svg viewBox="0 0 24 24" aria-hidden="true">${(ICONS[look.icon]??ICONS.cape)(look.swatch)}</svg>`;
 // お正月は サンタ帽なしの マフラーの絵
@@ -92,6 +94,23 @@ export function createWardrobeUI({hud,outfit}){
       $('#wd-note').append(note||'コインと おようふくを こうかん できるよ。',document.createElement('br'));
       const purse=document.createElement('b');purse.className='wd-purse';purse.innerHTML=`${coinIcon}もっている コイン ${coins}まい`;
       $('#wd-note').append(purse);
+      if(window.VillageNewYear){
+        const open=fukubukuroOpen();
+        list.append(row(FUKUBUKURO,{price:FUKUBUKURO.price,
+          label:!open?'うりきれ':coins<FUKUBUKURO.price?'たりないよ':'こうかん',
+          disabled:!open||coins<FUKUBUKURO.price,
+          action:()=>{
+            const {result,items}=buyFukubukuro();
+            if(result==='ok'){
+              note=`福袋を あけたら… ${items.map(look=>look.name).join(' と ')}！ 奥の カーテンの 中で きがえてみてね。`;
+              hud.toast(`お正月コーデ福袋の 中身は\n${items.map(look=>look.name).join(' と\n')}！`,4200);
+            }
+            else if(result==='short')note='コインが たりないみたい。';
+            else if(result==='soldout')note='福袋は うりきれだよ。';
+            else note='いまは こうかん できなかったよ。';
+            fill();
+          }}));
+      }
       for(const look of tailorLooks()){
         const have=owns(look.id);
         list.append(row(look,{price:look.price,on:have,

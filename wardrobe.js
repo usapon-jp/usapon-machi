@@ -97,3 +97,27 @@ export function buy(id){
   changed();
   return 'ok';
 }
+
+// お正月コーデ福袋（お正月の村だけ）: まだ もっていない お正月の服から 2つが ランダムで 入る。
+// 中身は いちばん安い組み合わせでも 11まいぶんなので、10まいで いつも おとく。2つ のこっていない時は うりきれ
+export const FUKUBUKURO={id:'ny-fukubukuro',name:'お正月コーデ福袋',price:10,size:2,noCard:true,icon:'bag',swatch:'#c93b36'};
+const NEW_YEAR_GOODS=['tailor-mochi','tailor-plum-scarf','tailor-sheep-hood','tailor-ume'];
+export const fukubukuroLeft=()=>NEW_YEAR?NEW_YEAR_GOODS.filter(id=>lookById(id)&&!owns(id)):[];
+export const fukubukuroOpen=()=>fukubukuroLeft().length>=FUKUBUKURO.size;
+// {result:'ok'|'soldout'|'closed'|'short'|'error', items:[服, ...]}
+export function buyFukubukuro(){
+  const coins=window.WinterCoins,left=fukubukuroLeft();
+  if(!NEW_YEAR||!coins)return {result:'error',items:[]};
+  if(left.length<FUKUBUKURO.size)return {result:'soldout',items:[]};
+  if(!coins.open())return {result:'closed',items:[]};
+  if(coins.total()<FUKUBUKURO.price)return {result:'short',items:[]};
+  const picked=[...left].sort(()=>Math.random()-.5).slice(0,FUKUBUKURO.size);
+  const before=bought();
+  try{localStorage.setItem(OWNED_KEY,JSON.stringify([...before,...picked]));}catch{return {result:'error',items:[]};}
+  if(!coins.add(-FUKUBUKURO.price)){
+    try{localStorage.setItem(OWNED_KEY,JSON.stringify(before));}catch{}
+    return {result:'error',items:[]};
+  }
+  changed();
+  return {result:'ok',items:picked.map(lookById)};
+}
