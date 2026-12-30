@@ -1,10 +1,10 @@
 // おまいりの お年玉: 元日から 1日1回、おまいりのあとに ぽち袋が ピコンと 出て、コインが もらえる。
 // 記録は usapon-newyear-otoshidama-v1 = {last:'YYYY-MM-DD', count}。コインは 袋が出た時に おさいふへ 入れる
 // （ひらく前に とじても なくならない）。テストページでは 元日の前でも もらえる。
-import {isOpen,today} from './omikuji.js';
+import {isNewYear,today} from './omikuji.js';
 
 const GIFT=3,WINDOW=!!window.USAPON_TEST_AREA;
-export const giving=()=>WINDOW||isOpen();
+export const giving=()=>WINDOW||isNewYear();
 const COIN='<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#ffcf3f" stroke="#d99a12" stroke-width="2"/><circle cx="16" cy="16" r="9" fill="none" stroke="#f3ae1e" stroke-width="1.5"/><path d="m16 9.5 1.9 4 4.4.5-3.3 3 .9 4.3-3.9-2.2-3.9 2.2.9-4.3-3.3-3 4.4-.5z" fill="#fff4c4"/></svg>';
 
 export function createOtoshidama({hud}){
