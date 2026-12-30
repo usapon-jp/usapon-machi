@@ -134,7 +134,7 @@ export function createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfi
       village.update(dt,t,camera,player);street.update(t);
       if(!greeted&&free()){
         quiet+=dt;
-        if(quiet>1.6){greeted=true;showHintBanner(isNewYear()?'あけまして おめでとう！\n丘の上の 神社へ 初もうでに いこう\n広場の レースでも いけるよ':'もうすぐ お正月！\nおみくじは 後日公開 たのしみにね',spots.pray,11000);hintTrail.show(player.position,spots.pray,{duration:12,beacon:true});}
+        if(quiet>1.6){greeted=true;showHintBanner(isNewYear()?'あけまして おめでとう！\n丘の上の 神社へ 初もうでに いこう\n広場の レースでも いけるよ':'もうすぐ お正月！\n丘の上の 神社へ いってみよう\n広場の レースでも いけるよ',spots.pray,11000);hintTrail.show(player.position,spots.pray,{duration:12,beacon:true});}
       }
       if(scenePlay){
         const s=scenePlay;s.t+=dt;
