@@ -44,7 +44,7 @@ export function createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfi
   function act(){
     if(!near||scenePlay||!free())return;
     if(near==='pray')pray();
-    else if(near==='omikuji'){if(!isOpen())hud.toast('おみくじは 後日公開！\nたのしみに まっててね',3600);else if(omikuji.drawnToday())omikuji.show(false);else shake();}
+    else if(near==='omikuji'){if(!isOpen())hud.toast('おみくじは 後日公開だよ',2600);else if(omikuji.drawnToday())omikuji.show(false);else shake();}
     else if(near==='race')fly();
     else location.href='./omamori/?back=village';
   }
@@ -80,7 +80,8 @@ export function createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfi
         if(day){prayed={last:today(),count:prayed.count+1};NY.write('omairi-v1',prayed);markMenuNew();}
         otoshidama.give(()=>{
           hud.toast(WISHES[Math.floor(Math.random()*WISHES.length)],3600);
-          if(first&&!omikuji.drawn())setTimeout(()=>{if(!scenePlay&&!hud.anyModal())showHintBanner(isOpen()?'となりの つくえで\nおみくじが ひけるよ（むりょう）':'となりの つくえの おみくじは\n後日公開！ たのしみに まっててね',spots.omikuji,8000);},3700);
+          // おみくじの 案内は 公開まで 出さない（つくえで タップした時だけ「後日公開」。フミオ 2026-12-31）
+          if(first&&!omikuji.drawn()&&isOpen())setTimeout(()=>{if(!scenePlay&&!hud.anyModal())showHintBanner(isOpen()?'となりの つくえで\nおみくじが ひけるよ（むりょう）':'となりの つくえの おみくじは\n後日公開！ たのしみに まっててね',spots.omikuji,8000);},3700);
         });
       }});
   }
@@ -153,7 +154,7 @@ export function createNewYear({scene,camera,player,body,walkHeight,hud,rig,outfi
       }
       near=free()&&!otherAction()?nearest():null;
       button.hidden=!near;
-      const text=near!=='omikuji'?LABEL[near]:!isOpen()?'おみくじは 後日公開':omikuji.drawnToday()?'きょうの おみくじを みる':LABEL[near];
+      const text=near!=='omikuji'?LABEL[near]:!isOpen()?'おみくじ':omikuji.drawnToday()?'きょうの おみくじを みる':LABEL[near];
       if(near&&button.textContent!==text)button.textContent=text;
     }
   };
